@@ -91,6 +91,23 @@ export function sectionOf(html, name) {
   return html.slice(start);
 }
 
+/** From the first `start` to the first `end` after it, both included ("" when either is missing). */
+export function between(html, start, end) {
+  const i = html.indexOf(start);
+  const j = html.indexOf(end, i);
+  return i < 0 || j < 0 ? "" : html.slice(i, j + end.length);
+}
+
+/** The `data-section` names of a fragment, in order (nested sections included). */
+export const sectionNamesOf = (html) => [...html.matchAll(/data-section="([^"]+)"/g)].map((m) => m[1]);
+
+/** The links of a fragment as `{ tag, href, text }`: the opening tag, its href and its visible text. */
+export const linksIn = (html) =>
+  [...html.matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/g)].map(([whole, inner]) => {
+    const tag = whole.match(/^<a\b[^>]*>/)[0];
+    return { tag, href: tag.match(/\shref="([^"]*)"/)?.[1], text: textOf(inner) };
+  });
+
 // The entities Astro escapes in text, back to their characters.
 const ENTITIES = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'" };
 

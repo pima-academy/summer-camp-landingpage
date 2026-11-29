@@ -1,7 +1,7 @@
 // The skip rule shared by the tests that read dist/, and the markup helpers the page tests share.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildSkip, sectionOf, textOf } from "./test-lib.mjs";
+import { between, buildSkip, linksIn, sectionNamesOf, sectionOf, textOf } from "./test-lib.mjs";
 
 test("a built test runs", () => {
   assert.equal(buildSkip(true, "dist/ missing", {}), false);
@@ -38,4 +38,20 @@ test("sectionOf is empty for a section the page does not have", () => {
 test("textOf drops tags, reads entities back and collapses whitespace", () => {
   assert.equal(textOf('<p>B &amp; C</p>\n  <span>&lt;3 &quot;x&quot; &#39;y&#39;</span> '), `B & C <3 "x" 'y'`);
   assert.equal(textOf(sectionOf(page, "impact")), "x B & C");
+});
+
+test("between keeps the first start…end span, both ends included", () => {
+  assert.equal(between("<p>a</p><header x>b</header><header>c</header>", "<header", "</header>"), "<header x>b</header>");
+  assert.equal(between("<p>a</p>", "<header", "</header>"), "");
+});
+
+test("sectionNamesOf lists the sections in order, nested ones included", () => {
+  assert.deepEqual(sectionNamesOf(page), ["hero", "impact", "contact-section"]);
+});
+
+test("linksIn reads each link's opening tag, href and text", () => {
+  assert.deepEqual(linksIn('<a class="x" href="/blog/" aria-current="page">Blog &amp; <b>tin</b></a><a name="y">z</a>'), [
+    { tag: '<a class="x" href="/blog/" aria-current="page">', href: "/blog/", text: "Blog & tin" },
+    { tag: '<a name="y">', href: undefined, text: "z" },
+  ]);
 });
