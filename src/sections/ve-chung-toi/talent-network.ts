@@ -9,22 +9,18 @@ export const headline = {
   text: "cựu trại sinh, mentor và thành viên ban tổ chức, đang sống tại 11 quốc gia.",
 };
 
-/** Where members study and work: 14 universities and institutes, then 8 companies. Names only, no logos. */
-export const places = [
-  "MIT",
-  "Yale",
-  "UCLA",
-  "UC Irvine",
-  "UIUC",
-  "Brown",
-  "Rutgers",
-  "Northeastern",
-  "CUHK",
-  "Viện Max Planck",
-  "KAIST",
-  "NTU",
-  "ĐH Paris Cité",
-  "ĐH Khoa học Tự nhiên, ĐHQG-HCM",
+/**
+ * Where members study and work, names only, no logos: 14 universities and institutes grouped by
+ * region, then 8 companies.
+ */
+export const universities = [
+  { region: "Mỹ", names: ["MIT", "Yale", "UCLA", "UC Irvine", "UIUC", "Brown", "Rutgers", "Northeastern"] },
+  { region: "Châu Á", names: ["CUHK", "KAIST", "NTU"] },
+  { region: "Châu Âu", names: ["Viện Max Planck", "ĐH Paris Cité"] },
+  { region: "Việt Nam", names: ["ĐH Khoa học Tự nhiên, ĐHQG-HCM"] },
+];
+
+export const companies = [
   "Meta",
   "Netflix",
   "Amazon",
@@ -35,6 +31,7 @@ export const places = [
   "Hamming AI",
 ];
 
+/** The first one is the featured, larger tile. */
 export const achievements = [
   { value: "8", label: "huy chương Olympic Toán học Quốc tế (IMO)" },
   { value: "17", label: "giải Học sinh giỏi Quốc gia" },
