@@ -63,10 +63,8 @@ test("a section file may only use classes it styles itself, none a global styles
 /** The sections more than one page uses (#65). */
 const SHARED = [
   "Partners",
-  "Impact",
   "Testimonials",
   "ContactSection",
-  "PageHeader",
 ];
 
 test("the shared sections live in src/sections/", () => {

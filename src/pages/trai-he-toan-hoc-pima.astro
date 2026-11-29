@@ -1,31 +1,25 @@
 ---
-// Trại hè toán học PiMA (old `site/trai-he-toan-hoc-pima.html`), the camp overview page.
-// Its own sections live in src/sections/trai-he-toan-hoc-pima/; the rest are shared.
+// Trại hè Toán học PiMA, the camp overview page (spec #140): the camp as a programme, for
+// any year. Its own sections live in src/sections/trai-he-toan-hoc-pima/; the rest are shared.
 import BaseLayout from "../layouts/BaseLayout.astro";
 import ContactSection from "../sections/ContactSection.astro";
-import Impact from "../sections/Impact.astro";
-import PageHeader from "../sections/PageHeader.astro";
 import Partners from "../sections/Partners.astro";
-import SummerCamp from "../sections/trai-he-toan-hoc-pima/SummerCamp.astro";
 import Testimonials from "../sections/Testimonials.astro";
-import CampActivity from "../sections/trai-he-toan-hoc-pima/CampActivity.astro";
-import CampHistory from "../sections/trai-he-toan-hoc-pima/CampHistory.astro";
-import CampIntro from "../sections/trai-he-toan-hoc-pima/CampIntro.astro";
-import introPhoto from "../assets/images/38823662-1069309959900702-110915413000323072-n.avif";
+import Activities from "../sections/trai-he-toan-hoc-pima/Activities.astro";
+import Goals from "../sections/trai-he-toan-hoc-pima/Goals.astro";
+import Opening from "../sections/trai-he-toan-hoc-pima/Opening.astro";
+import Seasons from "../sections/trai-he-toan-hoc-pima/Seasons.astro";
+import Selection from "../sections/trai-he-toan-hoc-pima/Selection.astro";
+import { lead, openingPhoto } from "../sections/trai-he-toan-hoc-pima/camp-overview";
 ---
 
-<BaseLayout
-  title="Trại hè toán học PiMA - PiMA Academy"
-  description="Trại hè PiMA là chương trình trại hè hàng năm về Toán học và ứng dụng cho học sinh THPT trên toàn quốc: 8–10 ngày học tập và sinh hoạt tập trung, với các buổi học Toán cao cấp, tọa đàm và dự án nghiên cứu theo nhóm."
-  hero={introPhoto}
->
-  <PageHeader title="Trại hè toán học PiMA" campYears />
-  <CampIntro />
-  <Impact />
-  <CampActivity />
-  <Partners />
-  <CampHistory />
+<BaseLayout title="Trại hè Toán học PiMA - PiMA Academy" description={lead} hero={openingPhoto.image}>
+  <Opening />
+  <Goals />
+  <Activities />
+  <Selection />
+  <Seasons />
   <Testimonials />
-  <SummerCamp />
+  <Partners />
   <ContactSection />
 </BaseLayout>

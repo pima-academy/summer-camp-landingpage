@@ -1,33 +1,21 @@
 ---
 // PageHeader: the page's opening on a surface band, in the grammar of the Về chúng tôi and
 // Liên hệ openings: PageTitle, the "PiMA academy > chương trình" breadcrumb over the page's
-// h1 in display type. Used by khoa-hoc and
-// trai-he-toan-hoc-pima (old `section_camp-header`). Besides the title,
-// trai-he-toan-hoc-pima asks for the camp years, linked under the title (CampYearNav).
-import CampYearNav from "../components/CampYearNav.astro";
-import PageTitle from "../components/PageTitle.astro";
-import Section from "../components/Section.astro";
+// h1 in display type. Used by khoa-hoc only (old `section_camp-header`).
+import PageTitle from "../../components/PageTitle.astro";
+import Section from "../../components/Section.astro";
 
 interface Props {
   /** The page title (the <h1>). */
   title: string;
-  /** Link every camp year under the title (the camp overview page). */
-  campYears?: boolean;
 }
 
-const { title, campYears } = Astro.props;
+const { title } = Astro.props;
 ---
 
 <Section name="page-header" spacing="none" tone="surface">
   <div class="inner">
     <PageTitle crumb="chương trình">{title}</PageTitle>
-    {
-      campYears && (
-        <div class="years">
-          <CampYearNav />
-        </div>
-      )
-    }
   </div>
 </Section>
 
@@ -38,28 +26,16 @@ const { title, campYears } = Astro.props;
     padding-bottom: var(--space-16);
   }
 
-  .years {
-    margin-top: var(--space-10);
-  }
-
   @media screen and (max-width: 991px) {
     .inner {
       padding-top: var(--space-28);
       padding-bottom: var(--space-12);
-    }
-
-    .years {
-      margin-top: var(--space-8);
     }
   }
 
   @media screen and (max-width: 767px) {
     .inner {
       padding-top: var(--space-24);
-    }
-
-    .years {
-      margin-top: var(--space-6);
     }
   }
 </style>

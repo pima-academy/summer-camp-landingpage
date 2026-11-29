@@ -1,6 +1,7 @@
-// Drives the built khoa-hoc and trai-he-toan-hoc-pima pages in headless Chromium to check
-// PageHeader's opening: the breadcrumb kicker above an h1 in display type, never below the h1
-// size. Needs a fresh `npm run build`; skipped when dist/ is missing.
+// Drives the built khoa-hoc and trai-he-toan-hoc-pima pages in headless Chromium to check their
+// openings (khoa-hoc's PageHeader, the camp overview page's Opening): the breadcrumb kicker above
+// an h1 in display type, never below the h1 size, on the section's tone. Needs a fresh
+// `npm run build`; skipped when dist/ is missing.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
@@ -30,12 +31,17 @@ const tokenPx = (page, token) =>
     return px;
   }, token);
 
-for (const path of ["/khoa-hoc/", "/trai-he-toan-hoc-pima/"]) {
+const OPENINGS = [
+  { path: "/khoa-hoc/", section: "page-header", tone: "surface" },
+  { path: "/trai-he-toan-hoc-pima/", section: "opening", tone: "dark-green" },
+];
+
+for (const { path, section, tone: expectedTone } of OPENINGS) {
   for (const width of [390, 1440]) {
     test(`${path} at ${width} px opens with the breadcrumb kicker over a display h1`, { skip }, async () => {
       const page = await browser.newPage({ viewport: { width, height: 900 } });
       await page.goto(`${server.origin}${path}`);
-      const header = page.locator('[data-section="page-header"]');
+      const header = page.locator(`[data-section="${section}"]`);
       const h1 = header.locator("h1");
       const kicker = header.getByText(/academy > chương trình/i);
       const [h1Box, kickerBox] = [await h1.boundingBox(), await kicker.boundingBox()];
@@ -50,7 +56,7 @@ for (const path of ["/khoa-hoc/", "/trai-he-toan-hoc-pima/"]) {
       assert.equal(weight, "900", "display weight");
 
       const tone = await header.getAttribute("data-tone");
-      assert.equal(tone, "surface", "keeps the surface tone");
+      assert.equal(tone, expectedTone, `on the ${expectedTone} tone`);
       await page.close();
     });
   }

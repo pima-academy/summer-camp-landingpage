@@ -78,7 +78,7 @@ export const footerColumns: FooterColumn[] = [
     heading: "sản phẩm",
     links: [
       { label: "Khóa học", href: "/khoa-hoc/" },
-      { label: "Trại hè toán học", href: "/trai-he-toan-hoc-pima/" },
+      { label: "Trại hè Toán học", href: "/trai-he-toan-hoc-pima/" },
     ],
   },
 ];
