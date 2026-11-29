@@ -101,7 +101,7 @@ test("the timeline has a column per year, 2016 to 2026, and SCUDEM carries no mo
   const timeline = sectionHtml("milestone");
   const years = [...timeline.matchAll(/class="year"[^>]*>(\d{4})</g)].map((m) => m[1]);
   assert.deepEqual(years, ["2016", "2017", "2018", "2019", "2021", "2023", "2024", "2025", "2026"]);
-  assert.match(timeline, /Kéo ngang để xem tiếp\./);
+  assert.doesNotMatch(timeline, /Kéo ngang/);
   for (const entry of timeline.match(/<li\b[^>]*>(?:(?!<li\b)[\s\S])*?SCUDEM[\s\S]*?<\/li>/g) ?? []) {
     assert.doesNotMatch(entry, /class="month"/, entry);
   }

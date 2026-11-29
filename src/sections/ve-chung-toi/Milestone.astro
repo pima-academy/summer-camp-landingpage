@@ -1,8 +1,9 @@
 ---
 // Milestone: "Các cột mốc đáng nhớ", the brand timeline (docs/brand.md, "Timeline") under the
-// kicker "2016–2026" and the h2: a thin PiMA Green axis with a dot per year, one column per
-// year read left to right in a row that scrolls sideways, snapping per year. At ≤ 767 px the
-// axis runs down the left and the years stack. Entries in milestones.ts. Used by ve-chung-toi only; carries the footer anchor
+// kicker "2016–2026" and the h2: one column per year read left to right, wrapping into rows of
+// five (three at ≤ 991 px), each row on a thin PiMA Green axis that joins its dots and runs on
+// past a row's last year to show it goes on. At ≤ 767 px the axis runs down the left and the
+// years stack. Entries in milestones.ts. Used by ve-chung-toi only; carries the footer anchor
 // "Các cột mốc".
 import Kicker from "../../components/Kicker.astro";
 import Section from "../../components/Section.astro";
@@ -12,11 +13,8 @@ import { milestoneYears } from "./milestones";
 
 <Section name="milestone" width="large" spacing="medium" id={aboutAnchors.milestones}>
   <Kicker flush>2016–2026</Kicker>
-  <div class="head">
-    <h2 class="title">Các cột mốc đáng nhớ</h2>
-    <p class="hint">Kéo ngang để xem tiếp.</p>
-  </div>
-  <ol role="list" class="track" tabindex="0" aria-label="Các cột mốc từ 2016 đến 2026">
+  <h2 class="title">Các cột mốc đáng nhớ</h2>
+  <ol role="list" class="track" aria-label="Các cột mốc từ 2016 đến 2026">
     {
       milestoneYears.map((y) => (
         <li class="year-col">
@@ -39,45 +37,45 @@ import { milestoneYears } from "./milestones";
 </Section>
 
 <style>
-  .head {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: var(--space-4);
-    margin-top: var(--space-4);
-    margin-bottom: var(--space-10);
-  }
-
   .title {
-    margin: 0;
+    margin: var(--space-4) 0 var(--space-10);
   }
 
-  .hint {
-    margin: 0;
-    color: var(--color-text-muted);
-    font-size: var(--font-size-small);
-  }
-
-  /* The axis is a 2px line through the dots' centres, painted under the columns. */
   .track {
     display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: 17rem;
-    gap: var(--space-8);
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: var(--space-12) var(--space-8);
     margin: 0;
-    padding: 0 0 var(--space-6);
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
+    padding: 0;
     list-style: none;
-    background: linear-gradient(var(--color-background-accent), var(--color-background-accent)) 0 0.5rem / 100% 2px no-repeat;
   }
 
   .year-col {
     position: relative;
-    scroll-snap-align: start;
+  }
+
+  /* The axis: each year draws the stretch from its dot to the next one, across the gap; a row's
+     last year runs it to the row's end, and the last year draws none. */
+  .year-col::before {
+    content: "";
+    position: absolute;
+    top: var(--space-2);
+    left: 0;
+    right: calc(-1 * var(--space-8));
+    height: 2px;
+    background-color: var(--color-background-accent);
+  }
+
+  .year-col:nth-child(5n)::before {
+    right: 0;
+  }
+
+  .year-col:last-child::before {
+    display: none;
   }
 
   .dot {
+    position: relative;
     display: block;
     width: 1.125rem;
     height: 1.125rem;
@@ -120,18 +118,31 @@ import { milestoneYears } from "./milestones";
     font-weight: var(--font-weight-bold);
   }
 
-  @media screen and (max-width: 767px) {
-    .hint {
-      display: none;
+  @media screen and (max-width: 991px) {
+    .track {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 
+    .year-col:nth-child(5n)::before {
+      right: calc(-1 * var(--space-8));
+    }
+
+    .year-col:nth-child(3n)::before {
+      right: 0;
+    }
+  }
+
+  /* One column: the axis is the track's own line down the left. */
+  @media screen and (max-width: 767px) {
     .track {
-      grid-auto-flow: row;
-      grid-auto-columns: auto;
-      padding: 0 0 0 var(--space-8);
-      overflow: visible;
-      background-position: 0.5rem 0;
-      background-size: 2px 100%;
+      grid-template-columns: 1fr;
+      row-gap: var(--space-8);
+      padding-left: var(--space-8);
+      background: linear-gradient(var(--color-background-accent), var(--color-background-accent)) 0.5rem 0 / 2px 100% no-repeat;
+    }
+
+    .year-col::before {
+      display: none;
     }
 
     .dot {
