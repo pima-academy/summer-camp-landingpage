@@ -15,8 +15,9 @@
   `layout` sets the slide width, the gutter between slides and where the arrows and
   dots sit (two of the old Webflow sliders' looks):
 
-    single  one slide fills the row, 4rem side gutters (none ≤ 767 px); arrows at
-            the sides (hidden ≤ 767 px), dots centred below (old testimonial7)
+    single  one slide fills the row, 4rem side gutters (none ≤ 767 px), a shorter
+            slide centred in the row's height; arrows at the sides (hidden ≤ 767 px),
+            dots centred below (old testimonial7)
     third   slides a third of the row (half ≤ 767 px), 2rem right gutter; arrows
             bottom right, dots bottom left (old gallery22)
 
@@ -124,8 +125,10 @@ const { layout, arrowStyle = "filled", autoplay, infinite = false, label, class:
     text-align: left;
   }
 
-  /* Slide gutters (the caller's slide elements). */
+  /* Slide gutters (the caller's slide elements). A slide shorter than the tallest one sits in
+     the middle of the row, so its free space splits above and below it, not all above the dots. */
   [data-layout="single"] > .mask > :global(*) {
+    vertical-align: middle;
     padding-left: var(--space-16);
     padding-right: var(--space-16);
   }
