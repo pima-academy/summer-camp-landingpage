@@ -235,13 +235,15 @@ import { achievements, community, companies, headline, paragraphs, source, unive
     font-size: var(--font-size-stat-featured);
   }
 
+  /* `balance` keeps an abbreviation such as "(APIO)" from a line of its own. */
   .achievement-label {
-    font-size: var(--font-size-small);
+    font-size: var(--font-size-stat-label);
+    text-wrap: balance;
     font-weight: var(--font-weight-bold);
   }
 
   .achievements li:first-child .achievement-label {
-    font-size: var(--font-size-body);
+    font-size: var(--font-size-stat-label-featured);
     font-weight: var(--font-weight-extrabold);
   }
 

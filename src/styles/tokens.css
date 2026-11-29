@@ -78,6 +78,9 @@
      (the others). */
   --font-size-stat-featured: clamp(2.2rem, 5.12vw, 5.2rem);
   --font-size-stat: clamp(1.4rem, 3.36vw, 3.2rem);
+  /* Their labels: 120 % of -small (the small tiles) and of -body (the large tile). */
+  --font-size-stat-label: 1.05rem;
+  --font-size-stat-label-featured: 1.2rem;
   /* Nav links in the open mobile menu. */
   --font-size-nav-menu: 1.13rem;
   /* The slider dots are 1em boxes; this sets their size, not text. */
