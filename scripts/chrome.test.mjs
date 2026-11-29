@@ -98,7 +98,7 @@ test("footer comes after <main>", { skip }, () => {
   assert.ok(html.indexOf("<footer") > html.indexOf("</main>"));
 });
 
-test("footer links: logo, about anchors, products, Facebook, email, LinkedIn", { skip }, () => {
+test("footer links: logo, about anchors, products, Facebook, email, LinkedIn, YouTube", { skip }, () => {
   const tags = anchors(footer);
   const hrefs = tags.map(href);
   assert.equal(hrefs[0], "/", "footer logo links to /");
@@ -107,18 +107,19 @@ test("footer links: logo, about anchors, products, Facebook, email, LinkedIn", {
   assert.deepEqual(about, [
     "/ve-chung-toi/#gioi-thieu",
     "/ve-chung-toi/#tam-nhin-su-menh",
-    "/ve-chung-toi/#doi-tac-mang-luoi-nhan-tai",
-    "/ve-chung-toi/#cac-tac-dong-tich-cuc",
     "/ve-chung-toi/#cau-chuyen-nha-sang-lap",
+    "/ve-chung-toi/#cac-cot-moc",
+    "/ve-chung-toi/#mang-luoi-nhan-tai",
+    "/ve-chung-toi/#chuyen-gia-dong-hanh",
     "/ve-chung-toi/#ke-hoach-tuong-lai",
   ]);
   assert.ok(hrefs.includes("/khoa-hoc/"));
   assert.ok(hrefs.includes("/trai-he-toan-hoc-pima/"));
   assert.ok(hrefs.includes("https://www.facebook.com/pima.academy.vn"));
   assert.ok(hrefs.includes("mailto:contact@pimavn.com"));
-  const linkedin = tags.find((a) => href(a) === "https://www.linkedin.com/company/pima-academy");
-  assert.ok(linkedin, "LinkedIn link");
-  assert.match(linkedin, /aria-label="[^"]+"/);
+  // LinkedIn and YouTube are labelled rows like Facebook and email: the link text names them.
+  assert.ok(hrefs.includes("https://www.linkedin.com/company/pima-academy"), "LinkedIn link");
+  assert.ok(hrefs.includes("https://www.youtube.com/@pimavn"), "YouTube link");
   assert.ok(!hrefs.includes("#"), "no # links left");
 });
 
