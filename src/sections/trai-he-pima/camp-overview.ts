@@ -1,11 +1,11 @@
 // Content of the camp overview page's own sections (spec #140): the lead and opening poster
 // (Opening), the three activities (Activities). Text from impact report ch. 05.1, without
-// "hàng đầu" and the cost clause; photos from the camp archive's albums, captioned with who,
-// doing what and which camp year.
+// "hàng đầu" and the cost clause; photos from the camp archive's albums, but the talk's, which
+// is from the impact report (p. 13), captioned with who, doing what and which camp year.
 import type { ImageMetadata } from "astro";
 import posterImage from "../../assets/camp-archive/2026/poster.jpg";
 import lessonImage from "../../assets/camp-archive/2018/04-ben-trong-lop-hoc/anh-02.jpg";
-import talkImage from "../../assets/camp-archive/2019/04-giao-luu-ly-quoc-ngoc/anh-05.jpg";
+import talkImage from "../../assets/images/trai-he-pima/talk-pham-kim-son-2023.jpg";
 import projectImage from "../../assets/camp-archive/2019/07-chuan-bi-thuyet-trinh/anh-03.jpg";
 
 export interface CaptionedPhoto {
@@ -46,8 +46,8 @@ export const activities: Activity[] = [
     text: "Diễn giả khách mời chia sẻ thực tiễn về Toán học trong nghiên cứu và các lĩnh vực nghề nghiệp, cùng những cơ hội và thách thức trên hành trình học thuật và sự nghiệp STEM. Học sinh có thêm định hướng cho con đường học tập và nghề nghiệp.",
     photo: {
       image: talkImage,
-      alt: "PGS. TS. Lý Quốc Ngọc cầm micro nói chuyện với trại sinh",
-      caption: "PGS. TS. Lý Quốc Ngọc giao lưu với trại sinh, Trại hè PiMA 2019.",
+      alt: "TS. Phạm Kim Sơn cầm micro, chỉ lên slide trình chiếu",
+      caption: "TS. Phạm Kim Sơn giới thiệu về các bài toán trong tin sinh học, Trại hè PiMA 2023.",
     },
   },
   {
