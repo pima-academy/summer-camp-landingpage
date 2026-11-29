@@ -1,6 +1,7 @@
 // Rows of the `Partners` section: the partners cleared for the site (issue #130, question 5),
 // each with its role and years. Current partners first, then past ones, most recent first.
-// The FPT Software, VIASM and ĐH Quốc tế logos come from the SC27 partnership proposal.
+// The FPT Software and ĐH Quốc tế logos come from the SC27 partnership proposal; VIASM's is the
+// header logo of viasm.edu.vn (the impact report's copy is cropped), its white made transparent.
 import type { ImageMetadata } from "astro";
 import bioturing from "../assets/images/partner-logo-03.png";
 import fptSoftware from "../assets/images/partner-logo-fpt-software.png";
