@@ -3,9 +3,11 @@
 // Needs a fresh `npm run build`; skipped when the page is not built.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { distSkip as skip, mainOf, readBuilt, sectionOf } from "./test-lib.mjs";
+import { builtPage, distSkip as skip } from "./built-site.mjs";
+import { linksIn } from "./test-lib.mjs";
 
-const html = readBuilt("ve-chung-toi/index.html");
+// Read only when the build is there: builtPage throws on a missing page.
+const { html, main, footer, section: sectionHtml, sectionNames } = skip ? {} : builtPage("/ve-chung-toi/");
 
 /** The opening tag of the element carrying `id="<id>"`. */
 const tagWithId = (id) => html.match(new RegExp(`<[a-z]+\\b[^>]*\\bid="${id}"[^>]*>`))?.[0] ?? "";
@@ -23,11 +25,7 @@ const SECTIONS = [
 ];
 
 test("ve-chung-toi has the redesign's eight sections in order", { skip }, () => {
-  const order = SECTIONS.map(([name]) => name);
-  const at = order.map((name) => html.indexOf(`data-section="${name}"`));
-  assert.ok(at.every((i) => i >= 0), `all sections present: ${order.filter((_, i) => at[i] < 0)}`);
-  assert.deepEqual([...at].sort((a, b) => a - b), at, "sections in order");
-  assert.equal(html.match(/data-section=/g)?.length, order.length, "no other section");
+  assert.deepEqual(sectionNames(), SECTIONS.map(([name]) => name), "these sections, in order, no other");
 });
 
 test("each section carries its id", { skip }, () => {
@@ -40,18 +38,16 @@ test("the footer's 'Về PiMA Academy' column is the seven links, each landing o
   // Spec #131, "Footer 'Về PiMA'": one link per section 1–7, in page order.
   const expected = [
     ["Giới thiệu", "gioi-thieu", "opening"],
-    ["Tầm nhìn &amp; Sứ mệnh", "tam-nhin-su-menh", "vision-mission"],
+    ["Tầm nhìn & Sứ mệnh", "tam-nhin-su-menh", "vision-mission"],
     ["Câu chuyện nhà sáng lập", "cau-chuyen-nha-sang-lap", "founder-story"],
     ["Các cột mốc", "cac-cot-moc", "milestone"],
     ["Mạng lưới nhân tài", "mang-luoi-nhan-tai", "talent-network"],
     ["Chuyên gia đồng hành", "chuyen-gia-dong-hanh", "experts"],
     ["Kế hoạch tương lai", "ke-hoach-tuong-lai", "future-plans"],
   ];
-  const footer = html.slice(html.lastIndexOf("<footer"));
-  const links = [...footer.matchAll(/<a\b[^>]*href="\/ve-chung-toi\/#([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)].map((m) => [
-    m[2].replace(/<[^>]+>/g, "").trim(),
-    m[1],
-  ]);
+  const links = linksIn(footer)
+    .filter((l) => l.href?.startsWith("/ve-chung-toi/#"))
+    .map((l) => [l.text, l.href.slice("/ve-chung-toi/#".length)]);
   assert.deepEqual(
     links,
     expected.map(([label, id]) => [label, id]),
@@ -61,11 +57,7 @@ test("the footer's 'Về PiMA Academy' column is the seven links, each landing o
   }
 });
 
-/** The markup of the section `name` of the page. */
-const sectionHtml = (name) => sectionOf(html, name);
-
 test("the page makes none of the claims the redesign drops", { skip }, () => {
-  const main = mainOf(html);
   for (const phrase of [/hàng đầu/i, /Google/, /tiên phong/i, /miễn phí/i, /hỗ trợ toàn bộ chi phí/i]) {
     assert.doesNotMatch(main, phrase);
   }
@@ -109,7 +101,6 @@ test("the timeline has a column per year, 2016 to 2026, and SCUDEM carries no mo
 });
 
 test("no Webflow class or w-node id in the page's main content", { skip }, () => {
-  const main = mainOf(html);
   assert.doesNotMatch(main, /id="w-node-/);
   assert.doesNotMatch(main, /class="[^"]*\b(w-[a-z-]+|padding-global|container-(medium|large)|padding-section-[a-z]+|margin-(bottom|top)|spacer-[a-z]+|text-size-[a-z]+|text-style-[a-z]+|max-width-[a-z]+|layout\d+_[a-z-]+|header\d+_[a-z-]+|timeline1_[a-z-]+|logo3_[a-z-]+|section_about-[a-z-]+)\b/);
 });

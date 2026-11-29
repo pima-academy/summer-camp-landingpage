@@ -2,31 +2,17 @@
 // introduction's code is highlighted in the brand's code colours, every block has the brand's
 // radius, and a line wider than a phone scrolls inside its block, never the page.
 // Needs a fresh `npm run build`; skipped when dist/ is missing.
-import { test, before, after } from "node:test";
+import { test } from "node:test";
 import assert from "node:assert/strict";
-import { chromium } from "playwright";
-import { distSkip as skip, serveDist } from "./test-lib.mjs";
+import { distSkip as skip, pagesInBrowser } from "./built-site.mjs";
 
 const POST = "/blog/introduction-to-jupyter-and-python/";
 
-let server, browser;
-
-before(async () => {
-  if (skip) return;
-  server = await serveDist();
-  browser = await chromium.launch();
-});
-
-after(async () => {
-  await browser?.close();
-  server?.close();
-});
+const open = pagesInBrowser();
 
 /** What the page shows of its code blocks. */
 async function measure(width) {
-  const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: "reduce" });
-  const res = await page.goto(server.origin + POST);
-  assert.equal(res.status(), 200, `${POST} exists`);
+  const page = await open(POST, { width });
   const m = await page.evaluate(() => {
     const prose = document.querySelector('[data-section="post-body"] .prose');
     const column = prose.getBoundingClientRect();
@@ -60,7 +46,7 @@ async function measure(width) {
       }),
     };
   });
-  await page.close();
+  await page.context().close();
   return m;
 }
 

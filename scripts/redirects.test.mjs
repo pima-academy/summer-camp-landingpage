@@ -5,8 +5,9 @@
 // Needs a fresh `npm run build`; skipped when dist/ is missing.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { distSkip as skip, readBuilt } from "./test-lib.mjs";
+import { builtFile, distSkip as skip, isBuilt } from "./built-site.mjs";
 
+// `from` is the old URL without its leading slash.
 const REDIRECTS = [
   { from: "trai-he-toan-hoc-2025", to: "/trai-he-pima/2025/" },
   { from: "trai-he-pima-2026", to: "/trai-he-pima/2026/" },
@@ -34,8 +35,8 @@ const HTML_REDIRECTS = [
   { from: "su-kien-blog.html", to: "/blog/" },
 ];
 
-function assertRedirect(html, file, to) {
-  assert.ok(html, `dist/${file} missing`);
+function assertRedirect(url, to) {
+  const html = builtFile(url); // throws when the redirect was not built
   assert.match(html, new RegExp(`<meta http-equiv="refresh" content="0;url=${to}"`));
   assert.match(html, /<meta name="robots" content="noindex">/);
   assert.match(html, new RegExp(`<link rel="canonical" href="https://pimavn\\.com${to}"`));
@@ -43,26 +44,25 @@ function assertRedirect(html, file, to) {
 
 for (const { from, to } of REDIRECTS) {
   test(`/${from}/ redirects to ${to}`, { skip }, () => {
-    assertRedirect(readBuilt(`${from}/index.html`), `${from}/index.html`, to);
+    assertRedirect(`/${from}/`, to);
   });
 }
 
 for (const { from, to } of HTML_REDIRECTS) {
   test(`/${from} redirects to ${to}`, { skip }, () => {
-    assertRedirect(readBuilt(from), from, to);
+    assertRedirect(`/${from}`, to);
   });
 }
 
 test("the old site's Webflow-only pages have no file: they answer 404", { skip }, () => {
   for (const page of ["detail_course", "detail_blog-event", "detail_team", "detail_teaching-staff-brief", "style-guide", "401"]) {
-    assert.equal(readBuilt(`${page}.html`), "", `dist/${page}.html`);
-    assert.equal(readBuilt(`${page}/index.html`), "", `dist/${page}/index.html`);
+    assert.equal(isBuilt(`/${page}.html`), false, `/${page}.html`);
+    assert.equal(isBuilt(`/${page}/`), false, `/${page}/`);
   }
 });
 
 test("no redirected URL is in the sitemap", { skip }, () => {
-  const sitemap = readBuilt("sitemap-0.xml");
-  assert.ok(sitemap, "dist/sitemap-0.xml missing");
+  const sitemap = builtFile("/sitemap-0.xml");
   assert.match(sitemap, /<loc>https:\/\/pimavn\.com\/trai-he-pima\/2024\/<\/loc>/);
   for (const { from } of REDIRECTS) assert.doesNotMatch(sitemap, new RegExp(`pimavn\\.com/${from}/`));
   assert.doesNotMatch(sitemap, /\.html<\/loc>/);

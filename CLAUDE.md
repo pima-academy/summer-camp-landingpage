@@ -17,6 +17,11 @@
 - Every section file is English PascalCase (`FounderStory.astro`) and renders through `<Section name="founder-story">`, the file name in kebab case (`scripts/sections.test.mjs` checks). Tests find sections by `data-section`.
 - Styles live in the `<style>` of the file that owns the markup; no utility classes. Every file starts with a comment saying what it is and which pages use it (`scripts/header-comments.test.mjs` checks sections, components and layouts).
 
+## Tests
+
+- `npm test` runs `scripts/*.test.mjs` against `dist/` and does not build it: run `npm run build` first. A missing or stale `dist/` skips the tests that need it (fails in CI).
+- Tests reach the built site only through `scripts/built-site.mjs`: `builtPage(url)` for a page's markup, `pagesInBrowser()` for Chromium, `publishedPages()` for the page list. Pages are named by URL (`"/khoa-hoc/"`), never by a `dist/` path.
+
 ## Agent skills
 
 ### Issue tracker

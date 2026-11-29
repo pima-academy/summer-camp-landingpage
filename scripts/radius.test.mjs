@@ -4,25 +4,14 @@
 // Logos (brand, partner, press, university: `img[data-logo]`) are the exception: never rounded.
 //
 // Adding a page: add its path to PAGES. Needs a fresh `npm run build`; skipped when dist/ is missing (fails in CI).
-import { test, before, after } from "node:test";
+import { test } from "node:test";
 import assert from "node:assert/strict";
-import { distSkip as skip, serveDist } from "./test-lib.mjs";
+import { distSkip as skip, pagesInBrowser } from "./built-site.mjs";
 
 const PAGES = ["/", "/ve-chung-toi/", "/khoa-hoc/", "/trai-he-pima/", "/lien-he/", "/404.html", "/blog/", "/blog/phat-hien-gian-lan/", "/blog/plato-2/", "/blog/introduction-to-jupyter-and-python/"];
 const WIDTHS = [390, 1440];
 
-let server, browser;
-
-before(async () => {
-  if (skip) return;
-  server = await serveDist();
-  const { chromium } = await import("playwright");
-  browser = await chromium.launch();
-});
-after(async () => {
-  await browser?.close();
-  server?.close();
-});
+const open = pagesInBrowser();
 
 /**
  * The corners on the page that are neither square, `--radius` nor a circle, and the photos
@@ -30,9 +19,7 @@ after(async () => {
  * and every brand logo file, `pima-logo-…`) must be square instead.
  */
 async function offRadius(path, width) {
-  const context = await browser.newContext({ viewport: { width, height: 900 } });
-  const page = await context.newPage();
-  await page.goto(server.origin + path, { waitUntil: "load" });
+  const page = await open(path, { width });
   const off = await page.evaluate(() => {
     const radius = getComputedStyle(document.documentElement).getPropertyValue("--radius").trim();
     const name = (el) => `${el.tagName.toLowerCase()}${el.classList.length ? "." + [...el.classList].join(".") : ""}${el.src ? ` (${el.src.split("/").pop()})` : ""}`;
@@ -55,7 +42,7 @@ async function offRadius(path, width) {
     }
     return out;
   });
-  await context.close();
+  await page.context().close();
   return off;
 }
 

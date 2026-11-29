@@ -2,31 +2,17 @@
 // its Markdown column is aligned (`---:`, `:-:`), which the pipeline writes as `align="…"`; that
 // alignment wins (docs/brand.md › Tables: numeric columns are right-aligned).
 // Needs a fresh `npm run build`; skipped when dist/ is missing.
-import { test, before, after } from "node:test";
+import { test } from "node:test";
 import assert from "node:assert/strict";
-import { chromium } from "playwright";
-import { distSkip as skip, serveDist } from "./test-lib.mjs";
+import { distSkip as skip, pagesInBrowser } from "./built-site.mjs";
 
 // A published post with a table, so its prose styles are on the page.
 const POST = "/blog/introduction-to-jupyter-and-python/";
 
-let server, browser;
-
-before(async () => {
-  if (skip) return;
-  server = await serveDist();
-  browser = await chromium.launch();
-});
-
-after(async () => {
-  await browser?.close();
-  server?.close();
-});
+const open = pagesInBrowser();
 
 test("a table cell is left-aligned unless its column is aligned in the Markdown", { skip }, async () => {
-  const page = await browser.newPage();
-  const res = await page.goto(server.origin + POST);
-  assert.equal(res.status(), 200, `${POST} exists`);
+  const page = await open(POST, { width: 1280 });
   const align = await page.evaluate(() => {
     const prose = document.querySelector('[data-section="post-body"] .prose');
     // The HTML the Markdown pipeline makes for `| a | b | c |` over `|---|---:|:-:|`.
@@ -37,7 +23,7 @@ test("a table cell is left-aligned unless its column is aligned in the Markdown"
     );
     return [...document.querySelectorAll("#t th, #t td")].map((c) => getComputedStyle(c).textAlign);
   });
-  await page.close();
+  await page.context().close();
   const left = (a) => a === "left" || a === "start";
   assert.ok(left(align[0]) && left(align[3]), `plain cells: ${align[0]}, ${align[3]}`);
   assert.deepEqual([align[1], align[4]], ["right", "right"], "right-aligned column");
