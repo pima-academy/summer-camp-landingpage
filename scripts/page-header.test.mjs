@@ -2,23 +2,11 @@
 // their openings (the khoa-hoc and camp overview Openings, BlogHeader): the breadcrumb kicker
 // above an h1 in display type, never below the h1 size, on the section's tone. Needs a fresh
 // `npm run build`; skipped when dist/ is missing.
-import { test, before, after } from "node:test";
+import { test } from "node:test";
 import assert from "node:assert/strict";
-import { chromium } from "playwright";
-import { distSkip as skip, serveDist } from "./test-lib.mjs";
+import { distSkip as skip, pagesInBrowser } from "./built-site.mjs";
 
-let server, browser;
-
-before(async () => {
-  if (skip) return;
-  server = await serveDist();
-  browser = await chromium.launch();
-});
-
-after(async () => {
-  await browser?.close();
-  server?.close();
-});
+const open = pagesInBrowser();
 
 /** Resolves a size token on the page to px. */
 const tokenPx = (page, token) =>
@@ -40,8 +28,7 @@ const OPENINGS = [
 for (const { path, section, tone: expectedTone, crumb } of OPENINGS) {
   for (const width of [390, 1440]) {
     test(`${path} at ${width} px opens with the breadcrumb kicker over a display h1`, { skip }, async () => {
-      const page = await browser.newPage({ viewport: { width, height: 900 } });
-      await page.goto(`${server.origin}${path}`);
+      const page = await open(path, { width });
       const header = page.locator(`[data-section="${section}"]`);
       const h1 = header.locator("h1");
       const kicker = header.getByText(new RegExp(`academy > ${crumb}`, "i"));
@@ -58,7 +45,7 @@ for (const { path, section, tone: expectedTone, crumb } of OPENINGS) {
 
       const tone = await header.getAttribute("data-tone");
       assert.equal(tone, expectedTone, `on the ${expectedTone} tone`);
-      await page.close();
+      await page.context().close();
     });
   }
 }

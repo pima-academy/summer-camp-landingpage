@@ -2,9 +2,9 @@
 // Chromium: arrows, dots, swipe, keyboard, autoplay, wrap and reduced motion.
 // slider-step.test.mjs covers the stepping maths; this covers the wiring.
 // Needs a fresh `npm run build`; skipped when dist/ is missing.
-import { test, before, after } from "node:test";
+import { test } from "node:test";
 import assert from "node:assert/strict";
-import { distSkip as skip, serveDist } from "./test-lib.mjs";
+import { distSkip as skip, pagesInBrowser } from "./built-site.mjs";
 
 // Every slider on the pages, from its source.
 const INSTANCES = [
@@ -34,19 +34,7 @@ const currentDot = (slider) =>
 
 // ---------------------------------------------------------------------------
 
-let server, origin, browser;
-
-before(async () => {
-  if (skip) return;
-  server = await serveDist();
-  origin = server.origin;
-  const { chromium } = await import("playwright");
-  browser = await chromium.launch();
-});
-after(async () => {
-  await browser?.close();
-  server?.close();
-});
+const openPage = pagesInBrowser();
 
 /**
  * Opens a page at 1440 px with every off-site request aborted. With `fakeClock`
@@ -55,17 +43,18 @@ after(async () => {
  * autoplay delay before the test starts counting. Pausing it before `goto` makes
  * the page scripts start on a stopped clock.
  */
-async function open(path, { reducedMotion = "no-preference", fakeClock = false, hasTouch = false } = {}) {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion, hasTouch });
-  const page = await context.newPage();
-  await page.route("**/*", (route) => (route.request().url().startsWith(origin) ? route.continue() : route.abort()));
-  if (fakeClock) {
-    const now = Date.now();
-    await page.clock.install({ time: now });
-    await page.clock.pauseAt(now);
-  }
-  await page.goto(origin + path, { waitUntil: "load" });
-  return page;
+function open(path, { reducedMotion = "no-preference", fakeClock = false, hasTouch = false } = {}) {
+  return openPage(path, {
+    width: 1440,
+    motion: reducedMotion,
+    touch: hasTouch,
+    setup: async (page) => {
+      if (!fakeClock) return;
+      const now = Date.now();
+      await page.clock.install({ time: now });
+      await page.clock.pauseAt(now);
+    },
+  });
 }
 
 /** Retries `check` (which throws on failure) until it passes or `ms` runs out. */

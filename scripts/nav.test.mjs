@@ -1,30 +1,15 @@
 // Drives the built home page in headless Chromium to check the Nav script
 // (mobile collapse + "Chương trình" dropdown). Needs a fresh `npm run build`;
 // skipped when dist/ is missing.
-import { test, before, after } from "node:test";
+import { test } from "node:test";
 import assert from "node:assert/strict";
-import { chromium } from "playwright";
-import { distSkip as skip, serveDist } from "./test-lib.mjs";
+import { distSkip as skip, pagesInBrowser } from "./built-site.mjs";
 
-let server, base, browser;
-
-before(async () => {
-  if (skip) return;
-  server = await serveDist();
-  base = `${server.origin}/`;
-  browser = await chromium.launch();
-});
-
-after(async () => {
-  await browser?.close();
-  server?.close();
-});
+const openPage = pagesInBrowser();
 
 /** Opens the home page with a tall <main> so the page can scroll. */
 async function open({ width, hasTouch = false, javaScriptEnabled = true }) {
-  const context = await browser.newContext({ viewport: { width, height: 800 }, hasTouch, javaScriptEnabled });
-  const page = await context.newPage();
-  await page.goto(base);
+  const page = await openPage("/", { width, touch: hasTouch, javaScript: javaScriptEnabled });
   await page.evaluate(() => {
     const filler = document.createElement("div");
     filler.style.height = "4000px";

@@ -2,26 +2,17 @@
 // at their widths, undistorted and unrounded; favicon and app icon are the symbol alone.
 // The icon files come from scripts/make-icons.mjs.
 // Needs a fresh `npm run build`; skipped when dist/ is missing.
-import { test, before, after } from "node:test";
+import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { chromium } from "playwright";
 import { PNG } from "pngjs";
-import { dist, distSkip as skip, readBuilt, root, serveDist, walk } from "./test-lib.mjs";
+import { builtPage, dist, distSkip as skip, fileOf, isBuilt, pagesInBrowser } from "./built-site.mjs";
+import { root } from "./test-lib.mjs";
 
-const html = readBuilt("index.html");
-const between = (start, end) => {
-  const i = html.indexOf(start);
-  const j = html.indexOf(end, i);
-  return i < 0 || j < 0 ? "" : html.slice(i, j + end.length);
-};
-const head = between("<head", "</head>");
-/** A built PNG, decoded; null when missing. */
-const png = (path) => {
-  const file = join(dist, path);
-  return existsSync(file) ? PNG.sync.read(readFileSync(file)) : null;
-};
+const home = skip ? undefined : builtPage("/");
+/** A built PNG by its URL, decoded; null when missing. */
+const png = (url) => (isBuilt(url) ? PNG.sync.read(readFileSync(join(dist, fileOf(url)))) : null);
 /** [r, g, b, a] of pixel (x, y). */
 const pixel = (img, x, y) => [...img.data.subarray((y * img.width + x) * 4, (y * img.width + x) * 4 + 4)];
 /**
@@ -56,34 +47,24 @@ const nav = { file: "pima-logo-horizontal-green", width: 132, ratio: 699 / 2048 
 const footer = { file: "pima-logo-stacked-green", width: 80, ratio: 1287 / 950 };
 
 test("nav logo is the horizontal green brand file, 132 px wide", { skip }, () => {
-  const img = logoImg(between("<header", "</header>"));
+  const img = logoImg(home.header);
   assert.match(img, new RegExp(`src="/_astro/${nav.file}\\.`));
   assert.match(img, /\swidth="132"/);
   assert.match(img, /\salt(="")?[\s>]/, "the link's aria-label names it");
 });
 
 test("footer logo is the stacked green brand file, 80 px wide", { skip }, () => {
-  const img = logoImg(between("<footer", "</footer>"));
+  const img = logoImg(home.footer);
   assert.match(img, new RegExp(`src="/_astro/${footer.file}\\.`));
   assert.match(img, /\swidth="80"/);
   assert.match(img, /\salt(="")?[\s>]/, "the link's aria-label names it");
 });
 
-let server, browser;
-before(async () => {
-  if (skip) return;
-  server = await serveDist();
-  browser = await chromium.launch();
-});
-after(async () => {
-  await browser?.close();
-  server?.close();
-});
+const open = pagesInBrowser();
 
 for (const width of [390, 1440]) {
   test(`at ${width} px the logos render at their brand widths, undistorted and unrounded`, { skip }, async () => {
-    const page = await browser.newPage({ viewport: { width, height: 800 } });
-    await page.goto(`${server.origin}/`);
+    const page = await open("/", { width });
     for (const [where, logo] of [["header", nav], ["footer", footer]]) {
       const img = page.locator(`${where} a[href="/"] img`).first();
       await img.scrollIntoViewIfNeeded();
@@ -93,14 +74,14 @@ for (const width of [390, 1440]) {
       assert.ok(Math.abs(box.height - logo.width * logo.ratio) < 1, `${where} logo height ${box.height} keeps the ratio`);
       assert.equal(await img.evaluate((el) => getComputedStyle(el).borderTopLeftRadius), "0px", `${where} logo not rounded`);
     }
-    await page.close();
+    await page.context().close();
   });
 }
 
 for (const size of [32, 48]) {
   test(`favicon at ${size} px is the green symbol`, { skip }, () => {
     const href = `/favicon-${size}.png`;
-    assert.match(head, new RegExp(`<link rel="icon" href="${href}" sizes="${size}x${size}" type="image/png">`));
+    assert.match(home.head, new RegExp(`<link rel="icon" href="${href}" sizes="${size}x${size}" type="image/png">`));
     const img = png(href);
     assert.ok(img, `${href} built`);
     assert.deepEqual([img.width, img.height], [size, size]);
@@ -112,7 +93,7 @@ for (const size of [32, 48]) {
 }
 
 test("apple-touch-icon is the green symbol on white, 180 px", { skip }, () => {
-  assert.match(head, /<link rel="apple-touch-icon" href="\/apple-touch-icon\.png" sizes="180x180">/);
+  assert.match(home.head, /<link rel="apple-touch-icon" href="\/apple-touch-icon\.png" sizes="180x180">/);
   const img = png("/apple-touch-icon.png");
   assert.ok(img, "apple-touch-icon built");
   assert.deepEqual([img.width, img.height], [180, 180]);
@@ -126,9 +107,9 @@ test("apple-touch-icon is the green symbol on white, 180 px", { skip }, () => {
 });
 
 test("the old favicon.png and webclip.png are gone", { skip }, () => {
-  assert.doesNotMatch(head, /favicon\.png|webclip\.png/);
-  assert.equal(existsSync(join(dist, "favicon.png")), false);
-  assert.equal(existsSync(join(dist, "webclip.png")), false);
+  assert.doesNotMatch(home.head, /favicon\.png|webclip\.png/);
+  assert.equal(isBuilt("/favicon.png"), false);
+  assert.equal(isBuilt("/webclip.png"), false);
 });
 
 test("no old PiMA logo export is left", () => {
@@ -137,8 +118,8 @@ test("no old PiMA logo export is left", () => {
 });
 
 test("every page but a blog post with a cover shares the 1200 × 630 og:image: the stacked dark-green logo on pale lime", { skip }, () => {
-  for (const path of ["lien-he/index.html", "ve-chung-toi/index.html", "trai-he-pima/index.html", "trai-he-pima/2025/index.html"]) {
-    const page = readBuilt(path);
+  for (const path of ["/lien-he/", "/ve-chung-toi/", "/trai-he-pima/", "/trai-he-pima/2025/"]) {
+    const page = builtPage(path).html;
     const meta = (name) => page.match(new RegExp(`<meta property="${name}" content="([^"]*)"`))?.[1];
     assert.equal(meta("og:image:width"), "1200", path);
     assert.equal(meta("og:image:height"), "630", path);

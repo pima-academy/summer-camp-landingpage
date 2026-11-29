@@ -8,11 +8,11 @@
 // results) is listed as a test diagnostic and checked by eye.
 //
 // Adding a page: add its path to PAGES. Needs a fresh `npm run build`; skipped when dist/ is missing (fails in CI).
-import { test, before, after } from "node:test";
+import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
-import { distSkip as skip, serveDist } from "./test-lib.mjs";
+import { distSkip as skip, pagesInBrowser } from "./built-site.mjs";
 
 const CAMP_YEARS = [2016, 2017, 2018, 2019, 2021, 2023, 2024, 2025, 2026];
 const PAGES = [
@@ -27,37 +27,14 @@ const WIDTHS = [390, 1440];
 
 const axeSource = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 
-let server, browser;
-
-before(async () => {
-  if (skip) return;
-  server = await serveDist();
-  const { chromium } = await import("playwright");
-  browser = await chromium.launch();
-});
-after(async () => {
-  await browser?.close();
-  server?.close();
-});
+const openPage = pagesInBrowser();
 
 /**
  * Opens `path` at `width` with motion reduced (so no section is caught half-faded in), offline
- * apart from the local server, scrolled through once so lazy images load.
+ * apart from the local server, scrolled through once so lazy images load, with axe loaded.
  */
 async function open(path, width) {
-  const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: "reduce" });
-  const page = await context.newPage();
-  await page.route("**/*", (route) =>
-    route.request().url().startsWith(server.origin) ? route.continue() : route.abort(),
-  );
-  await page.goto(server.origin + path, { waitUntil: "load" });
-  await page.evaluate(async () => {
-    for (let y = 0; y < document.body.scrollHeight; y += 600) {
-      window.scrollTo(0, y);
-      await new Promise((r) => requestAnimationFrame(r));
-    }
-    window.scrollTo(0, 0);
-  });
+  const page = await openPage(path, { width, loadImages: true });
   await page.addScriptTag({ content: axeSource });
   return page;
 }
