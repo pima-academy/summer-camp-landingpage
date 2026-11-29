@@ -55,7 +55,7 @@ for (const page of PAGES) {
     assert.equal(new Set(names.map((m) => m[1])).size, 1);
   });
 
-  test(`${page}: Partners lists ĐH KHTN and BioTuring with their roles and years, no lead`, { skip }, () => {
+  test(`${page}: Partners lists the five cleared partners with their roles and years, no lead`, { skip }, () => {
     const p = sectionOf(page, "partners");
     assert.ok(p, "partners section present");
     assert.match(text(p), /Những đơn vị đã đồng hành cùng PiMA Academy/);
@@ -66,6 +66,9 @@ for (const page of PAGES) {
       [
         "Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM Bảo trợ chuyên môn và đồng tổ chức 2017–2026",
         "BioTuring Giảng dạy tại trại hè 2023, đồng hành cùng PiMA Academy 2023–2026",
+        "FPT Software Đón trại sinh Trại hè PiMA 2024 tại FTown 3 2024",
+        "Viện Nghiên cứu Cao cấp về Toán (VIASM) Đồng tổ chức khóa học trực tuyến Mô hình Toán học 2024",
+        "Trường ĐH Quốc tế, ĐHQG-HCM Nơi tổ chức Trại hè PiMA 2017 2017",
       ],
     );
     for (const row of rows) assert.match(row, /<img\b[^>]*data-logo/);

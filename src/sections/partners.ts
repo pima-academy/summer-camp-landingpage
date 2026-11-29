@@ -1,7 +1,11 @@
-// Rows of the `Partners` section: the partners cleared for the site (issue #130's safe default,
-// ĐH KHTN and BioTuring only), each with its role and years.
+// Rows of the `Partners` section: the partners cleared for the site (issue #130, question 5),
+// each with its role and years. Current partners first, then past ones, most recent first.
+// The FPT Software, VIASM and ĐH Quốc tế logos come from the SC27 partnership proposal.
 import type { ImageMetadata } from "astro";
 import bioturing from "../assets/images/partner-logo-03.png";
+import fptSoftware from "../assets/images/partner-logo-fpt-software.png";
+import hcmiu from "../assets/images/partner-logo-hcmiu.png";
+import viasm from "../assets/images/partner-logo-viasm.png";
 import hcmus from "../assets/images/partner-logo-05.png";
 
 export interface Partner {
@@ -26,5 +30,26 @@ export const partners: Partner[] = [
     name: "BioTuring",
     role: "Giảng dạy tại trại hè 2023, đồng hành cùng PiMA Academy",
     years: "2023–2026",
+  },
+  {
+    logo: fptSoftware,
+    alt: "Logo AI Center by FPT Software",
+    name: "FPT Software",
+    role: "Đón trại sinh Trại hè PiMA 2024 tại FTown 3",
+    years: "2024",
+  },
+  {
+    logo: viasm,
+    alt: "Logo Viện Nghiên cứu Cao cấp về Toán (VIASM)",
+    name: "Viện Nghiên cứu Cao cấp về Toán (VIASM)",
+    role: "Đồng tổ chức khóa học trực tuyến Mô hình Toán học",
+    years: "2024",
+  },
+  {
+    logo: hcmiu,
+    alt: "Logo Trường Đại học Quốc tế, ĐHQG-HCM",
+    name: "Trường ĐH Quốc tế, ĐHQG-HCM",
+    role: "Nơi tổ chức Trại hè PiMA 2017",
+    years: "2017",
   },
 ];
