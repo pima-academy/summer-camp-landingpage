@@ -1,9 +1,8 @@
 // Content of the camp overview page's own sections (spec #140): the lead and opening poster
-// (Opening), the page's og:image, the three activities (Activities). Text from impact report
-// ch. 05.1, without "hàng đầu" and the cost clause; photos from the camp archive's albums,
-// captioned with who, doing what and which camp year.
+// (Opening), the three activities (Activities). Text from impact report ch. 05.1, without
+// "hàng đầu" and the cost clause; photos from the camp archive's albums, captioned with who,
+// doing what and which camp year.
 import type { ImageMetadata } from "astro";
-import shareImage from "../../assets/camp-archive/2018/02-buoi-hoc-dai-so-tuyen-tinh/anh-05.jpg";
 import posterImage from "../../assets/camp-archive/2026/poster.jpg";
 import lessonImage from "../../assets/camp-archive/2018/04-ben-trong-lop-hoc/anh-02.jpg";
 import talkImage from "../../assets/camp-archive/2019/04-giao-luu-ly-quoc-ngoc/anh-05.jpg";
@@ -24,12 +23,6 @@ export const openingPoster: { image: ImageMetadata; alt: string } = {
   image: posterImage,
   alt: "Poster tuyển sinh Trại hè PiMA 2026, chủ đề Toán học trong Trí tuệ Nhân tạo",
 };
-
-/**
- * The page's og:image: a landscape camp photo, since a link preview crops to about 1.91:1
- * and would cut the portrait poster's text. A class at the 2018 camp's linear algebra lesson.
- */
-export { shareImage };
 
 export interface Activity {
   title: string;

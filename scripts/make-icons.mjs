@@ -7,8 +7,10 @@ import { fileURLToPath } from "node:url";
 
 const at = (path) => fileURLToPath(new URL(`../${path}`, import.meta.url));
 const stacked = at("src/assets/logo/pima-logo-stacked-green.png");
-const horizontal = at("src/assets/logo/pima-logo-horizontal-green.png");
+const stackedDarkGreen = at("src/assets/logo/pima-logo-stacked-darkgreen.png");
 const white = { r: 255, g: 255, b: 255, alpha: 1 };
+// --pima-pale-lime in src/styles/tokens.css.
+const paleLime = { r: 0xd4, g: 0xe8, b: 0x89, alpha: 1 };
 const transparent = { r: 0, g: 0, b: 0, alpha: 0 };
 
 // The symbol alone: pima-logo-stacked-green.png (950 × 1287) has the symbol in rows 0–810,
@@ -35,11 +37,12 @@ await icon(48, 48, transparent, "public/favicon-48.png");
 // apple-touch-icon: opaque white (iOS fills transparency with black), symbol at 80 %.
 await icon(180, 144, white, "public/apple-touch-icon.png");
 
-// og:image fallback: 1200 × 630 white, the horizontal logo 600 px wide in the centre, so it
-// also survives the centred square crop some platforms make (630 × 630).
-const logo = await sharp(horizontal).resize({ width: 600 }).toBuffer();
-const og = await sharp({ create: { width: 1200, height: 630, channels: 4, background: white } })
+// og:image of every page but a blog post with a cover: 1200 × 630 pale lime, the stacked
+// dark-green logo 400 px tall in the centre (as a blog card without a cover), so it also
+// survives the centred square crop some platforms make (630 × 630).
+const logo = await sharp(stackedDarkGreen).resize({ height: 400 }).toBuffer();
+const og = await sharp({ create: { width: 1200, height: 630, channels: 4, background: paleLime } })
   .composite([{ input: logo, gravity: "center" }])
   .png()
   .toBuffer();
-await sharp(og).flatten({ background: white }).png().toFile(at("src/assets/images/og-fallback.png"));
+await sharp(og).flatten({ background: paleLime }).png().toFile(at("src/assets/images/og-fallback.png"));

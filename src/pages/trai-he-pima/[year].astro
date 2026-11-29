@@ -11,7 +11,7 @@ import Plates from "../../sections/camp-archive/Plates.astro";
 import Preface from "../../sections/camp-archive/Preface.astro";
 import Projects from "../../sections/camp-archive/Projects.astro";
 import YearPager from "../../sections/camp-archive/YearPager.astro";
-import { countsSentence, coversOf, type CampYear } from "../../sections/camp-archive/camp-archive";
+import { countsSentence, type CampYear } from "../../sections/camp-archive/camp-archive";
 import { archiveYears, type ArchiveYear } from "../../sections/camp-archive/camp-years";
 
 export function getStaticPaths() {
@@ -29,7 +29,7 @@ const title = `${camp.topic.vi} | Trại hè PiMA ${camp.year}`;
 const description = `Trại hè PiMA ${camp.year}, chủ đề ${camp.topic.vi} (${camp.topic.en}).${counts ? ` ${counts}` : ""}`;
 ---
 
-<BaseLayout title={title} description={description} hero={coversOf(camp)[0].image}>
+<BaseLayout title={title} description={description}>
   <Cover camp={camp} />
   <Preface camp={camp} />
   <Credits camp={camp} />

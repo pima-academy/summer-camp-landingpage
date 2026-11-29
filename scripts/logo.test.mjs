@@ -136,17 +136,35 @@ test("no old PiMA logo export is left", () => {
   assert.deepEqual(old, []);
 });
 
-test("pages without a hero share the 1200 × 630 og:image: the horizontal logo on white", { skip }, () => {
-  const page = readBuilt("lien-he/index.html");
-  const meta = (name) => page.match(new RegExp(`<meta property="${name}" content="([^"]*)"`))?.[1];
-  assert.equal(meta("og:image:width"), "1200");
-  assert.equal(meta("og:image:height"), "630");
-  const img = png(new URL(meta("og:image")).pathname);
-  assert.ok(img, "og:image built as a PNG");
-  assert.deepEqual([img.width, img.height], [1200, 630]);
-  for (const [x, y] of [[0, 0], [1199, 0], [0, 629], [1199, 629]]) assert.deepEqual(pixel(img, x, y), [255, 255, 255, 255]);
-  // The logo 600 px wide (205 px tall) in the centre, so a centred square crop keeps it whole.
-  const art = ink(img);
-  assert.deepEqual(art.box, [300, 213, 899, 417]);
-  assert.ok(art.green > 0.4, `PiMA Green (${art.green})`);
+test("every page but a blog post with a cover shares the 1200 × 630 og:image: the stacked dark-green logo on pale lime", { skip }, () => {
+  for (const path of ["lien-he/index.html", "ve-chung-toi/index.html", "trai-he-pima/index.html", "trai-he-pima/2025/index.html"]) {
+    const page = readBuilt(path);
+    const meta = (name) => page.match(new RegExp(`<meta property="${name}" content="([^"]*)"`))?.[1];
+    assert.equal(meta("og:image:width"), "1200", path);
+    assert.equal(meta("og:image:height"), "630", path);
+    const img = png(new URL(meta("og:image")).pathname);
+    assert.ok(img, `${path}: og:image built as a PNG`);
+    assert.deepEqual([img.width, img.height], [1200, 630]);
+    // --pima-pale-lime (#d4e889) at the corners.
+    for (const [x, y] of [[0, 0], [1199, 0], [0, 629], [1199, 629]]) assert.deepEqual(pixel(img, x, y), [212, 232, 137, 255]);
+    // The logo 400 px tall (295 px wide) in the centre, so a centred square crop keeps it whole;
+    // most of its ink is --pima-dark-green (#275613), the rest resampled edges.
+    const box = [img.width, img.height, -1, -1];
+    let solid = 0;
+    let darkGreen = 0;
+    for (let y = 0; y < img.height; y++) {
+      for (let x = 0; x < img.width; x++) {
+        const [r, g, b] = pixel(img, x, y);
+        if (Math.abs(r - 212) < 8 && Math.abs(g - 232) < 8 && Math.abs(b - 137) < 8) continue;
+        box[0] = Math.min(box[0], x);
+        box[1] = Math.min(box[1], y);
+        box[2] = Math.max(box[2], x);
+        box[3] = Math.max(box[3], y);
+        solid++;
+        if (Math.abs(r - 39) < 24 && Math.abs(g - 86) < 24 && Math.abs(b - 19) < 24) darkGreen++;
+      }
+    }
+    assert.deepEqual(box, [453, 115, 747, 514]);
+    assert.ok(darkGreen / solid > 0.6, `PiMA Dark Green (${darkGreen / solid})`);
+  }
 });

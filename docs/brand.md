@@ -169,7 +169,7 @@ Prefer the green logo; where the background is not green, prefer black or white.
 | Site nav (white) | `pima-logo-horizontal-green.png` | 132 px |
 | Site footer (black) | `pima-logo-stacked-green.png` | 80 px |
 | Favicon (32 and 48 px) and `apple-touch-icon` (180 px, on white) | the symbol alone, cropped from `pima-logo-stacked-green.png` | |
-| og:image fallback for pages without a hero | 1200 × 630, `pima-logo-horizontal-green.png` centred on white | |
+| og:image of every page but a blog post with a cover | 1200 × 630, `pima-logo-stacked-darkgreen.png` 400 px tall, centred on pale lime | |
 
 `scripts/make-icons.mjs` makes the favicon, the app icon and the og:image fallback from these files; run it again after a logo file changes.
 
