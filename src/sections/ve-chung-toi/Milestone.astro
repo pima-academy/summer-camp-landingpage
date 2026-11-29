@@ -1,15 +1,17 @@
 ---
-// Milestone: "Các cột mốc đáng nhớ", the brand timeline (docs/brand.md, "Timeline"): a thin
-// PiMA Green axis with a dot per year, one column per year read left to right in a row that
-// scrolls sideways, snapping per year. At ≤ 767 px the axis runs down the left and the years
-// stack. Entries in milestones.ts. Used by ve-chung-toi only; carries the footer anchor
+// Milestone: "Các cột mốc đáng nhớ", the brand timeline (docs/brand.md, "Timeline") under the
+// kicker "2016–2026" and the h2: a thin PiMA Green axis with a dot per year, one column per
+// year read left to right in a row that scrolls sideways, snapping per year. At ≤ 767 px the
+// axis runs down the left and the years stack. Entries in milestones.ts. Used by ve-chung-toi only; carries the footer anchor
 // "Các cột mốc".
+import Kicker from "../../components/Kicker.astro";
 import Section from "../../components/Section.astro";
 import { aboutAnchors } from "../../data/site";
 import { milestoneYears } from "./milestones";
 ---
 
 <Section name="milestone" width="large" spacing="medium" id={aboutAnchors.milestones}>
+  <Kicker flush>2016–2026</Kicker>
   <div class="head">
     <h2 class="title">Các cột mốc đáng nhớ</h2>
     <p class="hint">Kéo ngang để xem tiếp.</p>
@@ -42,6 +44,7 @@ import { milestoneYears } from "./milestones";
     justify-content: space-between;
     align-items: baseline;
     gap: var(--space-4);
+    margin-top: var(--space-4);
     margin-bottom: var(--space-10);
   }
 

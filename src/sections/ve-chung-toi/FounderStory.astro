@@ -1,11 +1,12 @@
 ---
 // FounderStory: "Câu chuyện của nhà sáng lập" as prose (report ch. 09, text and photos in
-// founder-story.ts). A 4/7 grid on a surface band: the heading, the founder's portrait and one
-// line from the chapter stick on the left while four chapters read down a ≤ 40rem column on
-// the right, with captioned photos between them. At ≤ 991 px the aside is a row (portrait
-// beside the line), not sticky. Used by ve-chung-toi only; carries the footer anchor
+// founder-story.ts). A 4/7 grid on a surface band: the kicker, the heading, the founder's
+// portrait and one line from the chapter stick on the left while four chapters read down a
+// ≤ 40rem column on the right, with captioned photos between them. At ≤ 991 px the aside is a
+// row (portrait beside the line, the portrait's caption under both), not sticky. Used by ve-chung-toi only; carries the footer anchor
 // "Câu chuyện nhà sáng lập".
 import { Image } from "astro:assets";
+import Kicker from "../../components/Kicker.astro";
 import Section from "../../components/Section.astro";
 import { aboutAnchors } from "../../data/site";
 import { fluidWidths } from "../../lib/image-widths";
@@ -16,6 +17,7 @@ import { chapters, portrait, quote } from "./founder-story";
   <div class="layout">
     <aside>
       <div class="aside">
+        <Kicker flush>câu chuyện</Kicker>
         <h2 class="title">Câu chuyện của nhà sáng lập</h2>
         <figure class="portrait">
           <Image src={portrait.src} alt={portrait.alt} widths={fluidWidths(portrait.src)} sizes="(max-width: 767px) 7rem, (max-width: 991px) 12rem, 18rem" />
@@ -63,7 +65,7 @@ import { chapters, portrait, quote } from "./founder-story";
   }
 
   .title {
-    margin-top: 0;
+    margin-top: var(--space-4);
   }
 
   figure {
@@ -137,20 +139,44 @@ import { chapters, portrait, quote } from "./founder-story";
       gap: var(--space-8);
     }
 
+    /* The figure's photo and caption become grid items: the caption runs under the whole
+       portrait-and-quote row instead of squeezing into the portrait's column. */
     .aside {
       position: static;
       display: grid;
       grid-template-columns: 12rem 1fr;
+      grid-template-areas:
+        "kicker kicker"
+        "title title"
+        "photo quote"
+        "caption caption";
       column-gap: var(--space-6);
       align-items: start;
     }
 
-    .title {
-      grid-column: 1 / -1;
+    /* Kicker's own root element, outside this file's scope. */
+    .aside > :global(.kicker) {
+      grid-area: kicker;
     }
 
-    .portrait,
+    .title {
+      grid-area: title;
+    }
+
+    .portrait {
+      display: contents;
+    }
+
+    .portrait img {
+      grid-area: photo;
+    }
+
+    .portrait figcaption {
+      grid-area: caption;
+    }
+
     .quote {
+      grid-area: quote;
       margin-top: 0;
     }
   }
