@@ -32,6 +32,10 @@ _Avoid_: new site, redesign, migration (for the result)
 The single moment pimavn.com stops serving the old site and starts serving the rebuild, for every page at once. Before it, visitors only ever see the old site.
 _Avoid_: launch, go-live, cutover, migration (for the moment)
 
+**Release**:
+Publishing what has gathered on `dev` to pimavn.com, by merging `dev` into `main` in one pull request. The switch-over is the first release. A blog post merged straight into `main` publishes on its own and is not a release.
+_Avoid_: deploy (that is what every merge into `main` triggers), launch, ship
+
 **Defect fix**:
 A change that removes something broken or superfluous from the old site. It may change what a page looks like, but it never changes brand colour, typography or layout.
 _Avoid_: improvement, polish
