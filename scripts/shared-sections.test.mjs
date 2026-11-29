@@ -12,14 +12,13 @@ const PAGES = ["index.html", "trai-he-pima/index.html"];
 /** The markup of one section of a built page. */
 const sectionOf = (page, name) => sectionOfPage(mainOf(readBuilt(page)), name);
 
-test(`Impact shows the six cleared figures and their source line`, { skip }, () => {
+test(`Impact shows the five cleared figures and their source line`, { skip }, () => {
   const impact = sectionOf("index.html", "impact");
   assert.ok(impact, "impact section present");
   const figures = [...impact.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/g)].map((m) => text(m[1]));
   assert.deepEqual(figures, [
     "10 mùa trại hè 2016–2026",
     "200+ trại sinh từ 35+ tỉnh thành",
-    "40+ mentor từ các trường đại học",
     "50+ dự án nghiên cứu của học sinh",
     "80+ bài giảng Toán cao cấp và ứng dụng",
     "1.000+ người tham gia các hoạt động của PiMA Academy",

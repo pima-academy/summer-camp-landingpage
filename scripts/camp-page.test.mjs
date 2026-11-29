@@ -22,7 +22,7 @@ test("camp overview page has the eight sections of spec #140, in order", { skip 
   assert.deepEqual(found, ["opening", "goals", "activities", "selection", "seasons", "testimonials", "partners", "contact-section"]);
 });
 
-test("the opening is the page's one dark-green band: h1, the lead once, the camp's five figures", { skip }, () => {
+test("the opening is the page's one dark-green band: h1, the lead once, the camp's four figures", { skip }, () => {
   const opening = section("opening");
   assert.match(opening, /<h1\b[^>]*>Trại hè Toán học và Ứng dụng PiMA<\/h1>/);
   assert.equal(text(mainOf(html)).split(LEAD).length - 1, 1, "the lead appears once on the page");
@@ -30,7 +30,6 @@ test("the opening is the page's one dark-green band: h1, the lead once, the camp
   assert.deepEqual(figures, [
     "10 mùa trại hè 2016–2026",
     "200+ trại sinh từ 35+ tỉnh thành",
-    "40+ mentor từ các trường đại học",
     "50+ dự án nghiên cứu của học sinh",
     "80+ bài giảng Toán cao cấp và ứng dụng",
   ]);

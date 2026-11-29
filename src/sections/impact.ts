@@ -15,7 +15,6 @@ export interface Figure {
 export const figures: Figure[] = [
   { value: "10", label: "mùa trại hè", detail: "2016–2026" },
   { value: "200+", label: "trại sinh", detail: "từ 35+ tỉnh thành" },
-  { value: "40+", label: "mentor", detail: "từ các trường đại học" },
   { value: "50+", label: "dự án nghiên cứu", detail: "của học sinh" },
   { value: "80+", label: "bài giảng", detail: "Toán cao cấp và ứng dụng" },
   { value: "1.000+", label: "người tham gia", detail: "các hoạt động của PiMA Academy" },
