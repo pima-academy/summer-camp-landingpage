@@ -37,8 +37,8 @@ test("lien-he is one dark-green contact block with the breadcrumb and the h1", {
   assert.equal(await block.getAttribute("data-tone"), "dark-green");
   assert.equal(await block.getAttribute("id"), "contact-form");
   assert.equal((await block.locator(".kicker").innerText()).trim(), "PiMA ACADEMY > LIÊN HỆ");
-  assert.deepEqual(await page.locator("main h1").allInnerTexts(), ["Liên hệ với PiMA"]);
-  assert.equal((await block.locator('[data-tone="white"] h2').innerText()).trim(), "Gửi lời nhắn cho PiMA");
+  assert.deepEqual(await page.locator("main h1").allInnerTexts(), ["Liên hệ với PiMA Academy"]);
+  assert.equal((await block.locator('[data-tone="white"] h2').innerText()).trim(), "Gửi lời nhắn cho chúng tôi");
   assert.equal(await block.locator("[data-contact-form]").count(), 1);
   assert.equal(await page.title(), "Liên hệ với PiMA Academy");
   await page.close();
@@ -102,7 +102,7 @@ test("every other page shows the pale-lime block with an h2 and no breadcrumb", 
     assert.match(tag, /data-tone="pale-lime"/, path);
     assert.match(tag, /id="contact-form"/, path);
     const block = html.slice(start, html.indexOf("</section>", start));
-    assert.match(block, /<h2[^>]*>Liên hệ với PiMA<\/h2>/, path);
+    assert.match(block, /<h2[^>]*>Liên hệ với PiMA Academy<\/h2>/, path);
     assert.doesNotMatch(block, /<h1/, path);
     assert.doesNotMatch(block, /&gt; liên hệ/i, path);
   }

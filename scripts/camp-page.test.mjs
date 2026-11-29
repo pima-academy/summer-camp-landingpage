@@ -12,7 +12,7 @@ const LEAD =
 
 test("camp overview page is built with its own title, description and canonical URL", { skip }, () => {
   assert.ok(html, "dist/trai-he-toan-hoc-pima/index.html exists");
-  assert.match(html, /<title>Trại hè Toán học PiMA - PiMA Academy<\/title>/);
+  assert.match(html, /<title>Trại hè Toán học và Ứng dụng PiMA - PiMA Academy<\/title>/);
   assert.ok(html.includes(`<meta name="description" content="${LEAD}"`), "the description is the lead");
   assert.match(html, /<link rel="canonical" href="https:\/\/pimavn\.com\/trai-he-toan-hoc-pima\/">/);
 });
@@ -24,7 +24,7 @@ test("camp overview page has the eight sections of spec #140, in order", { skip 
 
 test("the opening is the page's one dark-green band: h1, the lead once, the camp's five figures", { skip }, () => {
   const opening = section("opening");
-  assert.match(opening, /<h1\b[^>]*>Trại hè Toán học PiMA<\/h1>/);
+  assert.match(opening, /<h1\b[^>]*>Trại hè Toán học và Ứng dụng PiMA<\/h1>/);
   assert.equal(text(mainOf(html)).split(LEAD).length - 1, 1, "the lead appears once on the page");
   const figures = [...opening.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/g)].map((m) => text(m[1]));
   assert.deepEqual(figures, [

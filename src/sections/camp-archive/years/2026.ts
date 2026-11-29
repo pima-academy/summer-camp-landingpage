@@ -11,8 +11,8 @@ const pdf = (id: string) => file("PDF", id);
 const slide = (id: string) => file("Slide", id);
 const notebook = (id: string) => file("Notebook", id);
 
-/** Lecture authors: the title pages give "PiMA" as the affiliation of every author. */
-const pima = (name: string) => ({ name, affiliation: "PiMA" });
+/** Lecture authors: the title pages give "PiMA" as every author's affiliation, named PiMA Academy here. */
+const pima = (name: string) => ({ name, affiliation: "PiMA Academy" });
 
 const ptnk = "Trường Phổ thông Năng khiếu, ĐHQG-HCM";
 

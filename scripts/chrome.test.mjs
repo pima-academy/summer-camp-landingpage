@@ -126,7 +126,7 @@ test("footer links: logo, about anchors, products, Facebook, email, LinkedIn, Yo
 test("footer shows address, build year and PiMA in headings", { skip }, () => {
   assert.match(footer, /35 Văn Chung, Phường Tân Bình, Thành phố Hồ Chí Minh, Việt Nam/);
   assert.match(footer, new RegExp(`© ${new Date().getFullYear()} PiMA Academy`));
-  assert.match(footer, /<h5[^>]*>về <span[^>]*>PiMA<\/span><\/h5>/);
+  assert.match(footer, /<h5[^>]*>về <span[^>]*>PiMA<\/span> academy<\/h5>/);
 });
 
 const classesIn = (markup) =>

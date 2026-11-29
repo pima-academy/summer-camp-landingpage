@@ -282,7 +282,7 @@ test("every camp archive page opens with its parent and every year, its own mark
       current: /aria-current="page"/.test(m[1]),
       text: m[2],
     }));
-    assert.deepEqual(links[0], { href: "/trai-he-toan-hoc-pima/", current: false, text: "Trại hè Toán học" }, year);
+    assert.deepEqual(links[0], { href: "/trai-he-toan-hoc-pima/", current: false, text: "Trại hè PiMA" }, year);
     assert.deepEqual(
       links.slice(1).map((l) => l.text),
       years,

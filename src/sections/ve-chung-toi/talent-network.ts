@@ -51,6 +51,6 @@ export const paragraphs = [
 
 /** The community's other figures, beside the paragraphs. */
 export const community = [
-  { value: "500+", label: "học viên Math Modeling", detail: "400+ trên Discord của PiMA" },
-  { value: "16.000+", label: "người theo dõi", detail: "trang Facebook của PiMA" },
+  { value: "500+", label: "học viên Math Modeling", detail: "400+ trên Discord của PiMA Academy" },
+  { value: "16.000+", label: "người theo dõi", detail: "trang Facebook của PiMA Academy" },
 ];

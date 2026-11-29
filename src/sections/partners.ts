@@ -24,7 +24,7 @@ export const partners: Partner[] = [
     logo: bioturing,
     alt: "Logo BioTuring",
     name: "BioTuring",
-    role: "Giảng dạy tại trại hè 2023, đồng hành cùng PiMA",
+    role: "Giảng dạy tại trại hè 2023, đồng hành cùng PiMA Academy",
     years: "2023–2026",
   },
 ];

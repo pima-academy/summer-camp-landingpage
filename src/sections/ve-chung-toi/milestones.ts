@@ -16,7 +16,7 @@ export interface MilestoneYear {
 
 /** Oldest first; one column per year. */
 export const milestoneYears: MilestoneYear[] = [
-  { year: "2016", entries: [{ month: "Tháng 8", text: "Dự án PiMA được thành lập và tổ chức trại hè đầu tiên:", topic: "Toán mô hình (Mathematical Modeling)" }] },
+  { year: "2016", entries: [{ month: "Tháng 8", text: "PiMA được thành lập và tổ chức trại hè đầu tiên:", topic: "Toán mô hình (Mathematical Modeling)" }] },
   { year: "2017", entries: [{ month: "Tháng 8", text: "Trại hè lần thứ hai:", topic: "Các mô hình toán đa lĩnh vực (Mathematical and Multidisciplinary Models)" }] },
   {
     year: "2018",
@@ -48,7 +48,7 @@ export const milestoneYears: MilestoneYear[] = [
     entries: [
       { month: "Tháng 1", text: "Công ty Cổ phần PiMA Academy được thành lập." },
       { month: "Tháng 8", text: "Lần đầu tổ chức trại hè ở cả TP.HCM và Hà Nội." },
-      { text: "Năm đội PiMA dự thi SCUDEM, đạt 2 giải Outstanding và 3 giải Meritorious." },
+      { text: "Năm đội PiMA Academy dự thi SCUDEM, đạt 2 giải Outstanding và 3 giải Meritorious." },
     ],
   },
   { year: "2026", entries: [{ month: "Tháng 8", text: "Trại hè 2026 tại TP.HCM:", topic: "Toán học trong Trí tuệ Nhân tạo (Mathematics in Artificial Intelligence)" }] },

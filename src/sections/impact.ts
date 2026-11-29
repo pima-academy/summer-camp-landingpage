@@ -18,7 +18,7 @@ export const figures: Figure[] = [
   { value: "40+", label: "mentor", detail: "từ các trường đại học" },
   { value: "50+", label: "dự án nghiên cứu", detail: "của học sinh" },
   { value: "80+", label: "bài giảng", detail: "Toán cao cấp và ứng dụng" },
-  { value: "1.000+", label: "người tham gia", detail: "các hoạt động của PiMA" },
+  { value: "1.000+", label: "người tham gia", detail: "các hoạt động của PiMA Academy" },
 ];
 
 /** The figures' source line, shown beside the heading. */

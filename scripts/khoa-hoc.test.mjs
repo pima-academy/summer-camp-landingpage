@@ -21,7 +21,7 @@ test("khoa-hoc renders the opening, then the contact section", { skip }, () => {
   const order = [
     'data-section="opening"',
     ">Khóa học</h1>",
-    "Khóa học Toán ứng dụng tại PiMA được thiết kế",
+    "Khóa học Toán ứng dụng tại PiMA Academy được thiết kế",
     'data-section="contact-section"',
   ].map((s) => main.indexOf(s));
   assert.ok(order.every((i) => i >= 0), `all sections present: ${order}`);

@@ -86,11 +86,11 @@ test("the hero: dark-green, kicker, the h1, the lead, two buttons, and no photo"
   assert.match(hero, /data-tone="dark-green"/);
   assert.match(textOf(hero.match(/<p\b[^>]*class="kicker[^>]*>[\s\S]*?<\/p>/)?.[0] ?? ""), /^PiMA Academy$/i);
   assert.equal(textOf(hero.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/)?.[1] ?? ""), "Khám phá những biên giới mới của toán học và ứng dụng");
-  assert.match(textOf(hero), /PiMA \(Projects in Mathematics and Applications\) là tổ chức giáo dục toán học và ứng dụng/);
+  assert.match(textOf(hero), /PiMA Academy là tổ chức giáo dục toán học và ứng dụng, khởi đầu năm 2016 từ PiMA \(Projects in Mathematics and Applications\)/);
   const links = [...hero.matchAll(/<a\b[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g)].map(([, href, inner]) => [href, textOf(inner)]);
   assert.deepEqual(links, [
     ["#programs", "Xem các chương trình"],
-    ["/ve-chung-toi/", "Về PiMA"],
+    ["/ve-chung-toi/", "Về PiMA Academy"],
   ]);
   assert.doesNotMatch(hero, /<img\b/, "the sphere is a CSS mask, not an image");
 });
@@ -120,10 +120,10 @@ test("the blog teaser shows the 3 newest published posts by date, newest first, 
 test("programs: the one-line lead and two cards, each a real photo, h3, three activities and its button", { skip }, () => {
   const programs = sectionOf("programs-overview");
   assert.match(programs, /data-tone="surface"/);
-  assert.ok(textOf(programs).includes("PiMA tổ chức hai chương trình chính: trại hè cho học sinh THPT và các khóa học trực tuyến."));
+  assert.ok(textOf(programs).includes("PiMA Academy tổ chức hai chương trình chính: trại hè cho học sinh THPT và các khóa học trực tuyến."));
   const cards = [...programs.matchAll(/<article\b[\s\S]*?<\/article>/g)].map((m) => m[0]);
   const expected = [
-    ["Trại hè Toán học và Ứng dụng", "/trai-he-toan-hoc-pima/", "Tìm hiểu về trại hè", /alt="Trại sinh và ban tổ chức tại lễ bế mạc Trại hè PiMA 2026"/],
+    ["Trại hè PiMA", "/trai-he-toan-hoc-pima/", "Tìm hiểu về trại hè", /alt="Trại sinh và ban tổ chức tại lễ bế mạc Trại hè PiMA 2026"/],
     ["Khóa học trực tuyến", "/khoa-hoc/", "Xem các khóa học", /alt="Bảng đen với các công thức toán"/],
   ];
   assert.equal(cards.length, 2);

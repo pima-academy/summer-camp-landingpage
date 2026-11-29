@@ -66,14 +66,14 @@ export const chapters: Chapter[] = [
     title: "Từ một trại hè đến một tổ chức giáo dục",
     paragraphs: [
       "Ở trại hè, học sinh tham gia dự án thực tế, làm việc nhóm và kết nối với giảng viên, chuyên gia trong nước và quốc tế. Sau hai năm hoạt động, PiMA nhận được sự hỗ trợ của Trường Đại học Khoa học Tự nhiên, ĐHQG-HCM, các mạnh thường quân, phụ huynh cựu trại sinh và một số doanh nghiệp công nghệ.",
-      "Năm 2025, PiMA chuyển từ một dự án phi lợi nhuận thành một tổ chức giáo dục: Công ty Cổ phần PiMA Academy. Sự chuyển đổi giúp PiMA hoạt động bền vững hơn, mở rộng quy mô và hợp tác chặt chẽ hơn với doanh nghiệp, tổ chức nghiên cứu và trường đại học.",
-      "Đến nay, hơn 1.000 người đã tham gia các hoạt động của PiMA. Nhiều người trong số họ đang học tập, nghiên cứu và làm việc tại MIT, Yale, Meta và nhiều nơi khác.",
+      "Năm 2025, PiMA chuyển từ một dự án phi lợi nhuận thành một tổ chức giáo dục: Công ty Cổ phần PiMA Academy. Sự chuyển đổi giúp PiMA Academy hoạt động bền vững hơn, mở rộng quy mô và hợp tác chặt chẽ hơn với doanh nghiệp, tổ chức nghiên cứu và trường đại học.",
+      "Đến nay, hơn 1.000 người đã tham gia các hoạt động của PiMA Academy. Nhiều người trong số họ đang học tập, nghiên cứu và làm việc tại MIT, Yale, Meta và nhiều nơi khác.",
     ],
     photos: [
       {
         src: vnu,
         alt: "TS. Cấn Trần Thành Trung phát biểu tại bục ĐHQG-HCM",
-        caption: "TS. Trung chia sẻ câu chuyện của PiMA tại lễ kỷ niệm 30 năm thành lập ĐHQG-HCM",
+        caption: "TS. Trung chia sẻ câu chuyện của PiMA Academy tại lễ kỷ niệm 30 năm thành lập ĐHQG-HCM",
       },
     ],
   },

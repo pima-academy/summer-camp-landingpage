@@ -21,7 +21,7 @@ interface Props {
 
 const { variant = "band" } = Astro.props;
 const isPage = variant === "page";
-const title = "Liên hệ với PiMA";
+const title = "Liên hệ với PiMA Academy";
 
 const channels = [
   { icon: "mail-filled", label: "Email", value: contact.email, href: contact.emailHref },
@@ -51,7 +51,7 @@ const channels = [
           </>
         )
       }
-      <p class="lead">Gửi email, nhắn tin qua Facebook hoặc để lại lời nhắn cho PiMA.</p>
+      <p class="lead">Gửi email, nhắn tin qua Facebook hoặc để lại lời nhắn cho chúng tôi.</p>
       <ul class="rows" data-channels>
         {
           channels.map((c) => (
@@ -73,8 +73,8 @@ const channels = [
       </ul>
     </div>
     <div class="card" data-tone="white">
-      <h2 class="card-title">Gửi lời nhắn cho PiMA</h2>
-      <p class="note">PiMA sẽ phản hồi bạn sớm nhất có thể.</p>
+      <h2 class="card-title">Gửi lời nhắn cho chúng tôi</h2>
+      <p class="note">Chúng tôi sẽ phản hồi bạn sớm nhất có thể.</p>
       <ContactForm />
     </div>
   </div>

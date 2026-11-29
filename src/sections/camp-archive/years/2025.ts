@@ -13,7 +13,8 @@ const pdf = (id: string): FileLink => ({ label: "PDF", url: file(id) });
 
 // Lectures 3-5 list one affiliation on the title page, so it is every author's. The other
 // title pages list affiliations as a block not tied to authors, so those authors have none.
-const pimaTeam = "PiMA Team, Việt Nam";
+// The title page says "PiMA Team, Việt Nam"; the site names the organization PiMA Academy.
+const pimaTeam = "PiMA Academy";
 const ptnk = "Trường Phổ thông Năng khiếu, ĐHQG-TPHCM";
 
 /** A project group: its report, slides, notebook if any, and its Drive folder. */
