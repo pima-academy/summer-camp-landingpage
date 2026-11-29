@@ -136,7 +136,7 @@ for (const path of pages) {
         assert.equal(await f.form.isVisible(), false);
         assert.equal(await f.fail.isVisible(), false);
         assert.equal(await f.done.getByRole("heading", { level: 3 }).innerText(), "Đã gửi lời nhắn");
-        assert.match(await f.done.innerText(), /Cảm ơn bạn đã liên hệ với PiMA\./);
+        assert.match(await f.done.innerText(), /Cảm ơn bạn đã liên hệ với PiMA Academy\./);
 
         assert.equal(f.requests.length, 1);
         const [req] = f.requests;
@@ -171,7 +171,7 @@ for (const path of pages) {
           await f.fail.waitFor({ state: "visible" });
           assert.equal(await f.wrapper.getAttribute("data-state"), "fail");
           const text = await f.fail.innerText();
-          assert.equal(text.trim(), "Chưa gửi được lời nhắn. Bạn vui lòng thử lại, hoặc gửi email cho PiMA tại contact@pimavn.com.");
+          assert.equal(text.trim(), "Chưa gửi được lời nhắn. Bạn vui lòng thử lại, hoặc gửi email cho PiMA Academy tại contact@pimavn.com.");
           assert.equal(await f.fail.locator("a").getAttribute("href"), "mailto:contact@pimavn.com");
           const [alert, button] = [await f.fail.boundingBox(), await f.button.boundingBox()];
           assert.ok(alert.y + alert.height <= button.y, `alert ${JSON.stringify(alert)} above button ${JSON.stringify(button)}`);

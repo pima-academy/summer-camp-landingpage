@@ -40,14 +40,14 @@ const href = (tag) => tag.match(/href="([^"]*)"/)?.[1];
 const current = (s) => anchors(s).filter((a) => /aria-current="page"/.test(a));
 
 // Site pages built with BaseLayout.
-const sitePages = ["index.html", "ve-chung-toi/index.html", "khoa-hoc/index.html", "lien-he/index.html", "trai-he-toan-hoc-pima/index.html", "404.html", "blog/index.html", "blog/phat-hien-gian-lan/index.html"];
+const sitePages = ["index.html", "ve-chung-toi/index.html", "khoa-hoc/index.html", "lien-he/index.html", "trai-he-pima/index.html", "404.html", "blog/index.html", "blog/phat-hien-gian-lan/index.html"];
 
 test("nav is the page banner, before <main>, and lists the site links", { skip }, () => {
   assert.ok(nav, "<header> present");
   assert.match(nav, /<nav\b[^>]*id="nav-menu"/);
   assert.ok(html.indexOf("</header>") < html.indexOf("<main"), "header before main");
   const hrefs = anchors(nav).map(href);
-  for (const h of ["/", "/ve-chung-toi/", "/trai-he-toan-hoc-pima/", "/khoa-hoc/", "/blog/", "/lien-he/"]) {
+  for (const h of ["/", "/ve-chung-toi/", "/trai-he-pima/", "/khoa-hoc/", "/blog/", "/lien-he/"]) {
     assert.ok(hrefs.includes(h), `nav links to ${h}`);
   }
 });
@@ -114,7 +114,7 @@ test("footer links: logo, about anchors, products, Facebook, email, LinkedIn, Yo
     "/ve-chung-toi/#ke-hoach-tuong-lai",
   ]);
   assert.ok(hrefs.includes("/khoa-hoc/"));
-  assert.ok(hrefs.includes("/trai-he-toan-hoc-pima/"));
+  assert.ok(hrefs.includes("/trai-he-pima/"));
   assert.ok(hrefs.includes("https://www.facebook.com/pima.academy.vn"));
   assert.ok(hrefs.includes("mailto:contact@pimavn.com"));
   // LinkedIn and YouTube are labelled rows like Facebook and email: the link text names them.
@@ -126,7 +126,7 @@ test("footer links: logo, about anchors, products, Facebook, email, LinkedIn, Yo
 test("footer shows address, build year and PiMA in headings", { skip }, () => {
   assert.match(footer, /35 Văn Chung, Phường Tân Bình, Thành phố Hồ Chí Minh, Việt Nam/);
   assert.match(footer, new RegExp(`© ${new Date().getFullYear()} PiMA Academy`));
-  assert.match(footer, /<h5[^>]*>về <span[^>]*>PiMA<\/span><\/h5>/);
+  assert.match(footer, /<h5[^>]*>về <span[^>]*>PiMA<\/span> academy<\/h5>/);
 });
 
 const classesIn = (markup) =>

@@ -21,7 +21,7 @@ export interface Expert {
 
 /** The section lead, report ch. 03 without "hàng đầu". */
 export const expertsLead =
-  "Từ năm 2016 đến nay, nhiều chuyên gia từ các tổ chức giáo dục và công ty công nghệ trong và ngoài nước đã đồng hành cùng PiMA với vai trò người hướng dẫn, diễn giả khách mời, cố vấn chuyên môn và đơn vị bảo trợ.";
+  "Từ năm 2016 đến nay, nhiều chuyên gia từ các tổ chức giáo dục và công ty công nghệ trong và ngoài nước đã đồng hành cùng PiMA Academy với vai trò người hướng dẫn, diễn giả khách mời, cố vấn chuyên môn và đơn vị bảo trợ.";
 
 export const experts: Expert[] = [
   {

@@ -1,5 +1,5 @@
 // Checks the shared Testimonials and Partners sections (spec #131, "Shared sections") on the
-// built pages that show them, home and /trai-he-toan-hoc-pima/: one quote at a time, the
+// built pages that show them, home and /trai-he-pima/: one quote at a time, the
 // partners with their roles. Also home's Impact (home-only since spec #140): the cleared
 // figures with their source line, the report card in HTML.
 // Needs a fresh `npm run build`; skipped when dist/ is missing.
@@ -7,7 +7,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { distSkip as skip, mainOf, readBuilt, sectionOf as sectionOfPage, textOf as text } from "./test-lib.mjs";
 
-const PAGES = ["index.html", "trai-he-toan-hoc-pima/index.html"];
+const PAGES = ["index.html", "trai-he-pima/index.html"];
 
 /** The markup of one section of a built page. */
 const sectionOf = (page, name) => sectionOfPage(mainOf(readBuilt(page)), name);
@@ -22,7 +22,7 @@ test(`Impact shows the six cleared figures and their source line`, { skip }, () 
     "40+ mentor từ các trường đại học",
     "50+ dự án nghiên cứu của học sinh",
     "80+ bài giảng Toán cao cấp và ứng dụng",
-    "1.000+ người tham gia các hoạt động của PiMA",
+    "1.000+ người tham gia các hoạt động của PiMA Academy",
   ]);
   assert.match(text(impact), /Số liệu tháng 10\/2026\./);
   assert.doesNotMatch(text(impact), /hàng đầu/i);
@@ -59,14 +59,14 @@ for (const page of PAGES) {
   test(`${page}: Partners lists ĐH KHTN and BioTuring with their roles and years, no lead`, { skip }, () => {
     const p = sectionOf(page, "partners");
     assert.ok(p, "partners section present");
-    assert.match(text(p), /Những đơn vị đã đồng hành cùng PiMA/);
+    assert.match(text(p), /Những đơn vị đã đồng hành cùng PiMA Academy/);
     assert.doesNotMatch(text(p), /Từ các trường đại học danh tiếng|hàng đầu/);
     const rows = [...p.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/g)].map((m) => m[1]);
     assert.deepEqual(
       rows.map(text),
       [
         "Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM Bảo trợ chuyên môn và đồng tổ chức 2017–2026",
-        "BioTuring Giảng dạy tại trại hè 2023, đồng hành cùng PiMA 2023–2026",
+        "BioTuring Giảng dạy tại trại hè 2023, đồng hành cùng PiMA Academy 2023–2026",
       ],
     );
     for (const row of rows) assert.match(row, /<img\b[^>]*data-logo/);

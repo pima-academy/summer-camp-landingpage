@@ -18,7 +18,7 @@ test("no arguments selects every published page of the spec's page table", () =>
     "ve-chung-toi",
     "khoa-hoc",
     "lien-he",
-    "trai-he-toan-hoc-pima",
+    "trai-he-pima",
     "404",
   ]);
 });

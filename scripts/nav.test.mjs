@@ -166,7 +166,7 @@ test("on desktop the dropdown opens on keyboard focus and Esc closes it", { skip
   await settle(page);
   assert.equal(await page.isVisible(list), true, "opens when the toggle gets focus");
   await page.keyboard.press("Tab");
-  assert.equal(await page.evaluate(() => document.activeElement.getAttribute("href")), "/trai-he-toan-hoc-pima/");
+  assert.equal(await page.evaluate(() => document.activeElement.getAttribute("href")), "/trai-he-pima/");
   await page.keyboard.press("Escape");
   await settle(page);
   assert.equal(await page.isVisible(list), false);

@@ -1,4 +1,4 @@
-// Checks the built ve-chung-toi page: section order and ids, the "Về PiMA" footer anchors,
+// Checks the built ve-chung-toi page: section order and ids, the "Về PiMA Academy" footer anchors,
 // the content rules of the redesign (spec #131), images.
 // Needs a fresh `npm run build`; skipped when the page is not built.
 import { test } from "node:test";
@@ -36,7 +36,7 @@ test("each section carries its id", { skip }, () => {
   }
 });
 
-test("the footer's 'Về PiMA' column is the seven links, each landing on its section", { skip }, () => {
+test("the footer's 'Về PiMA Academy' column is the seven links, each landing on its section", { skip }, () => {
   // Spec #131, "Footer 'Về PiMA'": one link per section 1–7, in page order.
   const expected = [
     ["Giới thiệu", "gioi-thieu", "opening"],

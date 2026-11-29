@@ -4,6 +4,18 @@ The PiMA Academy website: first moved off its Webflow export onto a code-only bu
 
 ## Language
 
+**PiMA Academy**:
+The brand, and the organization the website speaks for: Công ty Cổ phần PiMA Academy, founded in January 2025. Every statement about the present, or about a span that reaches 2025 or later, names it PiMA Academy.
+_Avoid_: PiMA (alone, for anything from 2025 on), Pima academy
+
+**PiMA**:
+The name of the project that came before PiMA Academy, from 2016 to 2024 (Projects in Mathematics and Applications). Used alone only in statements wholly about that period, and never as "dự án PiMA", since the P already stands for project.
+_Avoid_: dự án PiMA, PIMA, Pima
+
+**Trại hè PiMA**:
+The product PiMA Academy runs: in full Trại hè Toán học và Ứng dụng PiMA, short Trại hè PiMA. Names every camp year since 2016, those held by the PiMA project included.
+_Avoid_: Trại hè Toán học PiMA, PiMA camp, trại hè (alone, as a name)
+
 **Old site**:
 The Webflow export in `site/`, as served at pimavn.com before the switch-over. The reference for what the rebuild had to look like; once brand alignment starts, only an archive.
 _Avoid_: legacy site, current site, baseline
@@ -61,7 +73,7 @@ The page for one past edition of the PiMA summer camp ("trang chi tiết trại 
 _Avoid_: camp page, camp detail page, event page
 
 **Camp overview page**:
-The page about the PiMA summer camp as a programme (`/trai-he-toan-hoc-pima/`, "Trại hè Toán học PiMA"): what it is, who it is for, what campers do, and every camp year with a link to its camp archive page. It holds nothing tied to one year's recruitment.
+The page about the PiMA summer camp as a programme (`/trai-he-pima/`, "Trại hè Toán học và Ứng dụng PiMA"): what it is, who it is for, what campers do, and every camp year with a link to its camp archive page. It holds nothing tied to one year's recruitment.
 _Avoid_: camp page (the removed recruitment page), summer camp page, landing page
 
 **Camp year**:

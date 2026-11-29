@@ -37,8 +37,8 @@ test("lien-he is one dark-green contact block with the breadcrumb and the h1", {
   assert.equal(await block.getAttribute("data-tone"), "dark-green");
   assert.equal(await block.getAttribute("id"), "contact-form");
   assert.equal((await block.locator(".kicker").innerText()).trim(), "PiMA ACADEMY > LIÊN HỆ");
-  assert.deepEqual(await page.locator("main h1").allInnerTexts(), ["Liên hệ với PiMA"]);
-  assert.equal((await block.locator('[data-tone="white"] h2').innerText()).trim(), "Gửi lời nhắn cho PiMA");
+  assert.deepEqual(await page.locator("main h1").allInnerTexts(), ["Liên hệ với PiMA Academy"]);
+  assert.equal((await block.locator('[data-tone="white"] h2').innerText()).trim(), "Gửi lời nhắn cho chúng tôi");
   assert.equal(await block.locator("[data-contact-form]").count(), 1);
   assert.equal(await page.title(), "Liên hệ với PiMA Academy");
   await page.close();
@@ -94,7 +94,7 @@ test("at 390 px the kicker clears the fixed nav", { skip }, async () => {
 });
 
 test("every other page shows the pale-lime block with an h2 and no breadcrumb", { skip }, () => {
-  for (const path of ["index.html", "ve-chung-toi/index.html", "trai-he-toan-hoc-pima/index.html", "khoa-hoc/index.html", "blog/phat-hien-gian-lan/index.html"]) {
+  for (const path of ["index.html", "ve-chung-toi/index.html", "trai-he-pima/index.html", "khoa-hoc/index.html", "blog/phat-hien-gian-lan/index.html"]) {
     const html = mainOf(readBuilt(path));
     const start = html.indexOf('data-section="contact-section"');
     assert.ok(start > 0, `${path}: contact block`);
@@ -102,7 +102,7 @@ test("every other page shows the pale-lime block with an h2 and no breadcrumb", 
     assert.match(tag, /data-tone="pale-lime"/, path);
     assert.match(tag, /id="contact-form"/, path);
     const block = html.slice(start, html.indexOf("</section>", start));
-    assert.match(block, /<h2[^>]*>Liên hệ với PiMA<\/h2>/, path);
+    assert.match(block, /<h2[^>]*>Liên hệ với PiMA Academy<\/h2>/, path);
     assert.doesNotMatch(block, /<h1/, path);
     assert.doesNotMatch(block, /&gt; liên hệ/i, path);
   }

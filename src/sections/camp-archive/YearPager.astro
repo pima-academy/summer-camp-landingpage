@@ -3,7 +3,7 @@
 // topics ("← 2018 · Toán học trong Học máy", "2021 · Toán học trong Khoa học Dữ liệu →") and a
 // link back to the camp list of the overview page (Seasons, #cac-mua-trai). A side with no
 // year is left empty.
-// Used by trai-he-toan-hoc-pima/[year].
+// Used by trai-he-pima/[year].
 import Icon from "../../components/Icon.astro";
 import Section from "../../components/Section.astro";
 import type { CampYear } from "./camp-archive";
@@ -14,7 +14,7 @@ interface Props {
 }
 
 const { prev, next } = Astro.props;
-const href = (camp: CampYear) => `/trai-he-toan-hoc-pima/${camp.year}/`;
+const href = (camp: CampYear) => `/trai-he-pima/${camp.year}/`;
 ---
 
 <Section name="year-pager" width="large" spacing="small">
@@ -31,7 +31,7 @@ const href = (camp: CampYear) => `/trai-he-toan-hoc-pima/${camp.year}/`;
         )
       }
     </div>
-    <a href="/trai-he-toan-hoc-pima/#cac-mua-trai" class="all">Tất cả các mùa trại</a>
+    <a href="/trai-he-pima/#cac-mua-trai" class="all">Tất cả các mùa trại</a>
     <div class="next">
       {
         next && (

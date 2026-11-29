@@ -37,7 +37,7 @@ const shown = (page) =>
   });
 
 test("a plate's photo opens its whole album at that photo; Esc closes and returns focus", { skip }, async () => {
-  const page = await open("/trai-he-toan-hoc-pima/2016/");
+  const page = await open("/trai-he-pima/2016/");
   const plate = page.locator("[data-section=plates] .plate").first();
   const total = Number((await plate.locator(":scope > div > .count").textContent()).match(/\d+/)[0]);
   assert.ok(total > 5, "the first 2016 album has more photos than the plate shows");
@@ -64,7 +64,7 @@ test("a plate's photo opens its whole album at that photo; Esc closes and return
 
 test("the photo fits the screen whole and a click around it closes the lightbox", { skip }, async () => {
   for (const width of [1440, 390]) {
-    const page = await open("/trai-he-toan-hoc-pima/2016/", width);
+    const page = await open("/trai-he-pima/2016/", width);
     await page.locator("[data-section=plates] .cell").first().click();
     const img = page.locator("dialog[open] .photo");
     await img.evaluate((el) => el.decode());
@@ -81,7 +81,7 @@ test("the photo fits the screen whole and a click around it closes the lightbox"
 });
 
 test("the cover opens its own set: both campuses in 2025, one photo without arrows in 2016", { skip }, async () => {
-  let page = await open("/trai-he-toan-hoc-pima/2025/");
+  let page = await open("/trai-he-pima/2025/");
   await page.locator("[data-section=cover] [data-lightbox-open]").nth(1).click();
   assert.equal((await shown(page)).count, "2 / 2");
   const label = () => page.locator("dialog[open] .label").textContent();
@@ -91,7 +91,7 @@ test("the cover opens its own set: both campuses in 2025, one photo without arro
   assert.equal(await label(), "Trại hè PiMA 2025 tại TP.HCM");
   await page.close();
 
-  page = await open("/trai-he-toan-hoc-pima/2016/");
+  page = await open("/trai-he-pima/2016/");
   await page.locator("[data-section=cover] [data-lightbox-open]").click();
   assert.equal((await shown(page)).count, "1 / 1");
   assert.equal(await page.locator("dialog[open] .arrow").count(), 0);
@@ -123,7 +123,7 @@ test("a blog post's image opens the post's images at it; Esc closes and returns 
 
 test("the open lightbox's text and control icons pass WCAG AA", { skip }, async () => {
   for (const width of [1440, 390]) {
-    const page = await open("/trai-he-toan-hoc-pima/2016/", width);
+    const page = await open("/trai-he-pima/2016/", width);
     await page.locator("[data-section=plates] .cell").first().click();
     await page.addScriptTag({ content: axeSource });
     const violations = await page.evaluate(async () => {

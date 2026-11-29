@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { distSkip as skip, serveDist } from "./test-lib.mjs";
 
 /** A year held at several campuses. */
-const PATH = "/trai-he-toan-hoc-pima/2025/";
+const PATH = "/trai-he-pima/2025/";
 
 let server, browser;
 
@@ -53,7 +53,7 @@ test("no cover is cropped: each frame takes its photo's aspect ratio, at every w
     const context = await browser.newContext({ viewport });
     const page = await context.newPage();
     for (const year of years) {
-      await page.goto(server.origin + `/trai-he-toan-hoc-pima/${year}/`, { waitUntil: "load" });
+      await page.goto(server.origin + `/trai-he-pima/${year}/`, { waitUntil: "load" });
       const covers = await page.$$eval(".bookcover .img", (imgs) =>
         Promise.all(
           imgs.map(async (img) => {

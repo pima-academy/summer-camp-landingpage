@@ -32,7 +32,7 @@ export const social = {
   youtube: { href: "https://www.youtube.com/@pimavn", display: "@pimavn" },
 } as const;
 
-/** Anchor ids of the ve-chung-toi sections 1–7, which the "Về PiMA" footer links point at (spec #131). */
+/** Anchor ids of the ve-chung-toi sections 1–7, which the "Về PiMA Academy" footer links point at (spec #131). */
 export const aboutAnchors = {
   intro: "gioi-thieu",
   visionMission: "tam-nhin-su-menh",
@@ -52,7 +52,7 @@ export const navItems: NavItem[] = [
   {
     label: "Chương trình",
     items: [
-      { label: "Trại hè Toán học", href: "/trai-he-toan-hoc-pima/" },
+      { label: "Trại hè PiMA", href: "/trai-he-pima/" },
       { label: "Khóa học", href: "/khoa-hoc/" },
     ],
   },
@@ -63,7 +63,7 @@ export const navItems: NavItem[] = [
 /** Link columns of the site footer. Headings are lowercase as in the old markup (CSS uppercases them). */
 export const footerColumns: FooterColumn[] = [
   {
-    heading: "về pima",
+    heading: "về pima academy",
     links: [
       { label: "Giới thiệu", href: about(aboutAnchors.intro) },
       { label: "Tầm nhìn & Sứ mệnh", href: about(aboutAnchors.visionMission) },
@@ -78,7 +78,7 @@ export const footerColumns: FooterColumn[] = [
     heading: "sản phẩm",
     links: [
       { label: "Khóa học", href: "/khoa-hoc/" },
-      { label: "Trại hè Toán học", href: "/trai-he-toan-hoc-pima/" },
+      { label: "Trại hè PiMA", href: "/trai-he-pima/" },
     ],
   },
 ];

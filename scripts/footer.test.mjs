@@ -27,7 +27,7 @@ async function open(width) {
 // The brand cell is the logo link's grid item: the first child of the footer's top grid.
 const brandCell = (page) =>
   page.evaluate(() => {
-    const logo = document.querySelector('footer a[aria-label="PiMA, trang chủ"]');
+    const logo = document.querySelector('footer a[aria-label="PiMA Academy, trang chủ"]');
     const cell = logo.parentElement;
     return { cell: cell.getBoundingClientRect().width, row: cell.parentElement.getBoundingClientRect().width };
   });
