@@ -1,20 +1,20 @@
-// Checks the built camp overview page, trai-he-toan-hoc-pima (#35, redesigned in spec #140).
+// Checks the built camp overview page, trai-he-pima (#35, redesigned in spec #140).
 // Needs a fresh `npm run build`; skipped when dist/ is missing.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { distSkip as skip, mainOf, readBuilt, sectionOf, textOf as text } from "./test-lib.mjs";
 
-const html = readBuilt("trai-he-toan-hoc-pima/index.html");
+const html = readBuilt("trai-he-pima/index.html");
 const section = (name) => sectionOf(html, name);
 
 const LEAD =
   "Trại hè PiMA là chương trình trại hè học thuật về Toán học và ứng dụng, tổ chức trong 8–10 ngày dưới hình thức học tập và sinh hoạt tập trung, dành cho học sinh THPT trên toàn quốc.";
 
 test("camp overview page is built with its own title, description and canonical URL", { skip }, () => {
-  assert.ok(html, "dist/trai-he-toan-hoc-pima/index.html exists");
+  assert.ok(html, "dist/trai-he-pima/index.html exists");
   assert.match(html, /<title>Trại hè Toán học và Ứng dụng PiMA - PiMA Academy<\/title>/);
   assert.ok(html.includes(`<meta name="description" content="${LEAD}"`), "the description is the lead");
-  assert.match(html, /<link rel="canonical" href="https:\/\/pimavn\.com\/trai-he-toan-hoc-pima\/">/);
+  assert.match(html, /<link rel="canonical" href="https:\/\/pimavn\.com\/trai-he-pima\/">/);
 });
 
 test("camp overview page has the eight sections of spec #140, in order", { skip }, () => {
@@ -58,7 +58,7 @@ test("selection gives the two rounds of 2025–2026 and no cost, quota, scholars
   assert.deepEqual(rounds, ["Vòng đơn", "Vòng phỏng vấn"]);
   assert.match(text(s), /hai mùa trại 2025 và 2026/);
   assert.match(text(s), /Quá trình đánh giá không bị ảnh hưởng bởi yếu tố tài chính của học sinh\./);
-  assert.match(s, /href="\/trai-he-toan-hoc-pima\/2026\/"/);
+  assert.match(s, /href="\/trai-he-pima\/2026\/"/);
   assert.doesNotMatch(text(s), /VNĐ|học bổng|chỉ tiêu|\b0\d{2,3}[ .]?\d{3}[ .]?\d{3,4}\b/i);
 });
 
@@ -68,8 +68,8 @@ test("seasons list every camp year, 2026 first, each row linking its built camp 
   assert.deepEqual(years, ["2026", "2025", "2024", "2023", "2021", "2019", "2018", "2017", "2016"]);
   for (const [i, r] of rows.entries()) {
     const href = r.match(/<h3\b[^>]*>\s*<a\b[^>]*href="([^"]*)"/)?.[1];
-    assert.equal(href, `/trai-he-toan-hoc-pima/${years[i]}/`, years[i]);
-    assert.ok(readBuilt(`trai-he-toan-hoc-pima/${years[i]}/index.html`), `${href} is built`);
+    assert.equal(href, `/trai-he-pima/${years[i]}/`, years[i]);
+    assert.ok(readBuilt(`trai-he-pima/${years[i]}/index.html`), `${href} is built`);
   }
   assert.match(text(rows[0]), /Toán học trong Trí tuệ Nhân tạo Mathematics in Artificial Intelligence/);
   assert.match(text(rows[1]), /TP\.HCM và Hà Nội/);

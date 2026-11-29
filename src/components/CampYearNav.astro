@@ -1,9 +1,9 @@
 ---
 // CampYearNav: every camp year as a row of links, oldest first, each to its camp archive page
-// (/trai-he-toan-hoc-pima/<year>/), so a visitor reaches a year, or another year, in one click.
+// (/trai-he-pima/<year>/), so a visitor reaches a year, or another year, in one click.
 // It opens with a link back to the camp overview page, its parent, and the year on show is
 // marked with aria-current="page" and a short PiMA Green rule under it. Wraps on a narrow
-// screen. Used by camp-archive/Cover (trai-he-toan-hoc-pima/[year], above the book cover). Cover's viewport fit (--year-nav-room)
+// screen. Used by camp-archive/Cover (trai-he-pima/[year], above the book cover). Cover's viewport fit (--year-nav-room)
 // counts on its one line at >= 992 px: a year link's line, padding and rule.
 import { campYears } from "../sections/camp-archive/camp-years";
 
@@ -17,12 +17,12 @@ const years = campYears.map((c) => c.year);
 ---
 
 <nav class="camp-years" aria-label="Các mùa trại">
-  <a href="/trai-he-toan-hoc-pima/" class="parent">Trại hè PiMA</a>
+  <a href="/trai-he-pima/" class="parent">Trại hè PiMA</a>
   <ul role="list" class="list">
     {
       years.map((y) => (
         <li>
-          <a href={`/trai-he-toan-hoc-pima/${y}/`} class="year" aria-current={y === current ? "page" : undefined}>
+          <a href={`/trai-he-pima/${y}/`} class="year" aria-current={y === current ? "page" : undefined}>
             {y}
           </a>
         </li>

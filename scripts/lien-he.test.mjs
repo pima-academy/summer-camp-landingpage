@@ -94,7 +94,7 @@ test("at 390 px the kicker clears the fixed nav", { skip }, async () => {
 });
 
 test("every other page shows the pale-lime block with an h2 and no breadcrumb", { skip }, () => {
-  for (const path of ["index.html", "ve-chung-toi/index.html", "trai-he-toan-hoc-pima/index.html", "khoa-hoc/index.html", "blog/phat-hien-gian-lan/index.html"]) {
+  for (const path of ["index.html", "ve-chung-toi/index.html", "trai-he-pima/index.html", "khoa-hoc/index.html", "blog/phat-hien-gian-lan/index.html"]) {
     const html = mainOf(readBuilt(path));
     const start = html.indexOf('data-section="contact-section"');
     assert.ok(start > 0, `${path}: contact block`);

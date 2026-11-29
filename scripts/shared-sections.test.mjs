@@ -1,5 +1,5 @@
 // Checks the shared Testimonials and Partners sections (spec #131, "Shared sections") on the
-// built pages that show them, home and /trai-he-toan-hoc-pima/: one quote at a time, the
+// built pages that show them, home and /trai-he-pima/: one quote at a time, the
 // partners with their roles. Also home's Impact (home-only since spec #140): the cleared
 // figures with their source line, the report card in HTML.
 // Needs a fresh `npm run build`; skipped when dist/ is missing.
@@ -7,7 +7,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { distSkip as skip, mainOf, readBuilt, sectionOf as sectionOfPage, textOf as text } from "./test-lib.mjs";
 
-const PAGES = ["index.html", "trai-he-toan-hoc-pima/index.html"];
+const PAGES = ["index.html", "trai-he-pima/index.html"];
 
 /** The markup of one section of a built page. */
 const sectionOf = (page, name) => sectionOfPage(mainOf(readBuilt(page)), name);

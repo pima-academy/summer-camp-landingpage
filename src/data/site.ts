@@ -52,7 +52,7 @@ export const navItems: NavItem[] = [
   {
     label: "Chương trình",
     items: [
-      { label: "Trại hè PiMA", href: "/trai-he-toan-hoc-pima/" },
+      { label: "Trại hè PiMA", href: "/trai-he-pima/" },
       { label: "Khóa học", href: "/khoa-hoc/" },
     ],
   },
@@ -78,7 +78,7 @@ export const footerColumns: FooterColumn[] = [
     heading: "sản phẩm",
     links: [
       { label: "Khóa học", href: "/khoa-hoc/" },
-      { label: "Trại hè PiMA", href: "/trai-he-toan-hoc-pima/" },
+      { label: "Trại hè PiMA", href: "/trai-he-pima/" },
     ],
   },
 ];

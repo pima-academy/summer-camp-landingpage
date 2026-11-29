@@ -10,7 +10,7 @@ export const PAGES = [
   { name: "ve-chung-toi", path: "/ve-chung-toi/" },
   { name: "khoa-hoc", path: "/khoa-hoc/" },
   { name: "lien-he", path: "/lien-he/" },
-  { name: "trai-he-toan-hoc-pima", path: "/trai-he-toan-hoc-pima/" },
+  { name: "trai-he-pima", path: "/trai-he-pima/" },
   { name: "404", path: "/404.html" },
 ];
 

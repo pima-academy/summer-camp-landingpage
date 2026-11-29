@@ -57,7 +57,7 @@ const files = [...walk(join(root, "src/pages")), ...walk(join(root, "src/gap-pag
   .filter((path) => !NOT_SECTION_LISTS.includes(path));
 
 test("the page files under test include every site page", () => {
-  for (const page of ["index", "ve-chung-toi", "khoa-hoc", "lien-he", "trai-he-toan-hoc-pima", "404"]) {
+  for (const page of ["index", "ve-chung-toi", "khoa-hoc", "lien-he", "trai-he-pima", "404"]) {
     assert.ok(files.includes(`src/pages/${page}.astro`), page);
   }
 });

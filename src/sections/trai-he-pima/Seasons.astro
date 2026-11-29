@@ -5,7 +5,7 @@
 // topic, the campuses, and the season cover(s) small at the end (two for 2025, one per campus).
 // No venues (they stay on each camp archive page) and no counts. At ≤ 991 px the campuses move
 // under the topic; at ≤ 767 px the year and covers share the first line. Used by
-// trai-he-toan-hoc-pima only; it keeps the camp list's id from before spec #140, so old links
+// trai-he-pima only; it keeps the camp list's id from before spec #140, so old links
 // still land on it.
 import { Image } from "astro:assets";
 import Kicker from "../../components/Kicker.astro";
@@ -38,7 +38,7 @@ const seasons = [...campYears].reverse().map((y) => ({
           <span class="year">{s.year}</span>
           <div class="text">
             <h3 class="topic">
-              <a href={`/trai-he-toan-hoc-pima/${s.year}/`} class="topic-link">
+              <a href={`/trai-he-pima/${s.year}/`} class="topic-link">
                 {s.topic.vi}
               </a>
             </h3>

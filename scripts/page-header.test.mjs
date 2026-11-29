@@ -1,4 +1,4 @@
-// Drives the built khoa-hoc, trai-he-toan-hoc-pima and blog pages in headless Chromium to check
+// Drives the built khoa-hoc, trai-he-pima and blog pages in headless Chromium to check
 // their openings (the khoa-hoc and camp overview Openings, BlogHeader): the breadcrumb kicker
 // above an h1 in display type, never below the h1 size, on the section's tone. Needs a fresh
 // `npm run build`; skipped when dist/ is missing.
@@ -33,7 +33,7 @@ const tokenPx = (page, token) =>
 
 const OPENINGS = [
   { path: "/khoa-hoc/", section: "opening", tone: "surface", crumb: "chương trình" },
-  { path: "/trai-he-toan-hoc-pima/", section: "opening", tone: "dark-green", crumb: "chương trình" },
+  { path: "/trai-he-pima/", section: "opening", tone: "dark-green", crumb: "chương trình" },
   { path: "/blog/", section: "blog-header", tone: "pale-lime", crumb: "blog" },
 ];
 

@@ -1,6 +1,6 @@
 // The content model of the camp archive page (spec #93, "Content model"): one `CampYear` per
 // past camp, exported by default from `years/<year>.ts`, rendered at
-// /trai-he-toan-hoc-pima/<year>/ by src/pages/trai-he-toan-hoc-pima/[year].astro.
+// /trai-he-pima/<year>/ by src/pages/trai-he-pima/[year].astro.
 //
 // Data rules (spec #93, "Data rules"): only verified data, no placeholders. A field, block or
 // item that is missing is left out and not rendered; adding it later is a data-only change.
