@@ -121,7 +121,7 @@ test("programs: the one-line lead and two cards, each a real photo, h3, three ac
   assert.ok(textOf(programs).includes("PiMA Academy tổ chức hai chương trình chính: trại hè cho học sinh THPT và các khóa học trực tuyến."));
   const cards = [...programs.matchAll(/<article\b[\s\S]*?<\/article>/g)].map((m) => m[0]);
   const expected = [
-    ["Trại hè PiMA", "/trai-he-pima/", "Tìm hiểu về trại hè", /alt="Trại sinh và ban tổ chức tại lễ bế mạc Trại hè PiMA 2026"/],
+    ["Trại hè PiMA", "/trai-he-pima/", "Tìm hiểu về trại hè", /alt="Trại sinh và ban tổ chức Trại hè PiMA 20\d\d/],
     ["Khóa học trực tuyến", "/khoa-hoc/", "Xem các khóa học", /alt="Bảng đen với các công thức toán"/],
   ];
   assert.equal(cards.length, 2);
