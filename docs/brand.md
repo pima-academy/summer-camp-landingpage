@@ -65,9 +65,9 @@ PiMA Green appears as a fill: buttons, kicker rules, the timeline, the logo, dec
 | `tone` | Background | Text | Used for |
 |---|---|---|---|
 | `white` (default) | `--white` | `--black`, headings `--pima-dark-green` | most sections |
-| `surface` | `--gray-5` | `--black`, headings `--pima-dark-green` | home programmes and blog teaser, the camp overview page's activities and seasons, camp archive projects, Về chúng tôi founder story and experts |
+| `surface` | `--gray-5` | `--black`, headings `--pima-dark-green` | the Khóa học opening (its "Khóa học sắp mở" card `white`), home programmes and blog teaser, the camp overview page's activities and seasons, camp archive projects, Về chúng tôi founder story and experts |
 | `pale-lime` | `--pima-pale-lime` | `--black`, headings `--pima-dark-green` | Về chúng tôi opening, the blog's header (`BlogHeader`), testimonials, the contact block (`ContactSection`) |
-| `dark-green` | `--pima-dark-green` | `--white`, accents `--pima-pale-lime` | home hero, the camp overview page's and Khóa học's openings (Khóa học's "Khóa học sắp mở" card is `pale-lime`), Về chúng tôi talent network, the Liên hệ page (`ContactSection variant="page"`), the camp archive cover (a card) |
+| `dark-green` | `--pima-dark-green` | `--white`, accents `--pima-pale-lime` | home hero, the camp overview page's opening, Về chúng tôi talent network, the Liên hệ page (`ContactSection variant="page"`), the camp archive cover (a card) |
 
 `Button` takes a `variant`. Every button has `--radius` corners and `--font-weight-bold` text.
 

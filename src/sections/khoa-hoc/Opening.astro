@@ -1,9 +1,9 @@
 ---
 // Opening: the top of khoa-hoc, "Khóa học", in the grammar of the camp overview page's opening
-// (the other programme under "Chương trình"): a dark-green band, a 7/5 grid aligned to the
-// bottom. Left, the breadcrumb kicker and display h1, the page's lead at h3 size and, under a
+// (the other programme under "Chương trình") but on the surface tone, so the page stays light
+// above the pale-lime contact band: a 7/5 grid aligned to the bottom. Left, the breadcrumb kicker and display h1, the page's lead at h3 size and, under a
 // rule, the courses' cleared figures (as on the home page's programme card) with their source
-// line. Right, a pale-lime card saying no course is open for enrolment yet and new ones are
+// line. Right, a white card saying no course is open for enrolment yet and new ones are
 // coming, with a button to PiMA's Facebook and a link to the contact form below. One column at
 // ≤ 991 px, the card after the text. Used by khoa-hoc only.
 import Button from "../../components/Button.astro";
@@ -28,7 +28,7 @@ const figures = [
 ];
 ---
 
-<Section name="opening" tone="dark-green" width="large" spacing="none">
+<Section name="opening" tone="surface" width="large" spacing="none">
   <div class="grid">
     <div class="intro">
       <PageTitle crumb="chương trình">Khóa học</PageTitle>
@@ -49,7 +49,7 @@ const figures = [
       </ul>
       <p class="source">{figuresSource}</p>
     </div>
-    <div class="upcoming" data-tone="pale-lime" data-upcoming>
+    <div class="upcoming" data-tone="white" data-upcoming>
       <p class="status">
         <Icon name="clock" size="24" />
         <span>Chưa mở đăng ký</span>
@@ -108,7 +108,7 @@ const figures = [
     margin: var(--space-12) 0 0;
     padding: var(--space-8) 0 0;
     list-style: none;
-    border-top: 1px solid var(--color-border-accent);
+    border-top: 1px solid var(--color-border);
   }
 
   .figures li {
@@ -116,7 +116,7 @@ const figures = [
     flex-direction: column;
     gap: var(--space-1);
     padding: var(--space-2) var(--space-4);
-    border-left: 1px solid var(--color-border-accent);
+    border-left: 1px solid var(--color-border);
   }
 
   .figures li:first-child {

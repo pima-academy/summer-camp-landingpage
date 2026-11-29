@@ -32,7 +32,7 @@ const tokenPx = (page, token) =>
   }, token);
 
 const OPENINGS = [
-  { path: "/khoa-hoc/", section: "opening", tone: "dark-green", crumb: "chương trình" },
+  { path: "/khoa-hoc/", section: "opening", tone: "surface", crumb: "chương trình" },
   { path: "/trai-he-toan-hoc-pima/", section: "opening", tone: "dark-green", crumb: "chương trình" },
   { path: "/blog/", section: "blog-header", tone: "pale-lime", crumb: "blog" },
 ];
