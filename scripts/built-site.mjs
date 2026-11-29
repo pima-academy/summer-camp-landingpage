@@ -1,7 +1,8 @@
 // The built site, as the tests see it: the only module of scripts/ that knows dist/'s file
 // layout, serves it or opens it in a browser. A test names a page by its URL ("/khoa-hoc/",
 // "/404.html") and gets either its parsed markup (builtPage) or a Playwright page (pagesInBrowser).
-// Used by every scripts/*.test.mjs that needs `npm run build`, and by scripts/shots.mjs.
+// Used by every scripts/*.test.mjs that needs `npm run build`; scripts/shots.mjs serves its two
+// builds with serveDist.
 import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { after } from "node:test";
@@ -60,8 +61,11 @@ export function fileOf(url) {
 /** The URL a file under dist/ is served at ("khoa-hoc/index.html" → "/khoa-hoc/"). */
 export const urlOf = (file) => "/" + file.split(sep).join("/").replace(/(^|\/)index\.html$/, "$1");
 
-/** Whether the build has a file for `url`. */
-export const isBuilt = (url) => existsSync(join(dist, fileOf(url))) && statSync(join(dist, fileOf(url))).isFile();
+/** Whether the build (dist/, or another build output `dir`) has a file for `url`. */
+export function isBuilt(url, dir = dist) {
+  const file = join(dir, fileOf(url));
+  return existsSync(file) && statSync(file).isFile();
+}
 
 /** The text of the built file for `url` (a page, the sitemap…); throws when it was not built. */
 export function builtFile(url) {
@@ -109,27 +113,39 @@ export function builtPage(url) {
 
 const TYPES = {
   ".html": "text/html; charset=utf-8",
-  ".css": "text/css",
-  ".js": "text/javascript",
+  ".css": "text/css; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8",
   ".json": "application/json",
   ".xml": "application/xml",
   ".txt": "text/plain; charset=utf-8",
-  ".webp": "image/webp",
-  ".avif": "image/avif",
+  ".svg": "image/svg+xml",
   ".png": "image/png",
   ".jpg": "image/jpeg",
-  ".svg": "image/svg+xml",
+  ".jpeg": "image/jpeg",
+  ".gif": "image/gif",
+  ".webp": "image/webp",
+  ".avif": "image/avif",
+  ".ico": "image/x-icon",
+  ".woff": "font/woff",
   ".woff2": "font/woff2",
+  ".ttf": "font/ttf",
+  ".mp4": "video/mp4",
+  ".webm": "video/webm",
 };
 
-/** Serves dist/ on 127.0.0.1 (a directory serves its index.html). Resolves to its origin and close(). */
-export async function serveDist() {
+/**
+ * Serves dist/ (or another build output `dir`, as `npm run shots` does for its base ref) on
+ * 127.0.0.1; a directory serves its index.html. Resolves to its origin and close().
+ */
+export async function serveDist(dir = dist) {
+  const base = dir.endsWith(sep) ? dir : dir + sep;
   const server = createServer((req, res) => {
-    let path = normalize(join(dist, decodeURIComponent(new URL(req.url, "http://x").pathname)));
-    if (!path.startsWith(dist) && path !== dist.slice(0, -1)) path = "";
+    let path = normalize(join(base, decodeURIComponent(new URL(req.url, "http://x").pathname)));
+    if (!path.startsWith(base) && path !== base.slice(0, -1)) path = "";
     if (path && existsSync(path) && statSync(path).isDirectory()) path = join(path, "index.html");
     if (!path || !existsSync(path)) return res.writeHead(404).end();
-    res.writeHead(200, { "content-type": TYPES[extname(path)] ?? "application/octet-stream" });
+    res.writeHead(200, { "content-type": TYPES[extname(path).toLowerCase()] ?? "application/octet-stream" });
     createReadStream(path).pipe(res);
   });
   await new Promise((ok) => server.listen(0, "127.0.0.1", ok));

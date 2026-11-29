@@ -16,7 +16,6 @@
 
 import { spawnSync } from "node:child_process";
 import {
-  createReadStream,
   existsSync,
   lstatSync,
   mkdirSync,
@@ -24,16 +23,15 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
-  statSync,
   symlinkSync,
   unlinkSync,
   writeFileSync,
 } from "node:fs";
-import { createServer } from "node:http";
 import { tmpdir } from "node:os";
-import { extname, join, normalize, resolve, sep } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
+import { isBuilt, serveDist } from "./built-site.mjs";
 import { assertLocalUrl, compareShots, formatComparison, isBlockedRequest, parseArgs, shotFileName } from "./shots-lib.mjs";
 
 const ROOT = resolve(fileURLToPath(import.meta.url), "../..");
@@ -41,58 +39,12 @@ const OUT_DIR = join(ROOT, "shots");
 const WIDTHS = [390, 820, 1440];
 const VIEWPORT_HEIGHT = 900;
 
-const CONTENT_TYPES = {
-  ".html": "text/html; charset=utf-8",
-  ".css": "text/css; charset=utf-8",
-  ".js": "text/javascript; charset=utf-8",
-  ".mjs": "text/javascript; charset=utf-8",
-  ".json": "application/json",
-  ".xml": "application/xml",
-  ".txt": "text/plain; charset=utf-8",
-  ".svg": "image/svg+xml",
-  ".png": "image/png",
-  ".jpg": "image/jpeg",
-  ".jpeg": "image/jpeg",
-  ".gif": "image/gif",
-  ".webp": "image/webp",
-  ".avif": "image/avif",
-  ".ico": "image/x-icon",
-  ".woff": "font/woff",
-  ".woff2": "font/woff2",
-  ".ttf": "font/ttf",
-  ".mp4": "video/mp4",
-  ".webm": "video/webm",
-};
-
 /** Runs a command, streaming its output; throws when it fails. */
 function run(command, args, cwd) {
   const result = spawnSync(command, args, { cwd, stdio: "inherit" });
   if (result.status !== 0) {
     throw new Error(`\`${command} ${args.join(" ")}\` failed in ${cwd} (${result.signal ?? `exit ${result.status}`})`);
   }
-}
-
-/** The file a URL path maps to inside `dir` (`/x/` → `x/index.html`), or null if outside or missing. */
-function fileFor(dir, urlPath) {
-  let path = decodeURIComponent(urlPath.split("?")[0]);
-  if (path.endsWith("/")) path += "index.html";
-  const file = normalize(join(dir, path));
-  if (file !== dir && !file.startsWith(dir + sep)) return null;
-  if (existsSync(file) && statSync(file).isDirectory()) return fileFor(dir, urlPath.split("?")[0] + "/");
-  return existsSync(file) ? file : null;
-}
-
-function serve(dir) {
-  const server = createServer((req, res) => {
-    const file = fileFor(dir, req.url ?? "/");
-    if (!file) {
-      res.writeHead(404, { "content-type": "text/plain" }).end("Not found");
-      return;
-    }
-    res.writeHead(200, { "content-type": CONTENT_TYPES[extname(file).toLowerCase()] ?? "application/octet-stream" });
-    createReadStream(file).pipe(res);
-  });
-  return new Promise((ok) => server.listen(0, "127.0.0.1", () => ok(server)));
 }
 
 /** URLs written next to an "endpoint" key in `<root>/src/data/site.ts` (the contact form endpoint), if any. */
@@ -208,12 +160,12 @@ async function shoot(sides, pages) {
   }
 
   const blockedUrls = sides.flatMap((s) => formEndpointsFromSiteData(s.root));
-  const servers = await Promise.all(sides.map((s) => serve(s.dist)));
+  const servers = await Promise.all(sides.map((s) => serveDist(s.dist)));
   const browser = await chromium.launch({ headless: true });
   const lines = [];
   try {
     for (const page of pages) {
-      const missing = sides.filter((s) => !fileFor(s.dist, page.path)).map((s) => s.kind);
+      const missing = sides.filter((s) => !isBuilt(page.path, s.dist)).map((s) => s.kind);
       if (missing.length) {
         lines.push(`${page.name}: not built on ${missing.join(" and ")}, skipped`);
         continue;
@@ -223,7 +175,7 @@ async function shoot(sides, pages) {
         for (const [i, side] of sides.entries()) {
           files[side.kind] = join(OUT_DIR, shotFileName(page.name, width, side.kind));
           console.log(`${side.kind} ${page.name} @ ${width}px`);
-          const url = `http://localhost:${servers[i].address().port}${page.path}`;
+          const url = servers[i].origin + page.path;
           await capture(browser, url, width, files[side.kind], blockedUrls);
         }
         const result = compareShots(readFileSync(files.base), readFileSync(files.head));
