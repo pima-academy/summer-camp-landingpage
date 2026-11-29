@@ -1,0 +1,212 @@
+---
+// Opening: the top of khoa-hoc, "Khóa học", in the grammar of the camp overview page's opening
+// (the other programme under "Chương trình") but on the surface tone, so the page stays light
+// above the pale-lime contact band: a 7/5 grid aligned to the bottom. Left, the breadcrumb kicker and display h1, the page's lead at h3 size and, under a
+// rule, the courses' cleared figures (as on the home page's programme card) with their source
+// line. Right, a white card saying no course is open for enrolment yet and new ones are
+// coming, with a button to PiMA's Facebook and a link to the contact form below. One column at
+// ≤ 991 px, the card after the text. Used by khoa-hoc only.
+import Button from "../../components/Button.astro";
+import Icon from "../../components/Icon.astro";
+import PageTitle from "../../components/PageTitle.astro";
+import Section from "../../components/Section.astro";
+import { social } from "../../data/site";
+import { figuresSource } from "../impact";
+
+/** The old intro (old `section_header64`), its first sentence. */
+const lead =
+  "Khóa học Toán ứng dụng tại PiMA được thiết kế dành cho học sinh và sinh viên yêu thích STEM, giúp bạn xây dựng nền tảng Toán học vững chắc, tiếp cận các mô hình hiện đại và rèn luyện kỹ năng lập trình, tư duy mô hình hóa.";
+
+/** The old intro, its second sentence. */
+const text =
+  "Tham gia khóa học, bạn sẽ được học tập cùng đội ngũ mentor quốc tế, làm dự án thực tiễn và khám phá ứng dụng Toán trong các lĩnh vực như AI, dữ liệu và khoa học tính toán.";
+
+/** The course figures of the home page's programme card, as of October 2026. */
+const figures = [
+  { value: "4", label: "khóa học trực tuyến", detail: "đã tổ chức" },
+  { value: "500+", label: "học viên", detail: "khóa Math Modeling" },
+];
+---
+
+<Section name="opening" tone="surface" width="large" spacing="none">
+  <div class="grid">
+    <div class="intro">
+      <PageTitle crumb="chương trình">Khóa học</PageTitle>
+      <p class="lead">{lead}</p>
+      <p class="text">{text}</p>
+    </div>
+    <div class="facts">
+      <ul role="list" class="figures">
+        {
+          figures.map((f) => (
+            <li>
+              <span class="value">{f.value}</span>
+              <span class="label">{f.label}</span>
+              <span class="detail">{f.detail}</span>
+            </li>
+          ))
+        }
+      </ul>
+      <p class="source">{figuresSource}</p>
+    </div>
+    <div class="upcoming" data-tone="white" data-upcoming>
+      <p class="status">
+        <Icon name="clock" size="24" />
+        <span>Chưa mở đăng ký</span>
+      </p>
+      <h2 class="upcoming-title">Khóa học sắp mở</h2>
+      <p>Hiện PiMA chưa mở đăng ký khóa học nào. Các khóa học mới đang được chuẩn bị, và PiMA sẽ thông báo lịch khai giảng trên Facebook.</p>
+      <div class="actions">
+        <Button href={social.facebook.href} target="_blank" rel="noopener">Theo dõi PiMA trên Facebook</Button>
+        <Button href="#contact-form" variant="link">Để lại lời nhắn cho PiMA</Button>
+      </div>
+    </div>
+  </div>
+</Section>
+
+<style>
+  /* The top padding clears the fixed nav, as in the camp overview page's opening. */
+  /* Three areas, so the card comes right after the lead in one column, before the figures. */
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    grid-template-areas:
+      "intro card"
+      "facts card";
+    align-items: end;
+    column-gap: var(--space-16);
+    padding-top: var(--space-32);
+    padding-bottom: var(--space-20);
+  }
+
+  .intro {
+    grid-area: intro;
+  }
+
+  .facts {
+    grid-area: facts;
+  }
+
+  .lead {
+    max-width: 38rem;
+    text-wrap: pretty;
+    margin: var(--space-8) 0 0;
+    font-size: var(--font-size-h3);
+    line-height: var(--line-height-h3);
+  }
+
+  .text {
+    max-width: 38rem;
+    text-wrap: pretty;
+    margin: var(--space-4) 0 0;
+  }
+
+  /* A ruled row, as the camp overview page's figures: a rule above, a thin rule between. */
+  .figures {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: var(--space-12) 0 0;
+    padding: var(--space-8) 0 0;
+    list-style: none;
+    border-top: 1px solid var(--color-border);
+  }
+
+  .figures li {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: var(--space-2) var(--space-4);
+    border-left: 1px solid var(--color-border);
+  }
+
+  .figures li:first-child {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .value {
+    color: var(--color-text-accent);
+    font-size: var(--font-size-big-number);
+    font-weight: var(--font-weight-black);
+    line-height: var(--line-height-display);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .label {
+    font-weight: var(--font-weight-extrabold);
+  }
+
+  .detail,
+  .source {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-small);
+  }
+
+  .source {
+    margin: var(--space-6) 0 0;
+  }
+
+  .upcoming {
+    grid-area: card;
+    align-self: end;
+    padding: var(--space-10);
+    border-radius: var(--radius);
+    color: var(--color-text);
+  }
+
+  .status {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    color: var(--color-text-accent);
+    font-weight: var(--font-weight-extrabold);
+  }
+
+  .upcoming-title {
+    margin: var(--space-4) 0 var(--space-3);
+  }
+
+  .upcoming p:not(.status) {
+    margin: 0;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-4) var(--space-6);
+    margin-top: var(--space-8);
+  }
+
+  @media screen and (max-width: 991px) {
+    .grid {
+      grid-template-columns: 1fr;
+      grid-template-areas:
+        "intro"
+        "card"
+        "facts";
+      row-gap: var(--space-12);
+      padding-top: var(--space-28);
+      padding-bottom: var(--space-16);
+    }
+
+    .figures {
+      margin-top: 0;
+    }
+  }
+
+  @media screen and (max-width: 767px) {
+    .grid {
+      padding-top: var(--space-24);
+    }
+
+    .figures {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .upcoming {
+      padding: var(--space-6);
+    }
+  }
+</style>
