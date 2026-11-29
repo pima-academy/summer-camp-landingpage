@@ -3,7 +3,9 @@
 // kicker "2016–2026" and the h2: one column per year read left to right, wrapping into rows of
 // five (three at ≤ 991 px), each row on a thin PiMA Green axis that joins its dots and runs on
 // past a row's last year to show it goes on. At ≤ 767 px the axis runs down the left and the
-// years stack. Entries in milestones.ts. Used by ve-chung-toi only; carries the footer anchor
+// years stack. Under each dot a hairline runs down beside the year's entries; a topic shows its
+// Vietnamese name in bold italic and its English name on a muted line under it. Entries in
+// milestones.ts. Used by ve-chung-toi only; carries the footer anchor
 // "Các cột mốc".
 import Kicker from "../../components/Kicker.astro";
 import Section from "../../components/Section.astro";
@@ -25,8 +27,9 @@ import { milestoneYears } from "./milestones";
               <li>
                 {e.month && <span class="month">{e.month}</span>}
                 <span>
-                  {e.text} {e.topic && <strong class="topic">{e.topic}</strong>}
+                  {e.text} {e.topic && <strong class="topic">{e.topic.vi}</strong>}
                 </span>
+                {e.topic && <span class="topic-en">{e.topic.en}</span>}
               </li>
             ))}
           </ul>
@@ -50,8 +53,10 @@ import { milestoneYears } from "./milestones";
     list-style: none;
   }
 
+  /* A column is as tall as its own entries, so its stem ends with them. */
   .year-col {
     position: relative;
+    align-self: start;
   }
 
   /* The axis: each year draws the stretch from its dot to the next one, across the gap; a row's
@@ -72,6 +77,20 @@ import { milestoneYears } from "./milestones";
 
   .year-col:last-child::before {
     display: none;
+  }
+
+  /* The year's stem: from under its dot down beside the entries. */
+  .year-col::after {
+    content: "";
+    position: absolute;
+    top: var(--space-5);
+    bottom: 0;
+    left: var(--space-2);
+    border-left: 2px solid var(--color-border);
+  }
+
+  .year {
+    padding-left: var(--space-6);
   }
 
   .dot {
@@ -99,7 +118,7 @@ import { milestoneYears } from "./milestones";
     flex-direction: column;
     gap: var(--space-4);
     margin: 0;
-    padding: 0;
+    padding: 0 0 0 var(--space-6);
     list-style: none;
   }
 
@@ -116,6 +135,12 @@ import { milestoneYears } from "./milestones";
   .topic {
     font-style: italic;
     font-weight: var(--font-weight-bold);
+  }
+
+  .topic-en {
+    margin-top: var(--space-1);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-small);
   }
 
   @media screen and (max-width: 991px) {
@@ -141,8 +166,14 @@ import { milestoneYears } from "./milestones";
       background: linear-gradient(var(--color-background-accent), var(--color-background-accent)) 0.5rem 0 / 2px 100% no-repeat;
     }
 
-    .year-col::before {
+    .year-col::before,
+    .year-col::after {
       display: none;
+    }
+
+    .year,
+    .entries {
+      padding-left: 0;
     }
 
     .dot {
