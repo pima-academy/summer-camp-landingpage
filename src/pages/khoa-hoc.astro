@@ -1,22 +1,15 @@
 ---
-// Khóa học (old `site/khoa-hoc.html`): title header, intro, the CMS course list (a content
-// gap, hidden in production), trust bar, contact section.
+// Khóa học: the opening (title, lead, the courses' figures and a card saying new courses are
+// coming, none open for enrolment yet) and the contact section.
 import BaseLayout from "../layouts/BaseLayout.astro";
-import PageHeader from "../sections/khoa-hoc/PageHeader.astro";
-import Intro from "../sections/khoa-hoc/Intro.astro";
-import CourseList from "../sections/khoa-hoc/CourseList.astro";
 import ContactSection from "../sections/ContactSection.astro";
-import ContentGap from "../components/ContentGap.astro";
+import Opening from "../sections/khoa-hoc/Opening.astro";
 ---
 
 <BaseLayout
   title="Khóa học Toán ứng dụng - PiMA Academy"
   description="Khóa học Toán ứng dụng tại PiMA dành cho học sinh, sinh viên yêu thích STEM: nền tảng Toán học vững chắc, lập trình, tư duy mô hình hóa và dự án thực tiễn cùng đội ngũ mentor quốc tế."
 >
-  <PageHeader title="Khóa học" />
-  <Intro />
-  <ContentGap name="khoa-hoc: Danh sách các khóa học">
-    <CourseList />
-  </ContentGap>
+  <Opening />
   <ContactSection />
 </BaseLayout>
