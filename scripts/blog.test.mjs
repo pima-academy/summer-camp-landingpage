@@ -100,6 +100,12 @@ test("/blog/ lists exactly the non-draft posts, newest first, each linking to /b
   assert.deepEqual(listed(), published.map((p) => `/blog/${p.slug}/`));
 });
 
+test("the /blog/ header counts the listed posts and the years they span", { skip }, () => {
+  const header = text(sectionOf(readBuilt("blog/index.html"), "blog-header"));
+  const years = published.map((p) => p.date.slice(0, 4)).sort();
+  assert.match(header, new RegExp(`${published.length} bài viết, ${years[0]}–${years.at(-1)}`));
+});
+
 const ddmmyyyy = (iso) => iso.split("-").reverse().join("/");
 
 test("each /blog/ card shows a cover or the pale-lime logo block, the date, the title and a summary", { skip }, () => {

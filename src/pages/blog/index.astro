@@ -13,6 +13,6 @@ const posts = await publishedPosts();
   title="Blog - PiMA Academy"
   description="Các bài viết của PiMA Academy về Toán học và Ứng dụng: bài toán, câu đố và câu chuyện từ các mùa Trại hè PiMA."
 >
-  <BlogHeader />
+  <BlogHeader posts={posts} />
   <PostGrid posts={posts} />
 </BaseLayout>
