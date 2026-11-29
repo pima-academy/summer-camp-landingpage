@@ -5,7 +5,7 @@
 // doing what and which camp year.
 import type { ImageMetadata } from "astro";
 import posterImage from "../../assets/camp-archive/2026/poster.jpg";
-import lessonImage from "../../assets/camp-archive/2018/04-ben-trong-lop-hoc/anh-02.jpg";
+import lessonImage from "../../assets/camp-archive/2019/02-nhung-buoi-hoc-dau-tien/anh-03.jpg";
 import talkImage from "../../assets/images/trai-he-pima/talk-pham-kim-son-2023.jpg";
 import projectImage from "../../assets/camp-archive/2019/07-chuan-bi-thuyet-trinh/anh-03.jpg";
 
@@ -38,8 +38,8 @@ export const activities: Activity[] = [
     text: "Học sinh học nền tảng toán học bậc đại học: đại số tuyến tính, tối ưu hóa, giải tích, xác suất thống kê, cùng các mô hình toán học, thuật toán và ứng dụng thực tiễn. Đội ngũ hướng dẫn là nghiên cứu sinh, học viên cao học, cử nhân và sinh viên xuất sắc từ các trường đại học trên thế giới.",
     photo: {
       image: lessonImage,
-      alt: "Trại sinh giải bài trên bảng trắng kín công thức",
-      caption: "Trại sinh giải bài trên bảng, Trại hè PiMA 2018.",
+      alt: "ThS. Lê Thiện chỉ vào công thức trên slide bài giảng",
+      caption: "ThS. Lê Thiện giảng bài Giới thiệu Máy học, Trại hè PiMA 2019.",
     },
   },
   {
