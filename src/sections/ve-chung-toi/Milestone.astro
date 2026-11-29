@@ -1,25 +1,38 @@
 ---
 // Milestone: "Các cột mốc đáng nhớ", the brand timeline (docs/brand.md, "Timeline") under the
-// kicker "2016–2026" and the h2: one column per year read left to right, wrapping into rows of
-// five (three at ≤ 991 px), each row on a thin PiMA Green axis that joins its dots and runs on
-// past a row's last year to show it goes on. At ≤ 767 px the axis runs down the left and the
+// kicker of its first and last year ("2016–2026") and the h2: one column per year read left to
+// right, wrapping into rows of five (three at ≤ 991 px), each row on a thin PiMA Green axis that
+// joins its dots and runs on past a row's last year to show it goes on. At ≤ 767 px the axis runs down the left and the
 // years stack. Under each dot a hairline runs down beside the year's entries, set in small
 // type; a topic starts its own line, the Vietnamese name in bold italic, the English name muted
-// under it. Entries in
+// under it (a camp's topic is its camp year's, from the camp archive). Entries in
 // milestones.ts. Used by ve-chung-toi only; carries the footer anchor
 // "Các cột mốc".
 import Kicker from "../../components/Kicker.astro";
 import Section from "../../components/Section.astro";
 import { aboutAnchors } from "../../data/site";
-import { milestoneYears } from "./milestones";
+import { campYears } from "../camp-archive/camp-years";
+import { milestoneYears, type Milestone } from "./milestones";
+
+/** An entry's topic: its own, or for a camp the topic of its camp year in the camp archive. */
+function topicOf(e: Milestone) {
+  if (e.camp === undefined) return e.topic;
+  const camp = campYears.find((c) => c.year === e.camp);
+  if (!camp) throw new Error(`milestones.ts: no camp year ${e.camp} in the camp archive`);
+  return camp.topic;
+}
+
+const first = milestoneYears[0].year;
+const last = milestoneYears[milestoneYears.length - 1].year;
+const years = milestoneYears.map((y) => ({ year: y.year, entries: y.entries.map((e) => ({ ...e, topic: topicOf(e) })) }));
 ---
 
 <Section name="milestone" width="large" spacing="medium" id={aboutAnchors.milestones}>
-  <Kicker flush>2016–2026</Kicker>
+  <Kicker flush>{first}–{last}</Kicker>
   <h2 class="title">Các cột mốc đáng nhớ</h2>
-  <ol role="list" class="track" aria-label="Các cột mốc từ 2016 đến 2026">
+  <ol role="list" class="track" aria-label={`Các cột mốc từ ${first} đến ${last}`}>
     {
-      milestoneYears.map((y) => (
+      years.map((y) => (
         <li class="year-col">
           <span class="dot" aria-hidden="true" />
           <span class="year">{y.year}</span>

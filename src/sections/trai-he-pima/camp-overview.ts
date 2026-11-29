@@ -1,10 +1,11 @@
 // Content of the camp overview page's own sections (spec #140): the lead and opening poster
-// (Opening), the three activities (Activities). Text from impact report ch. 05.1, without
-// "hàng đầu" and the cost clause; photos from the camp archive's albums, but the talk's: the
-// full-size original of the impact report's p. 13 photo, from PiMA. Each captioned with who,
-// doing what and which camp year.
+// (Opening; the poster is the newest camp year's), the three activities (Activities). Text from
+// impact report ch. 05.1, without "hàng đầu" and the cost clause; photos from the camp archive's
+// albums, but the talk's: the full-size original of the impact report's p. 13 photo, from PiMA.
+// Each captioned with who, doing what and which camp year.
 import type { ImageMetadata } from "astro";
-import posterImage from "../../assets/camp-archive/2026/poster.jpg";
+import { latestPoster } from "../camp-archive/camp-archive";
+import { campYears } from "../camp-archive/camp-years";
 import lessonImage from "../../assets/camp-archive/2019/02-nhung-buoi-hoc-dau-tien/anh-03.jpg";
 import talkImage from "../../assets/images/trai-he-pima/talk-pham-kim-son-2023.jpg";
 import projectImage from "../../assets/camp-archive/2019/07-chuan-bi-thuyet-trinh/anh-03.jpg";
@@ -19,11 +20,8 @@ export interface CaptionedPhoto {
 export const lead =
   "Trại hè PiMA là chương trình trại hè học thuật về Toán học và ứng dụng, tổ chức trong 8–10 ngày dưới hình thức học tập và sinh hoạt tập trung, dành cho học sinh THPT trên toàn quốc.";
 
-/** The opening's picture: the 2026 call-for-applicants poster, shown whole, without a caption. */
-export const openingPoster: { image: ImageMetadata; alt: string } = {
-  image: posterImage,
-  alt: "Poster tuyển sinh Trại hè PiMA 2026, chủ đề Toán học trong Trí tuệ Nhân tạo",
-};
+/** The opening's picture: the newest camp year's call-for-applicants poster, shown whole, without a caption. */
+export const openingPoster: { image: ImageMetadata; alt: string } = latestPoster(campYears);
 
 export interface Activity {
   title: string;

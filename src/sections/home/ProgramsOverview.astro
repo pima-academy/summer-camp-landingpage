@@ -2,29 +2,26 @@
 // ProgramsOverview: "Các chương trình của chúng tôi", PiMA's two programmes as twin white cards
 // on the surface tone: a photo on top, name, text, three activities, figures and a button to the
 // camp or the course page. Used by index only.
-// The camp's photo crossfades between the covers of its last three camps (2026, 2025 TP.HCM,
-// 2025 Hà Nội), pausing while the card is hovered or focused; under prefers-reduced-motion the
-// 2026 cover stays.
+// The camp's photo crossfades between the three newest covers of the camp archive (today 2026,
+// 2025 TP.HCM, 2025 Hà Nội), each at its own focus, pausing while the card is hovered or
+// focused; under prefers-reduced-motion the newest stays. Its season count comes from the camp
+// archive too.
 // id="programs" is the target of the home hero's in-page "#programs" link.
 import { Image } from "astro:assets";
-import hanoi2025 from "../../assets/camp-archive/2025/cover-ha-noi.jpg";
-import hcmc2025 from "../../assets/camp-archive/2025/cover-tphcm.jpg";
-import group2026 from "../../assets/camp-archive/2026/cover.jpg";
 import blackboard from "../../assets/images/dan-cristian-padure-h3kuhyuce9a-unsplash.avif";
 import BrandName from "../../components/BrandName.astro";
 import Button from "../../components/Button.astro";
 import Kicker from "../../components/Kicker.astro";
 import Section from "../../components/Section.astro";
 import { fluidWidths } from "../../lib/image-widths";
+import { newestCovers, seasonCount } from "../camp-archive/camp-archive";
+import { campYears } from "../camp-archive/camp-years";
 
 // The camp from report ch. 05.1, the course from /khoa-hoc/; figures as of October 2026.
 const programs = [
   {
-    photos: [
-      { src: group2026, alt: "Trại sinh và ban tổ chức tại lễ bế mạc Trại hè PiMA 2026" },
-      { src: hcmc2025, alt: "Trại sinh và ban tổ chức Trại hè PiMA 2025 tại TP.HCM", focus: "50% 72%" },
-      { src: hanoi2025, alt: "Trại sinh và ban tổ chức Trại hè PiMA 2025 tại Hà Nội", focus: "50% 85%" },
-    ],
+    // Three: the crossfade below is written for three photos.
+    photos: newestCovers(campYears, 3).map((c) => ({ src: c.image, alt: c.alt, focus: c.focus })),
     name: "Trại hè PiMA",
     text: "Trại hè học thuật 8–10 ngày, học tập và sinh hoạt tập trung, dành cho học sinh THPT trên toàn quốc.",
     activities: [
@@ -32,7 +29,7 @@ const programs = [
       "Tham quan công ty công nghệ và tọa đàm với diễn giả khách mời",
       "Làm dự án nghiên cứu theo nhóm",
     ],
-    facts: [{ value: "10", label: "mùa trại từ 2016" }],
+    facts: [{ value: String(seasonCount(campYears)), label: `mùa trại từ ${campYears[0].year}` }],
     cta: { label: "Tìm hiểu về trại hè", href: "/trai-he-pima/" },
   },
   {
