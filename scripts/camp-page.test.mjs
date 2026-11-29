@@ -73,7 +73,8 @@ test("seasons list every camp year, 2026 first, each row linking its built camp 
   }
   assert.match(text(rows[0]), /Toán học trong Trí tuệ Nhân tạo Mathematics in Artificial Intelligence/);
   assert.match(text(rows[1]), /TP\.HCM và Hà Nội/);
-  assert.equal(rows[1].match(/<img\b/g)?.length, 2, "2025: one cover per campus");
+  for (const [i, r] of rows.entries()) assert.equal(r.match(/<img\b/g)?.length, 1, `${years[i]}: one poster, or the logo`);
+  for (const r of rows.slice(-3)) assert.match(r, /class="poster no-poster"/, "2018 to 2016: no poster, the logo");
   assert.match(text(rows[4]), /Trực tuyến/);
   assert.doesNotMatch(text(section("seasons")), /VIASM|Quốc tế|Khoa học Tự nhiên/, "no venues");
 });

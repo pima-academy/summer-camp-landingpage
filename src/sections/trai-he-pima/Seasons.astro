@@ -2,22 +2,24 @@
 // Seasons: "Các mùa trại", every camp year of the camp archive (campYears), newest first, as a
 // ruled list on the surface tone. Each row: the year (a date, at the h1 size), the topic in
 // Vietnamese as an h3 whose link to the year's camp archive page covers the row, the English
-// topic, the campuses, and the season cover(s) small at the end (two for 2025, one per campus).
-// No venues (they stay on each camp archive page) and no counts. At ≤ 991 px the campuses move
-// under the topic; at ≤ 767 px the year and covers share the first line. Used by
-// trai-he-pima only; it keeps the camp list's id from before spec #140, so old links
-// still land on it.
+// topic, the campuses, and the season's poster small at the end, whole in a 3:4 white frame
+// (posters carry text to their edges, so none is cropped), or for a year with no poster (2016 to
+// 2018) a pale-lime frame with the PiMA logo, as a blog card without a cover. No venues (they
+// stay on each camp archive page) and no counts. At ≤ 991 px the campuses move under the topic;
+// at ≤ 767 px the year and poster share the first line. Used by trai-he-pima only; it keeps the
+// camp list's id from before spec #140, so old links still land on it.
 import { Image } from "astro:assets";
 import Kicker from "../../components/Kicker.astro";
 import Section from "../../components/Section.astro";
-import { campuses, coversOf } from "../camp-archive/camp-archive";
+import logo from "../../assets/logo/pima-logo-stacked-darkgreen.png";
+import { campuses } from "../camp-archive/camp-archive";
 import { campYears } from "../camp-archive/camp-years";
 
 const seasons = [...campYears].reverse().map((y) => ({
   year: y.year,
   topic: y.topic,
   campuses: campuses(y).join(" và "),
-  covers: coversOf(y),
+  poster: y.poster,
 }));
 ---
 
@@ -48,11 +50,20 @@ const seasons = [...campYears].reverse().map((y) => ({
             <p class="campus campus-inline">{s.campuses}</p>
           </div>
           <p class="campus campus-column">{s.campuses}</p>
-          <div class="covers">
-            {s.covers.map((c) => (
-              <Image src={c.image} alt="" widths={[160, 320]} sizes="(max-width: 767px) 5rem, (max-width: 991px) 7rem, 9rem" class="cover" />
-            ))}
-          </div>
+          {s.poster ? (
+            <Image
+              src={s.poster}
+              alt=""
+              widths={[128, 256]}
+              sizes="(max-width: 767px) 4rem, (max-width: 991px) 5rem, 6rem"
+              class="poster"
+              data-tone="white"
+            />
+          ) : (
+            <div class="poster no-poster" data-tone="pale-lime">
+              <Image src={logo} alt="" width={48} densities={[1, 2]} data-logo />
+            </div>
+          )}
         </li>
       ))
     }
@@ -87,7 +98,7 @@ const seasons = [...campYears].reverse().map((y) => ({
   .row {
     position: relative;
     display: grid;
-    grid-template-columns: 8rem minmax(0, 1fr) 9rem 18.5rem;
+    grid-template-columns: 8rem minmax(0, 1fr) 9rem 6rem;
     align-items: center;
     gap: var(--space-8);
     padding: var(--space-5) 0;
@@ -141,18 +152,18 @@ const seasons = [...campYears].reverse().map((y) => ({
     margin-top: var(--space-1);
   }
 
-  .covers {
-    display: flex;
-    justify-content: flex-end;
-    gap: var(--space-2);
+  .poster {
+    display: block;
+    width: 6rem;
+    height: auto;
+    aspect-ratio: 3 / 4;
+    object-fit: contain;
+    border-radius: var(--radius);
   }
 
-  .cover {
-    display: block;
-    width: 9rem;
-    height: auto;
-    aspect-ratio: 3 / 2;
-    object-fit: cover;
+  .no-poster {
+    display: grid;
+    place-items: center;
   }
 
   @media screen and (max-width: 991px) {
@@ -173,8 +184,8 @@ const seasons = [...campYears].reverse().map((y) => ({
       display: block;
     }
 
-    .cover {
-      width: 7rem;
+    .poster {
+      width: 5rem;
     }
   }
 
@@ -193,13 +204,10 @@ const seasons = [...campYears].reverse().map((y) => ({
       grid-row: 2;
     }
 
-    .covers {
+    .poster {
       grid-row: 1;
       grid-column: 2;
-    }
-
-    .cover {
-      width: 5rem;
+      width: 4rem;
     }
   }
 </style>

@@ -5,6 +5,7 @@
 // acknowledgements name as having guided the group. Session from the user (spec #93).
 import type { CampYear, FileLink } from "../camp-archive";
 import cover from "../../../assets/camp-archive/2026/cover.jpg";
+import poster from "../../../assets/camp-archive/2026/poster.jpg";
 
 const file = (label: FileLink["label"], id: string): FileLink => ({ label, url: `https://drive.google.com/file/d/${id}/view` });
 const pdf = (id: string) => file("PDF", id);
@@ -20,6 +21,7 @@ const camp: CampYear = {
   year: 2026,
   topic: { vi: "Toán học trong Trí tuệ Nhân tạo", en: "Mathematics in Artificial Intelligence" },
   cover,
+  poster,
   // Written for the archive: the 2026 camp page reused the 2025 description word for word.
   // The second paragraph names the six project topics below.
   description: [

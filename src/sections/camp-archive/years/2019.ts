@@ -4,6 +4,7 @@
 // Drive folder 2019/ on "Trại hè PiMA - Lưu trữ"; the four 2018 lectures link their copies in 2018/.
 import type { CampYear, FileLink, Person } from "../camp-archive";
 import cover from "../../../assets/camp-archive/2019/cover.jpg";
+import poster from "../../../assets/camp-archive/2019/poster.jpg";
 
 const file = (id: string): string => `https://drive.google.com/file/d/${id}/view`;
 const folder = (id: string): string => `https://drive.google.com/drive/folders/${id}`;
@@ -36,6 +37,7 @@ const camp: CampYear = {
   year: 2019,
   topic: { vi: "Toán học trong Học sâu", en: "The Mathematics of Deep Learning" },
   cover,
+  poster,
   sessions: [{ campus: "TP.HCM", start: "2019-07-29", end: "2019-08-09", venue: "Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM" }],
   lectures: [
     // The 2018 lectures, relisted by the 2019 page with the 2018 files (copies in 2018/).

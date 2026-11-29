@@ -7,6 +7,7 @@
 import type { Camper, CampYear, Campus, FileLink, Person, ProjectGroup } from "../camp-archive";
 import coverTphcm from "../../../assets/camp-archive/2025/cover-tphcm.jpg";
 import coverHaNoi from "../../../assets/camp-archive/2025/cover-ha-noi.jpg";
+import poster from "../../../assets/camp-archive/2025/poster.jpg";
 
 const file = (id: string): string => `https://drive.google.com/file/d/${id}/view`;
 const pdf = (id: string): FileLink => ({ label: "PDF", url: file(id) });
@@ -39,6 +40,7 @@ const group = (
 const camp: CampYear = {
   year: 2025,
   topic: { vi: "Toán học trong các Mô hình Tạo sinh", en: "The Mathematics of Generative Models" },
+  poster,
   covers: [
     { image: coverTphcm, campus: "TP.HCM" },
     { image: coverHaNoi, campus: "Hà Nội" },

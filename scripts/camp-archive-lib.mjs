@@ -109,6 +109,7 @@ const campYear = shape("CampYear", {
   topic: shape("topic", { vi: text, en: text }),
   "cover?": image,
   "covers?": list(shape("covers item", { image, campus }), { nonEmpty: true }),
+  "poster?": image,
   "description?": list(text, { nonEmpty: true }),
   "programme?": list(text, { nonEmpty: true }),
   "sessions?": list(session, { nonEmpty: true }),
@@ -151,6 +152,7 @@ function campusProblems(y, assets, out) {
   }
   const yearDir = join(assets, String(y.year)) + sep;
   const covers = Array.isArray(y.covers) ? y.covers.map((c, i) => [`covers[${i}].image`, c?.image]) : [["cover", y.cover]];
+  if (y.poster !== undefined) covers.push(["poster", y.poster]);
   for (const [at, img] of covers) {
     if (typeof img?.src === "string" && !img.src.startsWith(yearDir)) {
       out.push(`${at}: ${q(img.src)} is not in src/assets/camp-archive/${y.year}/`);

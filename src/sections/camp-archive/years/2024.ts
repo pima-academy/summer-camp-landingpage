@@ -5,6 +5,7 @@
 // the exercise sheets and report acknowledgements give the full names); otherwise as on the cover.
 import type { CampYear, FileLink, Person } from "../camp-archive";
 import cover from "../../../assets/camp-archive/2024/cover.jpg";
+import poster from "../../../assets/camp-archive/2024/poster.jpg";
 
 const file = (label: FileLink["label"], id: string): FileLink => ({ label, url: `https://drive.google.com/file/d/${id}/view` });
 const pdf = (id: string): FileLink => file("PDF", id);
@@ -18,6 +19,7 @@ const camp: CampYear = {
   year: 2024,
   topic: { vi: "Quy hoạch Tuyến tính", en: "Linear Programming" },
   cover,
+  poster,
   description: [
     "Quy hoạch tuyến tính (Linear Programming) là một lĩnh vực quan trọng của Toán học ứng dụng, chuyên nghiên cứu cách tối ưu hóa một đại lượng (như lợi nhuận, chi phí hoặc tài nguyên) trong điều kiện bị ràng buộc bởi một hệ thống các bất phương trình tuyến tính. Đây là một công cụ mạnh mẽ, được sử dụng rộng rãi trong nhiều lĩnh vực như kinh tế, kỹ thuật, vận tải, logistics, quản trị sản xuất, và cả trong nghiên cứu khoa học dữ liệu.",
     "Về mặt lý thuyết, quy hoạch tuyến tính xây dựng nên các mô hình toán học cho những bài toán ra quyết định trong điều kiện có giới hạn. Ví dụ, làm thế nào để một doanh nghiệp phân bổ nguyên vật liệu sao cho chi phí thấp nhất mà vẫn đáp ứng đủ nhu cầu sản xuất? Hoặc làm sao để tối ưu hóa lịch trình vận chuyển sao cho thời gian giao hàng ngắn nhất mà vẫn sử dụng số xe ít nhất? Từ đó, người ta thiết lập các hàm mục tiêu và các ràng buộc, rồi áp dụng các thuật toán hiệu quả như Simplex hay các phương pháp điểm trong để tìm lời giải tối ưu.",

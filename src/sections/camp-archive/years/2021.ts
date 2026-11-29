@@ -6,6 +6,7 @@
 // guided the group, by the full name of that year's lecturers when the report gives part of it.
 import type { CampYear, FileLink, Person, ProjectGroup } from "../camp-archive";
 import cover from "../../../assets/camp-archive/2021/cover.jpg";
+import poster from "../../../assets/camp-archive/2021/poster.jpg";
 
 const pdf = (id: string): FileLink => ({ label: "PDF", url: `https://drive.google.com/file/d/${id}/view` });
 const folder = (id: string): FileLink => ({ label: "Thư mục", url: `https://drive.google.com/drive/folders/${id}` });
@@ -34,6 +35,7 @@ const camp: CampYear = {
   year: 2021,
   topic: { vi: "Toán học trong Khoa học Dữ liệu", en: "The Mathematics of Data Science" },
   cover,
+  poster,
   sessions: [{ campus: "Trực tuyến", start: "2021-07-26", end: "2021-08-08" }],
   lectures: [
     { title: "Đại số tuyến tính", authors: [thu, phuong, namTrung, linh], files: [folder("1Ir5-eeOIAMdsy-MCDNqSf6_M7v2KQuLl")] },

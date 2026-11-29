@@ -7,6 +7,7 @@
 // acknowledgements name as having guided the group.
 import type { CampYear, FileLink, Person } from "../camp-archive";
 import cover from "../../../assets/camp-archive/2023/cover.jpg";
+import poster from "../../../assets/camp-archive/2023/poster.jpg";
 
 const pdf = (id: string): FileLink => ({ label: "PDF", url: `https://drive.google.com/file/d/${id}/view` });
 const slide = (id: string): FileLink => ({ label: "Slide", url: `https://drive.google.com/file/d/${id}/view` });
@@ -28,6 +29,7 @@ const camp: CampYear = {
   year: 2023,
   topic: { vi: "Toán học và Ứng dụng trong Tin Sinh học", en: "Applied Mathematics in Bioinformatics" },
   cover,
+  poster,
   sessions: [{ campus: "TP.HCM", start: "2023-07-21", end: "2023-07-28", venue: "Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM" }],
   lectures: [
     { title: "Xác suất Thống kê", authors: [danh, huyen, theAnh], files: [folder("1-uyh1OJ2vy9EhRFkoCur-FyevitpUJRj")] },

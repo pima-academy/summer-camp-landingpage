@@ -147,6 +147,12 @@ export type CampYear = Cover & {
   year: number;
   /** The camp's topic; `en` is shown under `vi`. */
   topic: { vi: string; en: string };
+  /**
+   * The season's call-for-applicants poster, the year's thumbnail in the overview's Seasons
+   * (shown whole). src/assets/camp-archive/<year>/poster.jpg, made by `scripts/camp-photos.mjs
+   * gallery`. 2016 to 2018 have none; Seasons shows the PiMA logo instead.
+   */
+  poster?: ImageMetadata;
   /** "Lời giới thiệu": paragraphs. */
   description?: string[];
   /** "Nội dung chương trình": list items. */
