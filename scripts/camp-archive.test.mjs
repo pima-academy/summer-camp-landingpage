@@ -10,7 +10,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { calendarDates, countsSentence } from "../src/sections/camp-archive/camp-archive.ts";
 import { loadYearFile, yearProblems } from "./camp-archive-lib.mjs";
-import { dist, distSkip, readBuilt, root } from "./test-lib.mjs";
+import { builtPage, builtUrls, distSkip } from "./built-site.mjs";
+import { linksIn, root } from "./test-lib.mjs";
 
 test("the counts sentence of 2019: lectures, topics, and group reports of their campers", () => {
   const camper = { name: "A", school: "B" };
@@ -263,9 +264,10 @@ for (const f of yearFiles) {
 }
 
 test("the build has a camp archive page for each year file and no other", { skip: distSkip }, () => {
-  const built = readdirSync(join(dist, "trai-he-pima"), { withFileTypes: true })
-    .filter((e) => e.isDirectory() && existsSync(join(dist, "trai-he-pima", e.name, "index.html")))
-    .map((e) => `${e.name}.ts`)
+  const built = builtUrls()
+    .map((url) => url.match(/^\/trai-he-pima\/([^/]+)\/$/)?.[1])
+    .filter(Boolean)
+    .map((year) => `${year}.ts`)
     .sort();
   assert.deepEqual(built, yearFiles);
 });
@@ -273,15 +275,11 @@ test("the build has a camp archive page for each year file and no other", { skip
 test("every camp archive page opens with its parent and every year, its own marked current", { skip: distSkip }, () => {
   const years = yearFiles.map((f) => f.replace(".ts", ""));
   for (const year of years) {
-    const html = readBuilt(`trai-he-pima/${year}/index.html`);
+    const { html } = builtPage(`/trai-he-pima/${year}/`);
     const nav = html.match(/<nav[^>]*aria-label="Các mùa trại"[^>]*>([\s\S]*?)<\/nav>/);
     assert.ok(nav, `${year}: a 'Các mùa trại' nav`);
     assert.ok(nav.index < html.indexOf("<h1"), `${year}: the nav comes before the cover's title`);
-    const links = [...nav[1].matchAll(/<a([^>]*)>\s*([^<]*?)\s*<\/a>/g)].map((m) => ({
-      href: m[1].match(/href="([^"]*)"/)?.[1],
-      current: /aria-current="page"/.test(m[1]),
-      text: m[2],
-    }));
+    const links = linksIn(nav[1]).map(({ tag, href, text }) => ({ href, current: /aria-current="page"/.test(tag), text }));
     assert.deepEqual(links[0], { href: "/trai-he-pima/", current: false, text: "Trại hè PiMA" }, year);
     assert.deepEqual(
       links.slice(1).map((l) => l.text),
@@ -296,7 +294,7 @@ test("every camp archive page opens with its parent and every year, its own mark
 });
 
 test("an item with no file shows its title and authors, with no link and no dotted leader (2017 'Tối ưu hóa')", { skip: distSkip }, () => {
-  const html = readBuilt("trai-he-pima/2017/index.html");
+  const { html } = builtPage("/trai-he-pima/2017/");
   const entries = [...html.matchAll(/<li[^>]*class="entry[^"]*"[^>]*>([\s\S]*?)<\/li>/g)].map((m) => m[1]);
   const entry = entries.find((e) => e.includes("Tối ưu hóa"));
   assert.ok(entry, "no 'Tối ưu hóa' entry");
