@@ -32,7 +32,8 @@ import Section from "../../components/Section.astro";
 </Section>
 
 <style>
-  /* The sphere is wider than its column and runs off the band's right edge. */
+  /* The sphere's box is wider than its column: its grid runs off the band's right edge, while
+     the sphere itself (the box's left three quarters) stays inside it from 992 px up. */
   .hero {
     overflow: clip;
   }
@@ -63,7 +64,7 @@ import Section from "../../components/Section.astro";
 
   /* Line art in the accent colour, painted like an icon: in currentColor, through the mask. */
   .art {
-    width: 150%;
+    width: 125%;
     aspect-ratio: 1;
     color: var(--color-text-accent);
     background-color: currentColor;
