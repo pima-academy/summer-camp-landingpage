@@ -1,6 +1,6 @@
 name: Deploy to GitHub Pages
 
-# Builds the rebuild and publishes dist/ to pimavn.com on every push to `main`: a release
+# Builds the site and publishes dist/ to pimavn.com on every push to `main`: a release
 # (`dev` merged into `main`) or a blog post merged straight into `main` (ADR 0007).
 # No tests here: every pull request into `main` runs them in build.yml, and `main` only takes
 # pull requests with that check green (#143).
@@ -19,11 +19,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  # Two jobs, as in GitHub's Pages starter workflows: deploy-pages looks the artifact up by name,
+  # and in the same job as the upload it once found none (run 46263882711, #143).
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -36,5 +35,13 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v4
