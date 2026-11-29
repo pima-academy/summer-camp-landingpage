@@ -4,6 +4,7 @@ import sitemap from "@astrojs/sitemap";
 import { unified } from "@astrojs/markdown-remark";
 import { mathRehypePlugins, mathRemarkPlugins } from "./src/lib/markdown-math.ts";
 import rehypeFigures from "./src/lib/rehype-figures.ts";
+import { redirects } from "./src/lib/old-urls.ts";
 
 export default defineConfig({
   site: "https://pimavn.com",
@@ -23,22 +24,9 @@ export default defineConfig({
       ],
     }),
   },
-  // The removed camp pages and /chi-tiet-trai-he/ (#107) point to their camp archive pages,
-  // the camp's old URLs to their new ones.
+  // The old site's URLs that no longer hold a page (src/lib/old-urls.ts, #107, #143).
   // Astro builds each as an instant meta refresh with noindex and a canonical link, and the
-  // sitemap leaves redirects out (scripts/redirects.test.mjs).
-  redirects: {
-    "/trai-he-toan-hoc-2025": "/trai-he-pima/2025/",
-    "/trai-he-pima-2026": "/trai-he-pima/2026/",
-    "/chi-tiet-trai-he": "/trai-he-pima/2024/",
-    // The camp's pages moved from /trai-he-toan-hoc-pima/ when the camp took the name Trại hè PiMA.
-    // One entry per year that had a page there; a dynamic redirect would drop the trailing slash.
-    "/trai-he-toan-hoc-pima": "/trai-he-pima/",
-    ...Object.fromEntries(
-      ["2016", "2017", "2018", "2019", "2021", "2023", "2024", "2025", "2026"].map((year) => [
-        `/trai-he-toan-hoc-pima/${year}`,
-        `/trai-he-pima/${year}/`,
-      ]),
-    ),
-  },
+  // sitemap leaves redirects out (scripts/redirects.test.mjs). Their `.html` forms are
+  // src/pages/[page].html.ts.
+  redirects,
 });
