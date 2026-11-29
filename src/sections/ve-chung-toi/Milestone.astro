@@ -3,8 +3,9 @@
 // kicker "2016–2026" and the h2: one column per year read left to right, wrapping into rows of
 // five (three at ≤ 991 px), each row on a thin PiMA Green axis that joins its dots and runs on
 // past a row's last year to show it goes on. At ≤ 767 px the axis runs down the left and the
-// years stack. Under each dot a hairline runs down beside the year's entries; a topic shows its
-// Vietnamese name in bold italic and its English name on a muted line under it. Entries in
+// years stack. Under each dot a hairline runs down beside the year's entries, set in small
+// type; a topic starts its own line, the Vietnamese name in bold italic, the English name muted
+// under it. Entries in
 // milestones.ts. Used by ve-chung-toi only; carries the footer anchor
 // "Các cột mốc".
 import Kicker from "../../components/Kicker.astro";
@@ -26,9 +27,8 @@ import { milestoneYears } from "./milestones";
             {y.entries.map((e) => (
               <li>
                 {e.month && <span class="month">{e.month}</span>}
-                <span>
-                  {e.text} {e.topic && <strong class="topic">{e.topic.vi}</strong>}
-                </span>
+                <span>{e.text}</span>
+                {e.topic && <strong class="topic">{e.topic.vi}</strong>}
                 {e.topic && <span class="topic-en">{e.topic.en}</span>}
               </li>
             ))}
@@ -122,9 +122,12 @@ import { milestoneYears } from "./milestones";
     list-style: none;
   }
 
+  /* Small type fits more words to a column's line; `pretty` keeps a lone word off the last. */
   .entries li {
     display: flex;
     flex-direction: column;
+    font-size: var(--font-size-small);
+    text-wrap: pretty;
   }
 
   .month {
@@ -132,15 +135,18 @@ import { milestoneYears } from "./milestones";
     font-weight: var(--font-weight-extrabold);
   }
 
+  /* The topic's name, a little larger than the line it follows; `balance` evens its lines. */
   .topic {
+    font-size: var(--font-size-body);
     font-style: italic;
     font-weight: var(--font-weight-bold);
+    line-height: var(--line-height-h3);
+    text-wrap: balance;
   }
 
   .topic-en {
-    margin-top: var(--space-1);
     color: var(--color-text-muted);
-    font-size: var(--font-size-small);
+    text-wrap: balance;
   }
 
   @media screen and (max-width: 991px) {
