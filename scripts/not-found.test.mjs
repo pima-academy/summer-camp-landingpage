@@ -7,10 +7,12 @@ import { spawn } from "node:child_process";
 import { readdirSync } from "node:fs";
 import { createServer } from "node:net";
 import { join } from "node:path";
-import { dist, distSkip as skip, readBuilt, root } from "./test-lib.mjs";
+import { builtFile, builtPage, dist, distSkip as skip } from "./built-site.mjs";
+import { root } from "./test-lib.mjs";
 
-const html = readBuilt("404.html");
-const main = html.match(/<main>([\s\S]*)<\/main>/)?.[1] ?? "";
+const page = skip ? null : builtPage("/404.html");
+const html = page?.html ?? "";
+const main = page?.main ?? "";
 
 test("404 page has a Vietnamese title and is noindex", { skip }, () => {
   assert.match(html, /<title>Không tìm thấy trang<\/title>/);
@@ -23,8 +25,7 @@ test("404 page has a Vietnamese title and is noindex", { skip }, () => {
 test("404 page has the site chrome and one section: a heading, one line and a button home", { skip }, () => {
   assert.match(html, /<header\b[^>]*>[\s\S]*<nav\b[^>]*id="nav-menu"/, "nav");
   assert.match(html, /<footer\b/, "footer");
-  const sections = [...main.matchAll(/<section\b[^>]*data-section="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(sections, ["not-found"]);
+  assert.deepEqual(page.sectionNames(), ["not-found"]);
   const headings = [...main.matchAll(/<h[1-6][\s>]/g)];
   assert.equal(headings.length, 1, "one heading in <main>");
   assert.match(main, /<h1[^>]*>Không tìm thấy trang<\/h1>/);
@@ -36,7 +37,7 @@ test("404 page has the site chrome and one section: a heading, one line and a bu
 test("404 page is not in the sitemap", { skip }, () => {
   const maps = readdirSync(dist).filter((f) => /^sitemap.*\.xml$/.test(f));
   assert.ok(maps.length > 0);
-  for (const f of maps) assert.doesNotMatch(readBuilt(f), /404/, f);
+  for (const f of maps) assert.doesNotMatch(builtFile(`/${f}`), /404/, f);
 });
 
 const freePort = () =>

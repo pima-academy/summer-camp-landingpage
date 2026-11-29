@@ -7,7 +7,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { navItems } from "../src/data/site.ts";
 import { frontmatter } from "./astro-file.mjs";
-import { distSkip as skip, readBuilt, root, walk } from "./test-lib.mjs";
+import { builtPage, distSkip as skip } from "./built-site.mjs";
+import { between, linksIn, root, walk } from "./test-lib.mjs";
 
 test("a nav link is a content gap exactly when it points at a gap page (site.ts `gap`)", () => {
   const gapPages = walk(join(root, "src/gap-pages"))
@@ -24,31 +25,22 @@ test("Nav hard-codes no route: its links and their flags come from site.ts", () 
   assert.deepEqual(code.match(/["'`]\/[\w-]+[^"'`]*["'`]/g) ?? [], []);
 });
 
-const html = readBuilt("index.html");
-
-const between = (page, start, end) => {
-  const i = page.indexOf(start);
-  const j = page.indexOf(end, i);
-  return i < 0 || j < 0 ? "" : page.slice(i, j + end.length);
-};
-const headerOf = (page) => between(page, "<header", "</header>");
-const footerOf = (page) => between(page, "<footer", "</footer>");
-const nav = headerOf(html);
-const footer = footerOf(html);
-const anchors = (s) => [...s.matchAll(/<a\b[^>]*>/g)].map((m) => m[0]);
-const href = (tag) => tag.match(/href="([^"]*)"/)?.[1];
-const current = (s) => anchors(s).filter((a) => /aria-current="page"/.test(a));
+const home = skip ? null : builtPage("/");
+const html = home?.html ?? "";
+const nav = home?.header ?? "";
+const footer = home?.footer ?? "";
+const hrefs = (markup) => linksIn(markup).map((l) => l.href);
+const current = (markup) => linksIn(markup).filter((l) => /aria-current="page"/.test(l.tag));
 
 // Site pages built with BaseLayout.
-const sitePages = ["index.html", "ve-chung-toi/index.html", "khoa-hoc/index.html", "lien-he/index.html", "trai-he-pima/index.html", "404.html", "blog/index.html", "blog/phat-hien-gian-lan/index.html"];
+const sitePages = ["/", "/ve-chung-toi/", "/khoa-hoc/", "/lien-he/", "/trai-he-pima/", "/404.html", "/blog/", "/blog/phat-hien-gian-lan/"];
 
 test("nav is the page banner, before <main>, and lists the site links", { skip }, () => {
   assert.ok(nav, "<header> present");
   assert.match(nav, /<nav\b[^>]*id="nav-menu"/);
   assert.ok(html.indexOf("</header>") < html.indexOf("<main"), "header before main");
-  const hrefs = anchors(nav).map(href);
   for (const h of ["/", "/ve-chung-toi/", "/trai-he-pima/", "/khoa-hoc/", "/blog/", "/lien-he/"]) {
-    assert.ok(hrefs.includes(h), `nav links to ${h}`);
+    assert.ok(hrefs(nav).includes(h), `nav links to ${h}`);
   }
 });
 
@@ -60,14 +52,14 @@ test("the old Sự kiện & Blog gap link is not in the production nav", { skip 
 
 test("only the home links are current on the home page", { skip }, () => {
   assert.ok(current(nav).length >= 1);
-  for (const a of current(nav)) assert.equal(href(a), "/");
-  assert.deepEqual(current(footer).map(href), ["/"]);
+  for (const a of current(nav)) assert.equal(a.href, "/");
+  assert.deepEqual(current(footer).map((a) => a.href), ["/"]);
 });
 
 test("on a dropdown page its nav link and footer link are current", { skip }, () => {
-  const page = readBuilt("khoa-hoc/index.html");
-  assert.deepEqual(current(headerOf(page)).map(href), ["/khoa-hoc/"]);
-  assert.deepEqual(current(footerOf(page)).map(href), ["/khoa-hoc/"]);
+  const page = builtPage("/khoa-hoc/");
+  assert.deepEqual(current(page.header).map((a) => a.href), ["/khoa-hoc/"]);
+  assert.deepEqual(current(page.footer).map((a) => a.href), ["/khoa-hoc/"]);
 });
 
 test("the menu button and the dropdown toggle expose their state with aria-expanded", { skip }, () => {
@@ -99,10 +91,10 @@ test("footer comes after <main>", { skip }, () => {
 });
 
 test("footer links: logo, about anchors, products, Facebook, email, LinkedIn, YouTube", { skip }, () => {
-  const tags = anchors(footer);
-  const hrefs = tags.map(href);
+  const links = linksIn(footer);
+  const hrefs = links.map((l) => l.href);
   assert.equal(hrefs[0], "/", "footer logo links to /");
-  assert.match(tags[0], /aria-label="[^"]+"/);
+  assert.match(links[0].tag, /aria-label="[^"]+"/);
   const about = hrefs.filter((h) => h?.startsWith("/ve-chung-toi/#"));
   assert.deepEqual(about, [
     "/ve-chung-toi/#gioi-thieu",
@@ -134,10 +126,10 @@ const classesIn = (markup) =>
 
 test("nav and footer markup carry no Webflow class on any site page", { skip }, () => {
   for (const path of sitePages) {
-    const page = readBuilt(path);
+    const page = builtPage(path);
     for (const [part, markup] of [
-      ["header", headerOf(page)],
-      ["footer", footerOf(page)],
+      ["header", page.header],
+      ["footer", page.footer],
     ]) {
       assert.ok(markup, `${path}: ${part} present`);
       // Any `w-…`/`w--…` runtime class; no-webflow.test.mjs covers the other Webflow names in src/.

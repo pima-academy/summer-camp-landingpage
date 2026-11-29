@@ -4,14 +4,12 @@
 // Needs a fresh `npm run build`; skipped when dist/ is missing.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { relative } from "node:path";
-import { builtHtmlFiles, dist, distSkip as skip, readBuilt } from "./test-lib.mjs";
+import { builtFile, builtUrls, distSkip as skip } from "./built-site.mjs";
 
-const pages = skip ? [] : builtHtmlFiles().map((file) => [relative(dist, file), readBuilt(relative(dist, file))]);
-const home = readBuilt("index.html");
+const pages = skip ? [] : builtUrls().map((url) => [url, builtFile(url)]);
 const css = skip
   ? ""
-  : [...home.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map((m) => readBuilt(m[1])).join("\n");
+  : [...builtFile("/").matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map((m) => builtFile(m[1])).join("\n");
 
 test("no page has a scroll reveal, a marquee or a trust bar", { skip }, () => {
   assert.ok(pages.length > 10, `pages found: ${pages.length}`);
