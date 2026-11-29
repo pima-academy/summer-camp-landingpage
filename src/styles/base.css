@@ -49,6 +49,13 @@ h2 {
   color: var(--color-text-heading);
 }
 
+/* A heading that wraps splits into lines of near-equal length: no last line of one word. */
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
 h1 {
   margin-top: var(--space-5);
   margin-bottom: var(--space-4);
