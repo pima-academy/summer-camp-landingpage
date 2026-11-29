@@ -106,8 +106,8 @@ function circles(html, start, end) {
 test("contact and social icons sit in brand circles", { skip }, () => {
   const home = readBuilt("index.html");
   const lienHe = readBuilt("lien-he/index.html");
-  // Footer: Facebook, email, address and LinkedIn.
-  assert.equal(circles(home, "<footer", "</footer>").length, 4, "footer circles");
+  // Footer: Facebook, email, LinkedIn, YouTube and address.
+  assert.equal(circles(home, "<footer", "</footer>").length, 5, "footer circles");
   // ContactSection: email, Facebook, LinkedIn, YouTube and address, on both of its uses.
   assert.equal(circles(home, 'data-section="contact-section"', "</section>").length, 5, "ContactSection circles (home)");
   assert.equal(circles(lienHe, 'data-section="contact-section"', "</section>").length, 5, "ContactSection circles (lien-he)");

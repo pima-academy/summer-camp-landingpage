@@ -68,16 +68,25 @@ const headingParts = (heading: string) => heading.split(/pima/i);
             </div>
           </div>
           <div class="contact">
+            <Icon name="brand-linkedin-filled" size="40" circle class="contact-icon" />
+            <div>
+              <div class="muted strong">LinkedIn</div>
+              <a href={social.linkedin.href} class="muted">{social.linkedin.display}</a>
+            </div>
+          </div>
+          <div class="contact">
+            <Icon name="brand-youtube-filled" size="40" circle class="contact-icon" />
+            <div>
+              <div class="muted strong">YouTube</div>
+              <a href={social.youtube.href} class="muted">{social.youtube.display}</a>
+            </div>
+          </div>
+          <div class="contact">
             <Icon name="map-pin-filled" size="40" circle class="contact-icon" />
             <div>
               <div class="muted strong">Địa chỉ</div>
               <div class="muted">{contact.address}</div>
             </div>
-          </div>
-          <div class="social">
-            <a href={social.linkedin.href} class="social-link" aria-label="PiMA Academy trên LinkedIn">
-              <Icon name="brand-linkedin-filled" size="40" circle />
-            </a>
           </div>
         </div>
       </div>
@@ -183,21 +192,6 @@ const headingParts = (heading: string) => heading.split(/pima/i);
 
   .contact-icon {
     margin-bottom: var(--space-1);
-  }
-
-  .social {
-    display: flex;
-    gap: var(--space-2);
-    margin-top: var(--space-2);
-  }
-
-  .social-link {
-    display: inline-flex;
-    max-width: 100%;
-  }
-
-  .social-link:hover {
-    --color-icon-circle: var(--color-icon-circle-footer-hover);
   }
 
   .bottom {

@@ -98,7 +98,7 @@ test("footer comes after <main>", { skip }, () => {
   assert.ok(html.indexOf("<footer") > html.indexOf("</main>"));
 });
 
-test("footer links: logo, about anchors, products, Facebook, email, LinkedIn", { skip }, () => {
+test("footer links: logo, about anchors, products, Facebook, email, LinkedIn, YouTube", { skip }, () => {
   const tags = anchors(footer);
   const hrefs = tags.map(href);
   assert.equal(hrefs[0], "/", "footer logo links to /");
@@ -117,9 +117,9 @@ test("footer links: logo, about anchors, products, Facebook, email, LinkedIn", {
   assert.ok(hrefs.includes("/trai-he-toan-hoc-pima/"));
   assert.ok(hrefs.includes("https://www.facebook.com/pima.academy.vn"));
   assert.ok(hrefs.includes("mailto:contact@pimavn.com"));
-  const linkedin = tags.find((a) => href(a) === "https://www.linkedin.com/company/pima-academy");
-  assert.ok(linkedin, "LinkedIn link");
-  assert.match(linkedin, /aria-label="[^"]+"/);
+  // LinkedIn and YouTube are labelled rows like Facebook and email: the link text names them.
+  assert.ok(hrefs.includes("https://www.linkedin.com/company/pima-academy"), "LinkedIn link");
+  assert.ok(hrefs.includes("https://www.youtube.com/@pimavn"), "YouTube link");
   assert.ok(!hrefs.includes("#"), "no # links left");
 });
 

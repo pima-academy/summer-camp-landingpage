@@ -199,7 +199,6 @@
   --color-icon-circle-glyph-on-dark: var(--pima-dark-green);
   --color-icon-circle-footer: var(--pima-green);
   --color-icon-circle-glyph-footer: var(--black);
-  --color-icon-circle-footer-hover: var(--white);
 
   /* Backgrounds: the four section tones, the footer, and green fills. */
   --color-background: var(--white);

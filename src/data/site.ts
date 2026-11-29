@@ -28,8 +28,8 @@ export const contact = {
 
 export const social = {
   facebook: { href: "https://www.facebook.com/pima.academy.vn", display: "fb.com/pima.academy.vn" },
-  linkedin: { href: "https://www.linkedin.com/company/pima-academy" },
-  youtube: { href: "https://www.youtube.com/@pimavn" },
+  linkedin: { href: "https://www.linkedin.com/company/pima-academy", display: "PiMA Academy" },
+  youtube: { href: "https://www.youtube.com/@pimavn", display: "@pimavn" },
 } as const;
 
 /** Anchor ids of the ve-chung-toi sections 1–7, which the "Về PiMA" footer links point at (spec #131). */
