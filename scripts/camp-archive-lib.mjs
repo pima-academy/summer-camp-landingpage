@@ -52,6 +52,10 @@ const isoDate = (v, at, out) => {
   if (!ok) out.push(`${at}: ${q(v)} is not an ISO date (YYYY-MM-DD)`);
   return ok;
 };
+/** A CSS object-position in percentages: "50% 72%". */
+const focus = (v, at, out) => {
+  if (typeof v !== "string" || !/^\d{1,3}% \d{1,3}%$/.test(v)) out.push(`${at}: ${q(v)} is not an object-position like "50% 72%"`);
+};
 const youtubeId = (v, at, out) => {
   if (typeof v !== "string" || !/^[\w-]{11}$/.test(v)) out.push(`${at}: ${q(v)} is not a YouTube id (11 characters)`);
 };
@@ -108,7 +112,7 @@ const campYear = shape("CampYear", {
   year: integer,
   topic: shape("topic", { vi: text, en: text }),
   "cover?": image,
-  "covers?": list(shape("covers item", { image, campus }), { nonEmpty: true }),
+  "covers?": list(shape("covers item", { image, campus, "focus?": focus }), { nonEmpty: true }),
   "poster?": image,
   "description?": list(text, { nonEmpty: true }),
   "programme?": list(text, { nonEmpty: true }),

@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { calendarDates, countsSentence } from "../src/sections/camp-archive/camp-archive.ts";
+import { calendarDates, countsSentence, coverAlt, latestPoster, newestCovers, seasonCount, yearSpan } from "../src/sections/camp-archive/camp-archive.ts";
 import { loadYearFile, yearProblems } from "./camp-archive-lib.mjs";
 import { builtPage, builtUrls, distSkip } from "./built-site.mjs";
 import { linksIn, root } from "./test-lib.mjs";
@@ -40,6 +40,43 @@ test("the counts sentence drops what the year lacks", () => {
 test("calendar dates: day/month to day/month over the year", () => {
   assert.deepEqual(calendarDates("2025-08-02", "2025-08-09"), { days: "02/08 – 09/08", rest: "năm 2025" });
   assert.deepEqual(calendarDates("2019-07-29", "2019-08-09"), { days: "29/07 – 09/08", rest: "năm 2019" });
+});
+
+// ---- Facts of the whole camp archive -----------------------------------------------------------
+
+/** Three camp years in no order: 2024 online, 2025 at two campuses with a poster, 2016 with no session. */
+const archive = [
+  { year: 2025, topic: { vi: "Mô hình Tạo sinh", en: "Generative Models" }, poster: { src: "p2025" },
+    covers: [{ image: { src: "c2025a" }, campus: "TP.HCM", focus: "50% 72%" }, { image: { src: "c2025b" }, campus: "Hà Nội" }],
+    sessions: [{ campus: "TP.HCM" }, { campus: "Hà Nội" }] },
+  { year: 2016, topic: { vi: "Toán mô hình", en: "Mathematical Modelling" }, cover: { src: "c2016" } },
+  { year: 2024, topic: { vi: "Quy hoạch Tuyến tính", en: "Linear Programming" }, cover: { src: "c2024" }, sessions: [{ campus: "Trực tuyến" }] },
+];
+
+test("the season count is one per campus of each camp year, one for a year with no campus", () => {
+  assert.equal(seasonCount(archive), 4);
+  assert.equal(seasonCount([]), 0);
+});
+
+test("the year span runs from the first camp year to the last, whatever the order", () => {
+  assert.equal(yearSpan(archive), "2016–2025");
+  assert.equal(yearSpan([{ year: 2026 }]), "2026–2026");
+  assert.throws(() => yearSpan([]));
+});
+
+test("the newest covers: newest year first, a multi-campus year's covers in its order, with alt and focus", () => {
+  assert.deepEqual(newestCovers(archive, 3), [
+    { image: { src: "c2025a" }, campus: "TP.HCM", focus: "50% 72%", alt: "Trại sinh và ban tổ chức Trại hè PiMA 2025 tại TP.HCM" },
+    { image: { src: "c2025b" }, campus: "Hà Nội", alt: "Trại sinh và ban tổ chức Trại hè PiMA 2025 tại Hà Nội" },
+    { image: { src: "c2024" }, alt: "Trại sinh và ban tổ chức Trại hè PiMA 2024" },
+  ]);
+  assert.equal(newestCovers(archive, 10).length, 4);
+  assert.equal(coverAlt(2026), "Trại sinh và ban tổ chức Trại hè PiMA 2026");
+});
+
+test("the latest poster is the newest camp year's that has one, named in its alt", () => {
+  assert.deepEqual(latestPoster(archive), { image: { src: "p2025" }, alt: "Poster tuyển sinh Trại hè PiMA 2025, chủ đề Mô hình Tạo sinh" });
+  assert.throws(() => latestPoster([archive[1]]));
 });
 
 // ---- The year-file check, on fixtures -------------------------------------------------------
@@ -91,7 +128,7 @@ const twoCampuses = () => ({
   year: 2030,
   topic: { vi: "Mô hình Tạo sinh", en: "Generative Models" },
   covers: [
-    { image: image("2030/cover-tphcm.jpg"), campus: "TP.HCM" },
+    { image: image("2030/cover-tphcm.jpg"), campus: "TP.HCM", focus: "50% 72%" },
     { image: image("2030/cover-ha-noi.jpg"), campus: "Hà Nội" },
   ],
   sessions: [
@@ -128,6 +165,12 @@ test("a field the interface does not have, a missing field or a wrong type is re
   assert.match(problems, /^topic\.en: missing/m);
   assert.match(problems, /^lectures\[1\]\.authors: not a list/m);
   assert.match(problems, /^projects\[0\]\.groups\[0\]\.campers\[0\]\.school: missing/m);
+});
+
+test("a cover's focus is an object-position in percentages", () => {
+  const y = twoCampuses();
+  y.covers[1].focus = "center";
+  assert.match(check(y).join(), /covers\[1\]\.focus: "center" is not an object-position/);
 });
 
 test("the year matches the file name", () => {

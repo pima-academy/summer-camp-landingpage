@@ -42,8 +42,8 @@ const camp: CampYear = {
   topic: { vi: "Toán học trong các Mô hình Tạo sinh", en: "The Mathematics of Generative Models" },
   poster,
   covers: [
-    { image: coverTphcm, campus: "TP.HCM" },
-    { image: coverHaNoi, campus: "Hà Nội" },
+    { image: coverTphcm, campus: "TP.HCM", focus: "50% 72%" },
+    { image: coverHaNoi, campus: "Hà Nội", focus: "50% 85%" },
   ],
   description: [
     "Toán học trong các Mô hình Tạo sinh (The Mathematics of Generative Models) là một chủ đề nằm ở giao điểm giữa Toán học, Khoa học Dữ liệu và Trí tuệ Nhân tạo. Mô hình tạo sinh là những hệ thống có khả năng học từ dữ liệu đã có để tạo ra dữ liệu mới theo yêu cầu của người dùng. Ví dụ điển hình là ChatGPT (tạo văn bản ngôn ngữ tự nhiên) và DALL-E (tạo hình ảnh từ văn bản).",
