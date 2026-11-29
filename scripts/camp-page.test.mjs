@@ -10,14 +10,14 @@ const section = (name) => sectionOf(html, name);
 const LEAD =
   "Trại hè PiMA là chương trình trại hè học thuật về Toán học và ứng dụng, tổ chức trong 8–10 ngày dưới hình thức học tập và sinh hoạt tập trung, dành cho học sinh THPT trên toàn quốc.";
 
-test("camp page is built with its own title, description and canonical URL", { skip }, () => {
+test("camp overview page is built with its own title, description and canonical URL", { skip }, () => {
   assert.ok(html, "dist/trai-he-toan-hoc-pima/index.html exists");
   assert.match(html, /<title>Trại hè Toán học PiMA - PiMA Academy<\/title>/);
   assert.ok(html.includes(`<meta name="description" content="${LEAD}"`), "the description is the lead");
   assert.match(html, /<link rel="canonical" href="https:\/\/pimavn\.com\/trai-he-toan-hoc-pima\/">/);
 });
 
-test("camp page has the eight sections of spec #140, in order", { skip }, () => {
+test("camp overview page has the eight sections of spec #140, in order", { skip }, () => {
   const found = [...html.matchAll(/data-section="([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(found, ["opening", "goals", "activities", "selection", "seasons", "testimonials", "partners", "contact-section"]);
 });
@@ -83,15 +83,15 @@ test("the overview page carries no row of camp-year links of its own (the season
   assert.doesNotMatch(html, /href="#"/);
 });
 
-test("the camp page says nowhere, in text or meta, that the camp is free or fully funded", { skip }, () => {
+test("the camp overview page says nowhere, in text or meta, that the camp is free or fully funded", { skip }, () => {
   assert.doesNotMatch(html, /miễn phí|hỗ trợ toàn bộ chi phí/i);
 });
 
-test('the camp page praises no one as "hàng đầu", in text or meta (spec #131)', { skip }, () => {
+test('the camp overview page praises no one as "hàng đầu", in text or meta (spec #131)', { skip }, () => {
   assert.doesNotMatch(html, /hàng đầu/i);
 });
 
-test("camp page markup carries no Webflow or utility class and no w-node id", { skip }, () => {
+test("camp overview page markup carries no Webflow or utility class and no w-node id", { skip }, () => {
   const main = mainOf(html);
   assert.doesNotMatch(main, /id="w-node-/);
   const classes = new Set([...main.matchAll(/class="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/)));
@@ -101,7 +101,7 @@ test("camp page markup carries no Webflow or utility class and no w-node id", { 
   assert.deepEqual(webflow, []);
 });
 
-test("camp page images all go through <Image> and none point into site/", { skip }, () => {
+test("camp overview page images all go through <Image> and none point into site/", { skip }, () => {
   const srcs = [...html.matchAll(/<img[^>]*\ssrc="([^"]+)"/g)].map((m) => m[1]);
   assert.ok(srcs.length > 10, `images found: ${srcs.length}`);
   for (const s of srcs) assert.match(s, /^\/_astro\//, `${s} is an Astro asset`);
@@ -112,7 +112,7 @@ test("camp page images all go through <Image> and none point into site/", { skip
   assert.doesNotMatch(html, /images\//);
 });
 
-test("camp page loads no third-party script or font and no Webflow leftovers", { skip }, () => {
+test("camp overview page loads no third-party script or font and no Webflow leftovers", { skip }, () => {
   assert.doesNotMatch(html, /<script[^>]*src="https?:/);
   assert.doesNotMatch(html, /<link[^>]*href="https?:\/\/(?!pimavn\.com)[^"]*"[^>]*rel="(stylesheet|preload)"/);
   assert.doesNotMatch(html, /<link[^>]*rel="(stylesheet|preload)"[^>]*href="https?:/);

@@ -73,7 +73,7 @@ for (const page of PAGES) {
   });
 }
 
-test("the two shared sections are the same markup on home and the camp page", { skip }, () => {
+test("the two shared sections are the same markup on home and the camp overview page", { skip }, () => {
   // Astro inlines a widget's script where the page first renders it: not part of the section.
   const markup = (page, name) => sectionOf(page, name).replace(/<script\b[\s\S]*?<\/script>/g, "");
   for (const name of ["testimonials", "partners"]) {
