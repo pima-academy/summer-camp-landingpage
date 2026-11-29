@@ -1,5 +1,9 @@
 name: Deploy to GitHub Pages
 
+# Builds the rebuild and publishes dist/ to pimavn.com on every push to `main`: a release
+# (`dev` merged into `main`) or a blog post merged straight into `main` (ADR 0007).
+# No tests here: every pull request into `main` runs them in build.yml, and `main` only takes
+# pull requests with that check green (#143).
 on:
   push:
     branches: [main]
@@ -22,9 +26,15 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: site
+          path: dist
       - id: deployment
         uses: actions/deploy-pages@v4

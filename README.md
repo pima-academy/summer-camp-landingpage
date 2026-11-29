@@ -2,7 +2,7 @@
 
 The PiMA Academy website, rebuilt on [Astro](https://astro.build) from the old Webflow export ([spec #15](https://github.com/pima-academy/summer-camp-landingpage/issues/15)), then restructured into section files with scoped CSS and brought in line with PiMA's brand guidelines ([spec #56](https://github.com/pima-academy/summer-camp-landingpage/issues/56)). No Webflow CSS or class names remain. Decisions are recorded in `docs/adr/`; terms are defined in `GLOSSARY.md`; the brand guidelines for the web are in `docs/brand.md`; how to build UI is in `CLAUDE.md` ("Building UI").
 
-**`site/` is the old site** (the Webflow export). pimavn.com still serves it through GitHub Pages (`.github/workflows/pages.yml`) until the switch-over, a separate effort that deploys the rebuild and then deletes `site/`. Until then, treat `site/` as read-only: an archive, no longer the reference for the look (`docs/brand.md` is).
+**`site/` is the old site** (the Webflow export), which pimavn.com served until the switch-over ([#143](https://github.com/pima-academy/summer-camp-landingpage/issues/143)). It stays only so that reverting the switch-over brings it back, until the cleanup ([#144](https://github.com/pima-academy/summer-camp-landingpage/issues/144)) deletes it; the tag `old-site` keeps it after that. Treat it as read-only: an archive, not the reference for the look (`docs/brand.md` is).
 
 ## Requirements
 
@@ -21,7 +21,11 @@ npm run shots       # screenshot origin/dev (base) and the working tree (head) a
 
 `npm run shots` builds the base ref in a temporary git worktree and the working tree, then writes `shots/<page>-<width>-base.png`, `-head.png` and `-diff.png` and prints the share of differing pixels per page and width. `--base <ref>` compares against another ref; `npm run shots -- index lien-he` shoots only the pages named; `--no-build` reuses the working tree's `dist/` (the base is always built). Playwright's Chromium is needed once (for `npm test` too): `npx playwright install chromium`.
 
-CI (`.github/workflows/build.yml`, on PRs into `dev`) runs `npm ci`, `npm run build` and `npm test`. With `CI` set, a test that needs the build fails instead of skipping.
+CI (`.github/workflows/build.yml`, on PRs into `dev` and `main`) runs `npm ci`, `npm run build` and `npm test`. With `CI` set, a test that needs the build fails instead of skipping.
+
+## Deploy
+
+Every push to `main` builds the site and publishes `dist/` to pimavn.com through GitHub Pages (`.github/workflows/pages.yml`). Two things reach `main`, both by pull request with CI green: a release, `dev` merged into `main` with a merge commit, and a blog post (ADR 0007), after which `main` is merged back into `dev`.
 
 ## Layout
 
@@ -45,7 +49,7 @@ src/
 public/             favicons and apple-touch-icon (from scripts/make-icons.mjs), robots.txt
 apps-script/        Code.gs, the contact form backend (Google Apps Script)
 scripts/            tests, the screenshot script, make-icons.mjs, the one-off image migration scripts
-site/               the old site, kept until the switch-over
+site/               the old site, kept until the cleanup after the switch-over
 ```
 
 ## Content gaps
@@ -54,4 +58,4 @@ A section, link or page that is empty only because its content does not exist ye
 
 ## Contact form
 
-The form posts to a Google Apps Script web app (`apps-script/Code.gs`) that appends a row to a Sheet. The endpoint is `contactFormEndpoint` in `src/data/site.ts`; it stays empty until the script is deployed ([issue #30](https://github.com/pima-academy/summer-camp-landingpage/issues/30)). Test the form only against a mocked endpoint (`scripts/contact-form.test.mjs`), never the real one.
+The form posts to a Google Apps Script web app (`apps-script/Code.gs`) that appends a row to a Sheet. The endpoint is `contactFormEndpoint` in `src/data/site.ts`, set when the script was deployed ([issue #30](https://github.com/pima-academy/summer-camp-landingpage/issues/30)). Test the form only against a mocked endpoint (`scripts/contact-form.test.mjs`), never the real one.
