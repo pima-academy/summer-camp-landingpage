@@ -1,0 +1,63 @@
+// Content of the camp overview page's own sections (spec #140): the lead and opening poster
+// (Opening), the three activities (Activities). Text from impact report ch. 05.1, without
+// "hàng đầu" and the cost clause; photos from the camp archive's albums, but the talk's: the
+// full-size original of the impact report's p. 13 photo, from PiMA. Each captioned with who,
+// doing what and which camp year.
+import type { ImageMetadata } from "astro";
+import posterImage from "../../assets/camp-archive/2026/poster.jpg";
+import lessonImage from "../../assets/camp-archive/2019/02-nhung-buoi-hoc-dau-tien/anh-03.jpg";
+import talkImage from "../../assets/images/trai-he-pima/talk-pham-kim-son-2023.jpg";
+import projectImage from "../../assets/camp-archive/2019/07-chuan-bi-thuyet-trinh/anh-03.jpg";
+
+export interface CaptionedPhoto {
+  image: ImageMetadata;
+  alt: string;
+  caption: string;
+}
+
+/** Report ch. 05.1, "Mục tiêu", its first sentence. Also the page's meta description. */
+export const lead =
+  "Trại hè PiMA là chương trình trại hè học thuật về Toán học và ứng dụng, tổ chức trong 8–10 ngày dưới hình thức học tập và sinh hoạt tập trung, dành cho học sinh THPT trên toàn quốc.";
+
+/** The opening's picture: the 2026 call-for-applicants poster, shown whole, without a caption. */
+export const openingPoster: { image: ImageMetadata; alt: string } = {
+  image: posterImage,
+  alt: "Poster tuyển sinh Trại hè PiMA 2026, chủ đề Toán học trong Trí tuệ Nhân tạo",
+};
+
+export interface Activity {
+  title: string;
+  text: string;
+  photo: CaptionedPhoto;
+}
+
+/** Report ch. 05.1, "Các hoạt động chính", in the report's order. */
+export const activities: Activity[] = [
+  {
+    title: "Các buổi học lý thuyết và kỹ năng lập trình",
+    text: "Học sinh học nền tảng toán học bậc đại học: đại số tuyến tính, tối ưu hóa, giải tích, xác suất thống kê, cùng các mô hình toán học, thuật toán và ứng dụng thực tiễn. Đội ngũ hướng dẫn là nghiên cứu sinh, học viên cao học, cử nhân và sinh viên xuất sắc từ các trường đại học trên thế giới.",
+    photo: {
+      image: lessonImage,
+      alt: "ThS. Lê Thiện chỉ vào công thức trên slide bài giảng",
+      caption: "ThS. Lê Thiện giảng bài Giới thiệu Máy học, Trại hè PiMA 2019.",
+    },
+  },
+  {
+    title: "Tham quan công ty công nghệ và tọa đàm với diễn giả khách mời",
+    text: "Diễn giả khách mời chia sẻ thực tiễn về Toán học trong nghiên cứu và các lĩnh vực nghề nghiệp, cùng những cơ hội và thách thức trên hành trình học thuật và sự nghiệp STEM. Học sinh có thêm định hướng cho con đường học tập và nghề nghiệp.",
+    photo: {
+      image: talkImage,
+      alt: "TS. Phạm Kim Sơn cầm micro, chỉ lên slide trình chiếu",
+      caption: "TS. Phạm Kim Sơn giới thiệu về các bài toán trong tin sinh học, Trại hè PiMA 2023.",
+    },
+  },
+  {
+    title: "Làm dự án nghiên cứu theo nhóm",
+    text: "Trại sinh làm dự án nhóm, áp dụng kiến thức đã học để nghiên cứu và giải quyết các bài toán thực tế. Qua đó, học sinh rèn luyện kỹ năng nghiên cứu, làm việc nhóm, quản lý thời gian, viết báo cáo và trình bày ý tưởng.",
+    photo: {
+      image: projectImage,
+      alt: "Một nhóm trại sinh chuẩn bị bài thuyết trình trên máy tính",
+      caption: "Một nhóm trại sinh chuẩn bị thuyết trình dự án, Trại hè PiMA 2019.",
+    },
+  },
+];

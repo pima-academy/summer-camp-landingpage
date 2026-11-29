@@ -1,0 +1,195 @@
+---
+// Milestone: "Các cột mốc đáng nhớ", the brand timeline (docs/brand.md, "Timeline") under the
+// kicker "2016–2026" and the h2: one column per year read left to right, wrapping into rows of
+// five (three at ≤ 991 px), each row on a thin PiMA Green axis that joins its dots and runs on
+// past a row's last year to show it goes on. At ≤ 767 px the axis runs down the left and the
+// years stack. Under each dot a hairline runs down beside the year's entries, set in small
+// type; a topic starts its own line, the Vietnamese name in bold italic, the English name muted
+// under it. Entries in
+// milestones.ts. Used by ve-chung-toi only; carries the footer anchor
+// "Các cột mốc".
+import Kicker from "../../components/Kicker.astro";
+import Section from "../../components/Section.astro";
+import { aboutAnchors } from "../../data/site";
+import { milestoneYears } from "./milestones";
+---
+
+<Section name="milestone" width="large" spacing="medium" id={aboutAnchors.milestones}>
+  <Kicker flush>2016–2026</Kicker>
+  <h2 class="title">Các cột mốc đáng nhớ</h2>
+  <ol role="list" class="track" aria-label="Các cột mốc từ 2016 đến 2026">
+    {
+      milestoneYears.map((y) => (
+        <li class="year-col">
+          <span class="dot" aria-hidden="true" />
+          <span class="year">{y.year}</span>
+          <ul role="list" class="entries">
+            {y.entries.map((e) => (
+              <li>
+                {e.month && <span class="month">{e.month}</span>}
+                <span>{e.text}</span>
+                {e.topic && <strong class="topic">{e.topic.vi}</strong>}
+                {e.topic && <span class="topic-en">{e.topic.en}</span>}
+              </li>
+            ))}
+          </ul>
+        </li>
+      ))
+    }
+  </ol>
+</Section>
+
+<style>
+  .title {
+    margin: var(--space-4) 0 var(--space-10);
+  }
+
+  .track {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: var(--space-12) var(--space-8);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* A column is as tall as its own entries, so its stem ends with them. */
+  .year-col {
+    position: relative;
+    align-self: start;
+  }
+
+  /* The axis: each year draws the stretch from its dot to the next one, across the gap; a row's
+     last year runs it to the row's end, and the last year draws none. */
+  .year-col::before {
+    content: "";
+    position: absolute;
+    top: var(--space-2);
+    left: 0;
+    right: calc(-1 * var(--space-8));
+    height: 2px;
+    background-color: var(--color-background-accent);
+  }
+
+  .year-col:nth-child(5n)::before {
+    right: 0;
+  }
+
+  .year-col:last-child::before {
+    display: none;
+  }
+
+  /* The year's stem: from under its dot down beside the entries. */
+  .year-col::after {
+    content: "";
+    position: absolute;
+    top: var(--space-5);
+    bottom: 0;
+    left: var(--space-2);
+    border-left: 2px solid var(--color-border);
+  }
+
+  .year {
+    padding-left: var(--space-6);
+  }
+
+  .dot {
+    position: relative;
+    display: block;
+    width: 1.125rem;
+    height: 1.125rem;
+    border-radius: var(--radius-circle);
+    background-color: var(--color-background-accent);
+  }
+
+  /* A date, not a heading: h2 size, black weight. */
+  .year {
+    display: block;
+    margin: var(--space-4) 0 var(--space-3);
+    color: var(--color-text-heading);
+    font-size: var(--font-size-h2);
+    font-weight: var(--font-weight-black);
+    line-height: var(--line-height-display);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .entries {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    margin: 0;
+    padding: 0 0 0 var(--space-6);
+    list-style: none;
+  }
+
+  /* Small type fits more words to a column's line; `pretty` keeps a lone word off the last. */
+  .entries li {
+    display: flex;
+    flex-direction: column;
+    font-size: var(--font-size-small);
+    text-wrap: pretty;
+  }
+
+  .month {
+    color: var(--color-text-accent);
+    font-weight: var(--font-weight-extrabold);
+  }
+
+  /* The topic's name, a little larger than the line it follows; `balance` evens its lines. */
+  .topic {
+    font-size: var(--font-size-body);
+    font-style: italic;
+    font-weight: var(--font-weight-bold);
+    line-height: var(--line-height-h3);
+    text-wrap: balance;
+  }
+
+  .topic-en {
+    color: var(--color-text-muted);
+    text-wrap: balance;
+  }
+
+  @media screen and (max-width: 991px) {
+    .track {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .year-col:nth-child(5n)::before {
+      right: calc(-1 * var(--space-8));
+    }
+
+    .year-col:nth-child(3n)::before {
+      right: 0;
+    }
+  }
+
+  /* One column: the axis is the track's own line down the left. */
+  @media screen and (max-width: 767px) {
+    .track {
+      grid-template-columns: 1fr;
+      row-gap: var(--space-8);
+      padding-left: var(--space-8);
+      background: linear-gradient(var(--color-background-accent), var(--color-background-accent)) 0.5rem 0 / 2px 100% no-repeat;
+    }
+
+    .year-col::before,
+    .year-col::after {
+      display: none;
+    }
+
+    .year,
+    .entries {
+      padding-left: 0;
+    }
+
+    .dot {
+      position: absolute;
+      left: calc(-1 * var(--space-8));
+      top: var(--space-1);
+    }
+
+    .year {
+      margin-top: 0;
+    }
+  }
+</style>

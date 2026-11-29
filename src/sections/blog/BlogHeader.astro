@@ -1,0 +1,78 @@
+---
+// BlogHeader: the opening of /blog/ (src/pages/blog/index.astro), in the grammar of the Về chúng
+// tôi opening: a Pale Lime band, a 5/7 grid aligned to the bottom. Left, PageTitle ("PiMA
+// academy > blog" over the display h1 "Blog"); right, the lead and a muted line counting the
+// posts and the years they span, both read from the posts PostGrid lists. The large column
+// lines up with PostGrid. One column at ≤ 991 px.
+import PageTitle from "../../components/PageTitle.astro";
+import Section from "../../components/Section.astro";
+import type { Post } from "../blog-posts";
+
+interface Props {
+  /** The published posts, newest first (publishedPosts()). */
+  posts: Post[];
+}
+
+const { posts } = Astro.props;
+const years = posts.map((p) => p.data.date.getFullYear());
+const [first, last] = [Math.min(...years), Math.max(...years)];
+const span = first === last ? `${first}` : `${first}–${last}`;
+
+const lead =
+  "Các bài viết của PiMA Academy về Toán học và ứng dụng: lý thuyết, thuật toán, lịch sử toán học và câu chuyện từ các mùa Trại hè PiMA.";
+---
+
+<Section name="blog-header" tone="pale-lime" width="large" spacing="none">
+  <div class="head">
+    <div>
+      <PageTitle crumb="blog">Blog</PageTitle>
+    </div>
+    <div>
+      <p class="lead">{lead}</p>
+      <p class="count">{posts.length} bài viết, {span}</p>
+    </div>
+  </div>
+</Section>
+
+<style>
+  /* The top padding clears the fixed nav, as in the Về chúng tôi opening. */
+  .head {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    align-items: end;
+    gap: var(--space-12);
+    padding-top: var(--space-32);
+    padding-bottom: var(--space-16);
+  }
+
+  .lead {
+    max-width: 38rem;
+    margin: 0;
+    font-size: var(--font-size-h3);
+    text-wrap: pretty;
+    line-height: var(--line-height-h3);
+  }
+
+  .count {
+    margin: var(--space-4) 0 0;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-small);
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media screen and (max-width: 991px) {
+    .head {
+      grid-template-columns: 1fr;
+      gap: var(--space-6);
+      padding-top: var(--space-28);
+      padding-bottom: var(--space-12);
+    }
+  }
+
+  @media screen and (max-width: 767px) {
+    .head {
+      padding-top: var(--space-24);
+      padding-bottom: var(--space-8);
+    }
+  }
+</style>

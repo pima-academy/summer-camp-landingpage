@@ -1,0 +1,105 @@
+---
+// Activities: "Các hoạt động chính" (report ch. 05.1) on the surface tone: three columns (at
+// ≤ 991 px a row per activity, photo left; stacked at ≤ 767 px), each a captioned 4:3 photo from the camp archive, the
+// activity as an h3 and its text. Content in camp-overview.ts. Used by trai-he-pima only.
+import { Image } from "astro:assets";
+import Kicker from "../../components/Kicker.astro";
+import Section from "../../components/Section.astro";
+import { activities } from "./camp-overview";
+---
+
+<Section name="activities" tone="surface" width="large" spacing="medium" id="hoat-dong">
+  <Kicker flush>8–10 ngày tại trại</Kicker>
+  <h2 class="title">Các hoạt động chính</h2>
+  <ul role="list" class="list">
+    {
+      activities.map((a) => (
+        <li class="item">
+          <figure class="figure">
+            <Image
+              src={a.photo.image}
+              alt={a.photo.alt}
+              widths={[480, 960]}
+              sizes="(max-width: 767px) 90vw, (max-width: 991px) 38vw, 26rem"
+              class="photo"
+            />
+            <figcaption class="caption">{a.photo.caption}</figcaption>
+          </figure>
+          <h3 class="name">{a.title}</h3>
+          <p class="text">{a.text}</p>
+        </li>
+      ))
+    }
+  </ul>
+</Section>
+
+<style>
+  .title {
+    margin: var(--space-4) 0 var(--space-10);
+  }
+
+  .list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-10);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .figure {
+    margin: 0 0 var(--space-6);
+  }
+
+  .photo {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+  }
+
+  .caption {
+    margin-top: var(--space-2);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-small);
+  }
+
+  .name {
+    margin: 0 0 var(--space-3);
+  }
+
+  .text {
+    margin: 0;
+  }
+
+  /* Tablet: one activity per row, photo left, text right, so no activity sits alone. */
+  @media screen and (max-width: 991px) {
+    .list {
+      grid-template-columns: 1fr;
+      gap: var(--space-12);
+    }
+
+    .item {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      grid-template-rows: auto 1fr;
+      column-gap: var(--space-8);
+    }
+
+    .figure {
+      grid-row: span 2;
+      margin: 0;
+    }
+  }
+
+  @media screen and (max-width: 767px) {
+    .item {
+      display: block;
+    }
+
+    .figure {
+      margin: 0 0 var(--space-6);
+    }
+  }
+</style>

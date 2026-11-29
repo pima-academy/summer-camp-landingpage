@@ -1,0 +1,468 @@
+---
+/*
+  Widget: Slider, a row of slides moved one at a time by arrows, dots, swipe,
+  keyboard and optional autoplay. Every slider on the site uses it (home: the press
+  slider; Testimonials on home and trai-he-pima; gap page
+  detail-course).
+
+  The slides go in the default slot, one element per slide, no class needed:
+
+    <Slider layout="single" autoplay={5000} infinite label="Báo chí nói về PiMA">
+      <div>…</div>
+      …
+    </Slider>
+
+  `layout` sets the slide width, the gutter between slides and where the arrows and
+  dots sit (two of the old Webflow sliders' looks):
+
+    single  one slide fills the row, 4rem side gutters (none ≤ 767 px), a shorter
+            slide centred in the row's height; arrows at the sides (hidden ≤ 767 px),
+            dots centred below (old testimonial7)
+    third   slides a third of the row (half ≤ 767 px), 2rem right gutter; arrows
+            bottom right, dots bottom left (old gallery22)
+
+  `arrowStyle` "filled" (default): white 2.5rem arrows that tint on hover. "plain":
+  bare 3rem round arrows in the text colour (old slider-arrow-2).
+
+  Behaviour (script below, same as webflow.js): 500 ms ease slide, arrows, dots,
+  swipe, keyboard-operable arrows and dots, autoplay paused while hovered or
+  focused and off under prefers-reduced-motion. Without JS the first slide shows;
+  arrows and dots do nothing / are absent.
+
+  State is ARIA, and the CSS reads it: each slide is a group named "k / n" and
+  every slide but the shown one is aria-hidden; the current dot (a button named
+  "Hiện mục k / n") has aria-current="true".
+*/
+import type { HTMLAttributes } from "astro/types";
+import Icon from "./Icon.astro";
+
+interface Props extends HTMLAttributes<"div"> {
+  /** Slide width, gutters and arrow and dot placement (see above). */
+  layout: "single" | "third";
+  /** Look of the two arrows. */
+  arrowStyle?: "filled" | "plain";
+  /** Autoplay delay in ms. Omit for no autoplay. */
+  autoplay?: number;
+  /** Wrap from the last slide to the first in the same direction. */
+  infinite?: boolean;
+  /** Vietnamese accessible name of the slider region. */
+  label: string;
+}
+
+const { layout, arrowStyle = "filled", autoplay, infinite = false, label, class: className, ...attrs } = Astro.props;
+---
+
+<div
+  class:list={["slider", className]}
+  role="region"
+  aria-label={label}
+  data-slider
+  data-layout={layout}
+  data-autoplay={autoplay}
+  data-infinite={infinite ? "" : undefined}
+  {...attrs}
+>
+  <div class="live" aria-live="off" aria-atomic="true"></div>
+  <div class="mask">
+    <slot />
+  </div>
+  <div class="arrow prev" data-style={arrowStyle}>
+    <Icon name="arrow-left" size="24" />
+  </div>
+  <div class="arrow next" data-style={arrowStyle}>
+    <Icon name="arrow-right" size="24" />
+  </div>
+  <div class="dots"></div>
+</div>
+
+<style>
+  .slider {
+    position: relative;
+    clear: both;
+    padding-bottom: var(--space-16);
+    text-align: center;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .slider[data-layout="third"] {
+    padding-bottom: var(--space-20);
+  }
+
+  /* Visually hidden live region: announces "Mục k / n." while the slider is engaged. */
+  .live {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    border: 0;
+  }
+
+  .mask {
+    position: relative;
+    z-index: 1;
+    display: block;
+    height: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  [data-layout="third"] > .mask {
+    width: 33.33%;
+    overflow: visible;
+  }
+
+  /* The slides are the caller's elements (the slot), outside this file's scope. */
+  .mask > :global(*) {
+    position: relative;
+    display: inline-block;
+    vertical-align: top;
+    width: 100%;
+    height: 100%;
+    white-space: normal;
+    text-align: left;
+  }
+
+  /* Slide gutters (the caller's slide elements). A slide shorter than the tallest one sits in
+     the middle of the row, so its free space splits above and below it, not all above the dots. */
+  [data-layout="single"] > .mask > :global(*) {
+    vertical-align: middle;
+    padding-left: var(--space-16);
+    padding-right: var(--space-16);
+  }
+
+  /* Slide gutters (the caller's slide elements). */
+  [data-layout="third"] > .mask > :global(*) {
+    padding-right: var(--space-8);
+  }
+
+  .arrow {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin: auto;
+    overflow: hidden;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .prev {
+    z-index: 3;
+    right: auto;
+  }
+
+  .next {
+    z-index: 4;
+    left: auto;
+  }
+
+  .arrow[data-style="filled"] {
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: var(--radius);
+    background-color: var(--color-background);
+    color: var(--color-icon-control);
+    transition-property: color, background-color;
+    transition-duration: 0.2s, 0.2s;
+    transition-timing-function: ease, ease;
+  }
+
+  .arrow[data-style="filled"]:hover {
+    background-color: color-mix(in srgb, currentColor 10%, transparent);
+  }
+
+  .arrow[data-style="plain"] {
+    width: 3rem;
+    height: 3rem;
+    border-radius: var(--radius-circle);
+  }
+
+  /* Arrows at the sides, centred on the slides (above the dots' 4rem). */
+  [data-layout="single"] > .arrow {
+    bottom: var(--space-16);
+  }
+
+  [data-layout="single"] > .arrow[data-style="filled"] {
+    border-radius: var(--radius);
+  }
+
+  [data-layout="third"] > .arrow {
+    top: auto;
+    bottom: 0;
+  }
+
+  [data-layout="third"] > .prev {
+    left: auto;
+    right: var(--space-16);
+  }
+
+  [data-layout="third"] > .next {
+    right: 0;
+  }
+
+  .dots {
+    position: absolute;
+    z-index: 2;
+    inset: auto 0 0 0;
+    height: 1.75rem;
+    margin: auto;
+    padding-top: var(--space-3);
+    font-size: var(--font-size-slider-nav);
+    text-align: center;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  [data-layout="third"] > .dots {
+    right: auto;
+  }
+
+  /* The dots are created by the script below, so they carry no scope attribute. */
+  .dots > :global(*) {
+    position: relative;
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    margin: 0 var(--space-1) var(--space-1);
+    border-radius: var(--radius-circle);
+    background-color: var(--color-background-slider-dot);
+    cursor: pointer;
+    transition:
+      background-color 100ms,
+      color 100ms;
+  }
+
+  /* Script-made dots (see above). */
+  .dots > :global([aria-current="true"]) {
+    background-color: var(--color-background-slider-dot-current);
+  }
+
+  /* Script-made dots (see above). */
+  .dots > :global(:focus) {
+    box-shadow: var(--shadow-slider-dot-focus);
+  }
+
+  /* Script-made dots (see above). */
+  .dots > :global([aria-current="true"]:focus) {
+    box-shadow: none;
+  }
+
+  @media screen and (max-width: 767px) {
+    .slider[data-layout="single"] {
+      padding-bottom: var(--space-12);
+    }
+
+    [data-layout="single"] > .arrow {
+      display: none;
+    }
+
+    [data-layout="third"] > .mask {
+      width: 50%;
+    }
+
+    /* Slide gutters (the caller's slide elements). */
+    [data-layout="single"] > .mask > :global(*) {
+      padding-left: 0;
+      padding-right: 0;
+    }
+
+    /* Slide gutters (the caller's slide elements). */
+    [data-layout="third"] > .mask > :global(*) {
+      padding-right: var(--space-6);
+    }
+  }
+</style>
+
+<script>
+  import { initialState, step, type SlideMove, type SliderState } from "../lib/slider-step";
+
+  const TRANSITION = "transform 500ms ease";
+  const SWIPE_MIN_PX = 30;
+  const FOCUSABLE = 'a[href], area[href], [role="button"], input, select, textarea, button, iframe, object, embed, [tabindex]';
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  function setup(root: HTMLElement, n: number) {
+    const mask = root.querySelector<HTMLElement>(":scope > .mask")!;
+    const left = root.querySelector<HTMLElement>(":scope > .prev")!;
+    const right = root.querySelector<HTMLElement>(":scope > .next")!;
+    const nav = root.querySelector<HTMLElement>(":scope > .dots")!;
+    const live = root.querySelector<HTMLElement>(":scope > .live")!;
+    const slides = [...mask.children] as HTMLElement[];
+    const count = slides.length;
+    const infinite = root.hasAttribute("data-infinite");
+    const delay = Number(root.dataset.autoplay) || 0;
+    let state: SliderState = initialState;
+
+    // Slides are inline-blocks in a nowrap mask: whitespace between them would
+    // add a gap and break the 100%-per-slide offsets (webflow.js removed it too).
+    for (const node of [...mask.childNodes]) if (node.nodeType === Node.TEXT_NODE) node.remove();
+    mask.id ||= `slider-mask-${n}`;
+    mask.style.touchAction = "pan-y";
+
+    slides.forEach((slide, k) => {
+      slide.setAttribute("role", "group");
+      slide.setAttribute("aria-label", `${k + 1} / ${count}`);
+    });
+
+    for (const [arrow, name, delta] of [
+      [left, "Mục trước", -1],
+      [right, "Mục tiếp theo", 1],
+    ] as const) {
+      arrow.setAttribute("role", "button");
+      arrow.setAttribute("tabindex", "0");
+      arrow.setAttribute("aria-controls", mask.id);
+      arrow.setAttribute("aria-label", name);
+      arrow.addEventListener("click", () => go(state.index + delta));
+      arrow.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          go(state.index + delta);
+        }
+      });
+    }
+
+    const dots = slides.map((_, k) => {
+      const dot = document.createElement("div");
+      dot.setAttribute("role", "button");
+      dot.setAttribute("aria-label", `Hiện mục ${k + 1} / ${count}`);
+      dot.setAttribute("aria-controls", mask.id);
+      dot.addEventListener("click", () => go(k));
+      dot.addEventListener("keydown", (e) => {
+        const focus = (i: number) => dots[Math.max(0, Math.min(count - 1, i))].focus();
+        if (e.key === "Enter" || e.key === " ") go(k);
+        else if (e.key === "ArrowLeft" || e.key === "ArrowUp") focus(k - 1);
+        else if (e.key === "ArrowRight" || e.key === "ArrowDown") focus(k + 1);
+        else if (e.key === "Home") focus(0);
+        else if (e.key === "End") focus(count - 1);
+        else return;
+        e.preventDefault();
+      });
+      return dot;
+    });
+    nav.replaceChildren(...dots);
+
+    function mark() {
+      slides.forEach((slide, k) => {
+        const hidden = k !== state.index;
+        if (hidden) slide.setAttribute("aria-hidden", "true");
+        else slide.removeAttribute("aria-hidden");
+        for (const el of slide.querySelectorAll(FOCUSABLE)) {
+          if (hidden) el.setAttribute("tabindex", "-1");
+          else el.removeAttribute("tabindex");
+        }
+      });
+      dots.forEach((dot, k) => {
+        const current = k === state.index;
+        if (current) dot.setAttribute("aria-current", "true");
+        else dot.removeAttribute("aria-current");
+        dot.setAttribute("tabindex", current ? "0" : "-1");
+      });
+    }
+
+    function move(moves: SlideMove[]) {
+      const jumps = moves.some((m) => m.from !== undefined);
+      moves.forEach((m, k) => {
+        if (m.from === undefined) return;
+        slides[k].style.transition = "none";
+        slides[k].style.transform = `translateX(${m.from * 100}%)`;
+      });
+      if (jumps) void mask.offsetWidth; // commit the jumps before animating
+      moves.forEach((m, k) => {
+        slides[k].style.transition = TRANSITION;
+        slides[k].style.transform = `translateX(${m.to * 100}%)`;
+      });
+    }
+
+    function go(target: number) {
+      const result = step(state, target, count, infinite);
+      if (result.moves.length === 0) return;
+      state = result.state;
+      move(result.moves);
+      mark();
+      live.textContent = `Mục ${state.index + 1} / ${count}.`;
+    }
+
+    mark();
+
+    // Swipe (touch, pen or mouse drag) on the mask: left = next, right = previous.
+    let start: { x: number; y: number; id: number } | null = null;
+    let swiped = false;
+    mask.addEventListener("pointerdown", (e) => {
+      if (e.button === 0) start = { x: e.clientX, y: e.clientY, id: e.pointerId };
+    });
+    mask.addEventListener("pointerup", (e) => {
+      if (!start || start.id !== e.pointerId) return;
+      const dx = e.clientX - start.x;
+      const dy = e.clientY - start.y;
+      start = null;
+      if (Math.abs(dx) >= SWIPE_MIN_PX && Math.abs(dx) > Math.abs(dy)) {
+        swiped = true;
+        go(state.index + (dx < 0 ? 1 : -1));
+      }
+    });
+    mask.addEventListener("pointercancel", () => (start = null));
+    mask.addEventListener("dragstart", (e) => e.preventDefault());
+    // A swipe that ends on a link must not follow it.
+    mask.addEventListener(
+      "click",
+      (e) => {
+        if (!swiped) return;
+        swiped = false;
+        e.preventDefault();
+        e.stopPropagation();
+      },
+      true,
+    );
+    mask.addEventListener("pointerdown", () => (swiped = false));
+
+    if (!delay) return;
+
+    // Autoplay: paused while hovered or focused, stopped by a press until the
+    // pointer leaves, never running under prefers-reduced-motion.
+    let timer: number | undefined;
+    const hover = { mouse: false, keyboard: false };
+    const stop = () => {
+      window.clearTimeout(timer);
+      timer = undefined;
+    };
+    const play = () => {
+      stop();
+      if (reducedMotion.matches || hover.mouse || hover.keyboard) return;
+      timer = window.setTimeout(() => {
+        go(state.index + 1);
+        play();
+      }, delay);
+    };
+    const engaged = (on: boolean) => {
+      live.setAttribute("aria-live", on ? "polite" : "off");
+      if (on) stop();
+      else play();
+    };
+    root.addEventListener("mouseenter", () => {
+      hover.mouse = true;
+      engaged(true);
+    });
+    root.addEventListener("mouseleave", () => {
+      hover.mouse = false;
+      if (!hover.keyboard) engaged(false);
+    });
+    root.addEventListener("focusin", () => {
+      hover.keyboard = true;
+      engaged(true);
+    });
+    root.addEventListener("focusout", (e) => {
+      if (root.contains(e.relatedTarget as Node | null)) return;
+      hover.keyboard = false;
+      if (!hover.mouse) engaged(false);
+    });
+    root.addEventListener("pointerdown", stop);
+    reducedMotion.addEventListener("change", play);
+    play();
+  }
+
+  document.querySelectorAll<HTMLElement>("[data-slider]").forEach(setup);
+</script>

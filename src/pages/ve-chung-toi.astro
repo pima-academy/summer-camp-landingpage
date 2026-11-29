@@ -1,0 +1,27 @@
+---
+// "Về chúng tôi": BaseLayout, the SEO data and the page's eight sections (spec #131). Sections
+// 1–7 carry the seven "Về PiMA" footer anchors (`aboutAnchors` in site.ts).
+import BaseLayout from "../layouts/BaseLayout.astro";
+import ContactSection from "../sections/ContactSection.astro";
+import Experts from "../sections/ve-chung-toi/Experts.astro";
+import FounderStory from "../sections/ve-chung-toi/FounderStory.astro";
+import FuturePlans from "../sections/ve-chung-toi/FuturePlans.astro";
+import Milestone from "../sections/ve-chung-toi/Milestone.astro";
+import Opening from "../sections/ve-chung-toi/Opening.astro";
+import TalentNetwork from "../sections/ve-chung-toi/TalentNetwork.astro";
+import VisionMission from "../sections/ve-chung-toi/VisionMission.astro";
+---
+
+<BaseLayout
+  title="Về chúng tôi - PiMA Academy"
+  description="PiMA Academy, tổ chức giáo dục toán học và ứng dụng khởi đầu năm 2016 từ PiMA (Projects in Mathematics and Applications), một dự án của các nhà toán học Việt Nam: tầm nhìn, sứ mệnh, câu chuyện nhà sáng lập, các cột mốc, mạng lưới nhân tài, chuyên gia đồng hành và kế hoạch tương lai."
+>
+  <Opening />
+  <VisionMission />
+  <FounderStory />
+  <Milestone />
+  <TalentNetwork />
+  <Experts />
+  <FuturePlans />
+  <ContactSection />
+</BaseLayout>

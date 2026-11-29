@@ -1,0 +1,297 @@
+/*
+ * Design tokens: the only place design values live (ADR 0004). Colours, font families, weights,
+ * sizes, line heights, letter spacing, radii and shadows are written here once, named by role, and
+ * used everywhere else as var(--…); spacing comes from the spacing scale.
+ * scripts/guardrail.test.mjs fails on a literal value outside this file.
+ *
+ * The brand palette comes first. Every colour role after it points at a palette token
+ * (scripts/brand.test.mjs checks); only the dev-only content-gap marker keeps its own colour.
+ *
+ * Breakpoints (desktop-first, max-width; custom properties do not work in @media, so they are
+ * written as literals wherever they are used):
+ *   991px  tablet and below
+ *   767px  mobile landscape and below
+ *   479px  mobile portrait
+ */
+
+:root {
+  /*
+   * Brand palette: PiMA's colours by name (docs/brand.md says where each one goes). Components
+   * use the role tokens below, never these.
+   */
+  /* Primary. PiMA Green is the one colour that carries the brand. */
+  --pima-green: #50b448;
+  --pima-dark-green: #275613;
+  --pima-pale-lime: #d4e889;
+  /* Base: black, the grays (1 darkest) and white. */
+  --black: #000000;
+  --gray-1: #434343;
+  --gray-2: #666666;
+  --gray-3: #999999;
+  --gray-4: #d9d9d9;
+  --gray-5: #efefef;
+  --white: #ffffff;
+  /* Secondary: only in charts, tables and infographics. */
+  --secondary-red: #e9542c;
+  --secondary-orange: #ff9e1d;
+  --secondary-yellow: #f6c545;
+  --secondary-sky-blue: #37b2db;
+  --secondary-blue: #3379b8;
+  --secondary-pink: #f99ad3;
+  --secondary-purple: #9e61c8;
+  --secondary-brown: #91632f;
+
+  /* Font families. Nunito Sans is the only site font. */
+  --font-family-base: "Nunito Sans", sans-serif;
+
+  /*
+   * Type (docs/brand.md, Typography). Five weights, each with a face in fonts.css. Roles: h1–h3,
+   * body, kicker, big numbers, small text, display. Every other heading level or size
+   * uses the nearest role. Sizes that change per breakpoint are redeclared in the media queries
+   * at the end.
+   */
+  --font-weight-regular: 400;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --font-weight-extrabold: 800;
+  --font-weight-black: 900;
+  --font-weight-h1: var(--font-weight-extrabold);
+  --font-weight-h2: var(--font-weight-extrabold);
+  --font-weight-h3: var(--font-weight-extrabold);
+
+  /* Font sizes. */
+  --font-size-h1: 48px;
+  --font-size-h2: 36px;
+  --font-size-h3: 22px;
+  --font-size-body: 16px;
+  /* Captions, form fields, tags, pagination, the footer credit. */
+  --font-size-small: 14px;
+  --font-size-kicker: 14px;
+  --font-size-big-number: 2.6rem;
+  /* Display: big type that is not a heading level. -display-2 sets the page titles
+     (PageTitle, never below the h1 size), the camp archive page's topic and the Về chúng tôi
+     closing line; -display, the larger step, the talent network's big number. Fluid, so the
+     same declaration serves every breakpoint. */
+  --font-size-display: clamp(2.75rem, 6.4vw, 6.5rem);
+  --font-size-display-2: clamp(1.75rem, 4.2vw, 4rem);
+  /* The talent network's achievement tiles: 80 % of -display (the large tile) and of -display-2
+     (the others). */
+  --font-size-stat-featured: clamp(2.2rem, 5.12vw, 5.2rem);
+  --font-size-stat: clamp(1.4rem, 3.36vw, 3.2rem);
+  /* Their labels: 120 % of -small (the small tiles) and of -body (the large tile). */
+  --font-size-stat-label: 1.05rem;
+  --font-size-stat-label-featured: 1.2rem;
+  /* Nav links in the open mobile menu. */
+  --font-size-nav-menu: 1.13rem;
+  /* The slider dots are 1em boxes; this sets their size, not text. */
+  --font-size-slider-nav: .5rem;
+
+  /* Line heights. Headings stay at 1.1 or more for stacked Vietnamese diacritics. */
+  --line-height-h1: 1.15;
+  --line-height-h2: 1.2;
+  --line-height-h3: 1.3;
+  --line-height-body: 1.6;
+  --line-height-kicker: 1.4;
+  /* Code blocks (a blog post's): tighter than body text. */
+  --line-height-code: 1.5;
+  --line-height-display: 1.1;
+  --line-height-button: 1.2;
+  --line-height-button-link: 1;
+  --line-height-field: 1.42857143;
+  --line-height-form-control: normal;
+
+  /* Letter spacing: tightened h1, h2, h4 and display; tracked uppercase labels. */
+  --letter-spacing-heading: -0.01em;
+  --letter-spacing-display: -0.025em;
+  --letter-spacing-kicker: 0.08em;
+  --letter-spacing-tag: 0.035em;
+
+  /*
+   * Spacing scale: every margin, padding, gap and offset used as spacing takes one of these
+   * steps. A step's number is its size in 4 px units (--space-4 is 16 px); the scale thins out
+   * as it grows. A value between two steps takes the nearest one, the larger on a tie.
+   * Negative spacing is calc(-1 * var(--space-…)). `0`, `auto`, percentages (the 5 % page
+   * gutter) and layout widths (max-width) are not spacing and stay literal.
+   */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --space-20: 5rem;
+  --space-24: 6rem;
+  --space-28: 7rem;
+  --space-32: 8rem;
+
+  /*
+   * Layout. Section's content column (`width` small, medium, large), the page gutter each side
+   * of every band, and the medium column's own side padding (none on desktop, --space-4 at
+   * ≤ 767 px, none at ≤ 479 px; redeclared at the end). Anything that lines up with a section
+   * column takes these, so it cannot drift from Section.
+   */
+  --width-small: 48rem;
+  --width-medium: 64rem;
+  --width-large: 80rem;
+  --gutter-page: 5%;
+  --gutter-medium: 0;
+  /* In-page anchors (the footer's "Về PiMA" links, #programs) land below the fixed site nav
+     (about 4.5 rem tall at every width): base.css's scroll-padding-top. */
+  --scroll-offset-nav: var(--space-20);
+
+  /*
+   * Sizes of things that are not spacing (docs/brand.md, "Spacing"): a box, a column, a rule.
+   */
+  /* A portrait beside a name in a list (the camp archive page's credits). */
+  --size-portrait-small: 3rem;
+  /* The number column of a numbered table of contents (the camp archive page's lectures)
+     and the shortest dotted leader between an entry and its links; redeclared at the end. */
+  --width-toc-number: 2.5rem;
+  --width-toc-leader-min: 2rem;
+  /* The accent rule down the left of a block (a camp archive cover date, a project solution). */
+  --border-width-rule-accent: 4px;
+
+  /*
+   * Colour roles. Each points at a brand palette colour; docs/brand.md lists the pairs that pass
+   * WCAG AA. The text, heading, accent, link, icon and focus roles take the light-tone values
+   * (the `-on-light` tokens) here; Section's `tone` (and `data-tone` on a card) re-points them:
+   * to the `-on-dark` tokens on the dark-green tone, back to the `-on-light` ones on a light
+   * tone, so a light card inside a dark-green section reads as on the page.
+   */
+  /* Text on the white, surface and pale-lime tones. */
+  --color-text-on-light: var(--black);
+  --color-text-on-light-heading: var(--pima-dark-green);
+  --color-text-on-light-accent: var(--pima-dark-green);
+  --color-text-on-light-muted: var(--gray-1);
+  --color-text: var(--color-text-on-light);
+  --color-text-heading: var(--color-text-on-light-heading);
+  --color-text-accent: var(--color-text-on-light-accent);
+  --color-text-muted: var(--color-text-on-light-muted);
+  /* Text on the dark-green tone and on dark fills. */
+  --color-text-on-dark: var(--white);
+  --color-text-on-dark-muted: var(--gray-4);
+  --color-text-on-dark-accent: var(--pima-pale-lime);
+  /* The footer, a black band. */
+  --color-text-footer: var(--gray-4);
+  --color-text-footer-heading: var(--pima-green);
+  --color-text-footer-hover: var(--white);
+
+  /* Links. */
+  --color-link-on-light: var(--pima-dark-green);
+  --color-link-on-light-hover: var(--black);
+  --color-link: var(--color-link-on-light);
+  --color-link-hover: var(--color-link-on-light-hover);
+  --color-link-on-dark: var(--pima-pale-lime);
+  --color-link-on-dark-hover: var(--white);
+
+  /* Icons. A control's only label (hamburger, carets, arrows) needs 3:1; a decorative icon next
+     to text does not, so it may be PiMA Green on white. */
+  --color-icon-control-on-light: var(--pima-dark-green);
+  --color-icon-control: var(--color-icon-control-on-light);
+  --color-icon-decorative: var(--pima-green);
+  /* Icon circles (contact and social icons, `<Icon circle>`): circle fill and glyph by
+     background. The white pair is the default (also on surface); the pale-lime and dark-green
+     tones (Section) and the footer re-point both. */
+  --color-icon-circle-on-light: var(--black);
+  --color-icon-circle-glyph-on-light: var(--white);
+  --color-icon-circle: var(--color-icon-circle-on-light);
+  --color-icon-circle-glyph: var(--color-icon-circle-glyph-on-light);
+  --color-icon-circle-on-pale-lime: var(--pima-dark-green);
+  --color-icon-circle-glyph-on-pale-lime: var(--pima-pale-lime);
+  --color-icon-circle-on-dark: var(--pima-pale-lime);
+  --color-icon-circle-glyph-on-dark: var(--pima-dark-green);
+  --color-icon-circle-footer: var(--pima-green);
+  --color-icon-circle-glyph-footer: var(--black);
+
+  /* Backgrounds: the four section tones, the footer, and green fills. */
+  --color-background: var(--white);
+  --color-background-surface: var(--gray-5);
+  --color-background-pale-lime: var(--pima-pale-lime);
+  --color-background-dark-green: var(--pima-dark-green);
+  --color-background-footer: var(--black);
+  --color-background-accent: var(--pima-green);
+  --color-background-form-error: var(--gray-5);
+  /* The "No items found." box of a dev-only empty list (old `.w-dyn-empty`). */
+  --color-background-empty-list: var(--gray-4);
+  --color-background-slider-dot: var(--gray-2);
+  --color-background-slider-dot-current: var(--black);
+  /* The header row of a table (docs/brand.md, "Tables"): a blog post's Markdown tables. */
+  --color-background-table-header: var(--pima-dark-green);
+  --color-text-table-header: var(--white);
+  /* Code blocks in a blog post (PostBody, through Shiki's css-variables theme): a gray-5 panel
+     with black text, Dark Green keywords and constants, brown strings and gray-2 comments, each
+     4.5:1 or more on gray-5. A text output (a ```text block) is a white panel with a hairline. */
+  --color-background-code: var(--gray-5);
+  --color-background-code-output: var(--white);
+  --color-text-code: var(--black);
+  --color-code-keyword: var(--pima-dark-green);
+  --color-code-string: var(--secondary-brown);
+  --color-code-comment: var(--gray-2);
+
+  /* Buttons (Button variants and the contact form's submit). */
+  --color-button-primary: var(--pima-green);
+  --color-button-primary-text: var(--black);
+  --color-button-primary-hover: var(--pima-dark-green);
+  --color-button-primary-hover-text: var(--white);
+  --color-button-secondary: var(--black);
+  --color-button-secondary-text: var(--white);
+  --color-button-on-dark: var(--pima-pale-lime);
+  --color-button-on-dark-text: var(--black);
+
+  /* Overlays. */
+  --color-video-overlay: color-mix(in srgb, var(--black) 50%, transparent);
+  /* Behind an open lightbox: the page stays in view, dimmed and softened, under the photo. Dark
+     enough that white text on it passes WCAG AA over a white page. */
+  --color-lightbox-overlay: color-mix(in srgb, var(--black) 70%, transparent);
+  --blur-lightbox-overlay: 4px;
+
+  /* Borders. A form field's border is its outline, so it needs 3:1. */
+  --color-border: var(--gray-4);
+  --color-border-accent: var(--pima-pale-lime);
+  --color-border-field: var(--gray-2);
+  --color-border-field-focus: var(--pima-dark-green);
+  --color-border-footer: var(--gray-1);
+  /* The accent rule down the left of a block (--border-width-rule-accent). */
+  --color-border-rule-accent: var(--pima-green);
+
+  /* Focus outlines. */
+  --color-focus-ring-on-light: var(--pima-dark-green);
+  --color-focus-ring: var(--color-focus-ring-on-light);
+  --color-focus-ring-on-dark: var(--pima-pale-lime);
+
+  /* Corner radii. One radius for buttons, cards, panels, inputs, photos (avatars too) and videos;
+     circles only for icon circles and dots. Full-width bands, rules and logos are square. */
+  --radius: 12px;
+  --radius-circle: 100%;
+
+  /* Shadows. */
+  --shadow-dropdown: 0 4px 8px color-mix(in srgb, var(--black) 10%, transparent);
+  --shadow-slider-dot-focus: 0px 0px 0px 2px var(--white);
+
+  /* The dev-only content-gap marker (ContentGap.astro); never in the production build. */
+  --color-content-gap: #e5007e;
+  --color-content-gap-label: #fff;
+  --font-content-gap-label: 700 11px/1.3 monospace;
+  --font-size-content-gap-label-inline: 10px;
+  --font-size-content-gap-label-page: 14px;
+}
+
+@media screen and (max-width: 767px) {
+  :root {
+    --font-size-h1: 32px;
+    --font-size-h2: 26px;
+    --font-size-h3: 19px;
+    --gutter-medium: var(--space-4);
+    --width-toc-number: 2rem;
+  }
+}
+
+@media screen and (max-width: 479px) {
+  :root {
+    --gutter-medium: 0;
+  }
+}

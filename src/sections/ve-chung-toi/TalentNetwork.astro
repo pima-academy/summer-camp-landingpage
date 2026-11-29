@@ -1,0 +1,379 @@
+---
+// TalentNetwork: "Mạng lưới nhân tài", the page's one bold moment on a dark-green band.
+// "250+" in Pale Lime display type with who and where beside it; under a rule, where members
+// study and work in two columns, universities and institutes by region, then companies, one
+// name per cell (no logos, no count); the members' achievements as Pale Lime stat tiles, the
+// IMO medals the large one; under a rule, the two ch. 07 paragraphs left and, right, the
+// community figures and a small white impact report card (the shared cover, impact.ts).
+// Content in talent-network.ts. Used by ve-chung-toi only; carries the footer anchor
+// "Mạng lưới nhân tài".
+import { Image } from "astro:assets";
+import BrandName from "../../components/BrandName.astro";
+import Kicker from "../../components/Kicker.astro";
+import Section from "../../components/Section.astro";
+import { aboutAnchors } from "../../data/site";
+import { report } from "../impact";
+import { achievements, community, companies, headline, paragraphs, source, universities } from "./talent-network";
+---
+
+<Section name="talent-network" tone="dark-green" width="large" spacing="large" id={aboutAnchors.talentNetwork}>
+  <Kicker flush>cộng đồng <BrandName /> academy</Kicker>
+  <h2 class="title">Mạng lưới nhân tài</h2>
+  <div class="headline">
+    <span class="big">{headline.value}</span>
+    <p class="who">
+      {headline.text}
+      <span class="source">{source}</span>
+    </p>
+  </div>
+
+  <h3 class="small-head">Đang học tập và làm việc tại</h3>
+  <div class="places">
+    <div>
+      <p class="group-head">Trường đại học và viện nghiên cứu</p>
+      {
+        universities.map((g) => (
+          <div class="row">
+            <p class="region">{g.region}</p>
+            <ul role="list" class="names">
+              {g.names.map((n) => (
+                <li>
+                  <span class="name">{n}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))
+      }
+    </div>
+    <div>
+      <p class="group-head">Doanh nghiệp</p>
+      <div class="row">
+        <ul role="list" class="names companies">
+          {companies.map((n) => (
+            <li>
+              <span class="name">{n}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <h3 class="small-head">Thành tích của các thành viên</h3>
+  <ul role="list" class="achievements">
+    {
+      achievements.map((a) => (
+        <li data-tone="pale-lime">
+          <span class="value">{a.value}</span>
+          <span class="achievement-label">{a.label}</span>
+        </li>
+      ))
+    }
+  </ul>
+
+  <div class="bottom">
+    <div class="texts">
+      {paragraphs.map((t) => <p>{t}</p>)}
+    </div>
+    <div>
+      <ul role="list" class="community">
+        {
+          community.map((f) => (
+            <li>
+              <span class="value">{f.value}</span>
+              <span>
+                <span class="label">{f.label}</span>
+                <span class="detail">{f.detail}</span>
+              </span>
+            </li>
+          ))
+        }
+      </ul>
+      <a href={report.href} class="report" data-tone="white">
+        <Image src={report.cover} alt="" widths={[64, 128]} sizes="4rem" class="report-cover" />
+        <span class="report-text">
+          <span class="report-title">{report.title}</span>
+          <span class="report-cta">{report.cta}</span>
+        </span>
+      </a>
+    </div>
+  </div>
+</Section>
+
+<style>
+  .title {
+    margin: var(--space-4) 0 var(--space-10);
+  }
+
+  .headline {
+    display: flex;
+    align-items: flex-end;
+    gap: var(--space-8);
+    margin-bottom: var(--space-16);
+  }
+
+  .big {
+    color: var(--color-text-accent);
+    font-size: var(--font-size-display);
+    font-weight: var(--font-weight-black);
+    letter-spacing: var(--letter-spacing-display);
+    line-height: var(--line-height-display);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .who {
+    max-width: 22rem;
+    margin: 0 0 var(--space-3);
+    font-size: var(--font-size-h3);
+    font-weight: var(--font-weight-extrabold);
+    line-height: var(--line-height-h3);
+  }
+
+  .source {
+    display: block;
+    margin-top: var(--space-2);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-small);
+    font-weight: var(--font-weight-regular);
+  }
+
+  /* Small accent labels: headings to the outline, not to the eye. */
+  .small-head {
+    margin: 0 0 var(--space-4);
+    color: var(--color-text-accent);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
+  }
+
+  .places {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: var(--space-16);
+    margin-bottom: var(--space-16);
+  }
+
+  .group-head {
+    margin: 0 0 var(--space-2);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-small);
+    font-weight: var(--font-weight-bold);
+  }
+
+  /* One ruled row per region: the region on the left, its names in a grid on the right. */
+  .row {
+    display: grid;
+    grid-template-columns: 6rem minmax(0, 1fr);
+    gap: var(--space-4);
+    padding: var(--space-4) 0;
+    border-top: 1px solid var(--color-border-accent);
+  }
+
+  .region {
+    margin: 0;
+    padding-top: var(--space-1);
+    color: var(--color-text-accent);
+    font-weight: var(--font-weight-bold);
+  }
+
+  .names {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+    gap: var(--space-2) var(--space-6);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* A region with one name gives it the whole row, so a long name stays on one line. */
+  .names li:only-child {
+    grid-column: 1 / -1;
+  }
+
+  .companies {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .name {
+    font-size: var(--font-size-h3);
+    font-weight: var(--font-weight-extrabold);
+    line-height: var(--line-height-h3);
+  }
+
+  /* Stat tiles: the first (IMO) spans two rows, the other four sit two by two beside it. */
+  .achievements {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) repeat(2, minmax(0, 3fr));
+    gap: var(--space-3);
+    margin: 0 0 var(--space-16);
+    padding: 0;
+    list-style: none;
+  }
+
+  .achievements li {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: var(--space-1);
+    padding: var(--space-5);
+    border-radius: var(--radius);
+  }
+
+  .achievements li:first-child {
+    grid-row: span 2;
+    padding: var(--space-6);
+  }
+
+  .achievements .value {
+    color: var(--color-text-heading);
+    font-size: var(--font-size-stat);
+    letter-spacing: var(--letter-spacing-display);
+  }
+
+  .achievements li:first-child .value {
+    font-size: var(--font-size-stat-featured);
+  }
+
+  /* `balance` keeps an abbreviation such as "(APIO)" from a line of its own. */
+  .achievement-label {
+    font-size: var(--font-size-stat-label);
+    text-wrap: balance;
+    font-weight: var(--font-weight-bold);
+  }
+
+  .achievements li:first-child .achievement-label {
+    font-size: var(--font-size-stat-label-featured);
+    font-weight: var(--font-weight-extrabold);
+  }
+
+  .value {
+    color: var(--color-text-accent);
+    font-size: var(--font-size-big-number);
+    font-weight: var(--font-weight-black);
+    line-height: var(--line-height-display);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .bottom {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: var(--space-16);
+    padding-top: var(--space-8);
+    border-top: 1px solid var(--color-border-accent);
+  }
+
+  .texts p {
+    margin: 0 0 var(--space-4);
+  }
+
+  .community {
+    margin: 0 0 var(--space-8);
+    padding: 0;
+    list-style: none;
+  }
+
+  .community li {
+    display: grid;
+    grid-template-columns: 12rem 1fr;
+    align-items: center;
+    gap: var(--space-4);
+    margin-bottom: var(--space-4);
+  }
+
+  .label {
+    display: block;
+    font-weight: var(--font-weight-extrabold);
+  }
+
+  .detail {
+    display: block;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-small);
+  }
+
+  /* The report: the whole card is the link; its last line looks like one. */
+  .report {
+    display: flex;
+    align-items: center;
+    gap: var(--space-6);
+    padding: var(--space-4);
+    border-radius: var(--radius);
+    color: var(--color-text);
+    text-decoration: none;
+  }
+
+  .report-cover {
+    width: 4rem;
+    height: auto;
+  }
+
+  .report-text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+
+  .report-title {
+    color: var(--color-text-heading);
+    font-weight: var(--font-weight-extrabold);
+  }
+
+  .report-cta {
+    color: var(--color-link);
+    font-weight: var(--font-weight-bold);
+    text-decoration: underline;
+  }
+
+  .report:hover .report-cta {
+    color: var(--color-link-hover);
+  }
+
+  @media screen and (max-width: 991px) {
+    .places {
+      grid-template-columns: 1fr;
+      gap: var(--space-8);
+    }
+
+    .achievements {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .achievements li:first-child {
+      grid-row: auto;
+      grid-column: 1 / -1;
+    }
+
+    .bottom {
+      grid-template-columns: 1fr;
+      gap: var(--space-8);
+    }
+  }
+
+  @media screen and (max-width: 767px) {
+    .headline {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--space-2);
+    }
+
+    .row {
+      grid-template-columns: 1fr;
+      gap: var(--space-2);
+    }
+
+    .names {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .achievements li,
+    .achievements li:first-child {
+      padding: var(--space-4);
+    }
+
+    .community li {
+      grid-template-columns: 1fr;
+      gap: 0;
+    }
+  }
+</style>
