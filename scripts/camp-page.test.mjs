@@ -56,8 +56,10 @@ test("selection gives the two rounds of 2025–2026 and no cost, quota, scholars
   const rounds = [...s.matchAll(/<h3\b[^>]*>([\s\S]*?)<\/h3>/g)].map((m) => text(m[1]));
   assert.deepEqual(rounds, ["Vòng đơn", "Vòng phỏng vấn"]);
   assert.match(text(s), /hai mùa trại 2025 và 2026/);
-  assert.match(text(s), /Quá trình đánh giá không bị ảnh hưởng bởi yếu tố tài chính của học sinh\./);
-  assert.match(s, /href="\/trai-he-pima\/2026\/"/);
+  assert.doesNotMatch(text(s), /tài chính|trên trang của từng mùa trại/);
+  // The latest entrance exam: 2026's PDF on Drive.
+  assert.match(s, /href="https:\/\/drive\.google\.com\/file\/d\/1ebTtevFUhDbDAbaYGKB0hzrDdYuRxqIy\/view"/);
+  assert.match(text(s), /Đề tuyển sinh 2026/);
   assert.doesNotMatch(text(s), /VNĐ|học bổng|chỉ tiêu|\b0\d{2,3}[ .]?\d{3}[ .]?\d{3,4}\b/i);
 });
 

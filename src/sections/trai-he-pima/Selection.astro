@@ -2,12 +2,17 @@
 // Selection: "Tuyển chọn trại sinh", how the 2025 and 2026 camp years selected campers, from the
 // removed recruitment pages of those years (spec #140; PiMA is asked to confirm it in #130,
 // question 6). A 4/8 grid: kicker, h2 and who may apply left; right, the two rounds as a
-// numbered pair of columns (a real sequence) under a PiMA Green rule, the fairness sentence
-// beside the accent rule, and a link to the last entrance exam on its camp archive page. No
+// numbered pair of columns (a real sequence) under a PiMA Green rule, then a line leading to the
+// latest entrance exam: the PDF on Drive of the newest camp year whose archive lists one. No
 // cost, intake, scholarship or phone number. Used by trai-he-pima only.
 import Button from "../../components/Button.astro";
 import Kicker from "../../components/Kicker.astro";
 import Section from "../../components/Section.astro";
+import { campYears } from "../camp-archive/camp-years";
+
+/** The newest camp year with an entrance exam PDF, and that PDF. */
+const examYear = campYears.findLast((c) => c.entranceExam?.some((d) => d.files.some((f) => f.label === "PDF")));
+const examPdf = examYear?.entranceExam?.flatMap((d) => d.files).find((f) => f.label === "PDF");
 
 const rounds = [
   {
@@ -45,11 +50,16 @@ const rounds = [
           ))
         }
       </ol>
-      <p class="fairness">Quá trình đánh giá không bị ảnh hưởng bởi yếu tố tài chính của học sinh.</p>
-      <div class="exam">
-        <p class="exam-text">Đề tuyển sinh từ năm 2024 có trên trang của từng mùa trại.</p>
-        <Button href="/trai-he-pima/2026/" variant="link">Đề tuyển sinh 2026</Button>
-      </div>
+      {
+        examYear && examPdf && (
+          <div class="exam">
+            <p class="exam-text">Học sinh tham khảo đề tuyển sinh của mùa trại gần nhất để chuẩn bị cho vòng đơn.</p>
+            <Button href={examPdf.url} variant="link" target="_blank" rel="noopener">
+              Đề tuyển sinh {examYear.year}
+            </Button>
+          </div>
+        )
+      }
     </div>
   </div>
 </Section>
@@ -97,26 +107,16 @@ const rounds = [
     margin: 0;
   }
 
-  .fairness {
-    margin: var(--space-12) 0 0;
-    padding-left: var(--space-5);
-    border-left: var(--border-width-rule-accent) solid var(--color-border-rule-accent);
-    font-size: var(--font-size-h3);
-    font-weight: var(--font-weight-extrabold);
-    line-height: var(--line-height-h3);
-  }
-
   .exam {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
     gap: var(--space-2) var(--space-4);
-    margin-top: var(--space-8);
+    margin-top: var(--space-10);
   }
 
   .exam-text {
     margin: 0;
-    color: var(--color-text-muted);
   }
 
   @media screen and (max-width: 991px) {
