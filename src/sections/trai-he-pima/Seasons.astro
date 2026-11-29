@@ -160,9 +160,11 @@ const seasons = [...campYears].reverse().map((y) => ({
     object-fit: contain;
   }
 
+  /* A div, so it does not get the radius base.css gives every img. */
   .no-poster {
     display: grid;
     place-items: center;
+    border-radius: var(--radius);
   }
 
   @media screen and (max-width: 991px) {
