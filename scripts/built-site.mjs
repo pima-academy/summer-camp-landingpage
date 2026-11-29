@@ -73,6 +73,12 @@ export function builtFile(url) {
   return readFileSync(join(dist, fileOf(url)), "utf8");
 }
 
+/** The bytes of the built file for `url` (an image, a font…); throws when it was not built. */
+export function builtBytes(url) {
+  if (!isBuilt(url)) throw new Error(`${url} is not built (dist/${fileOf(url)})`);
+  return readFileSync(join(dist, fileOf(url)));
+}
+
 /** Every built .html file as its URL, redirects included. */
 export const builtUrls = () =>
   walk(dist)

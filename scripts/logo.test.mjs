@@ -7,12 +7,12 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PNG } from "pngjs";
-import { builtPage, dist, distSkip as skip, fileOf, isBuilt, pagesInBrowser } from "./built-site.mjs";
+import { builtBytes, builtPage, distSkip as skip, isBuilt, pagesInBrowser } from "./built-site.mjs";
 import { root } from "./test-lib.mjs";
 
 const home = skip ? undefined : builtPage("/");
 /** A built PNG by its URL, decoded; null when missing. */
-const png = (url) => (isBuilt(url) ? PNG.sync.read(readFileSync(join(dist, fileOf(url)))) : null);
+const png = (url) => (isBuilt(url) ? PNG.sync.read(builtBytes(url)) : null);
 /** [r, g, b, a] of pixel (x, y). */
 const pixel = (img, x, y) => [...img.data.subarray((y * img.width + x) * 4, (y * img.width + x) * 4 + 4)];
 /**

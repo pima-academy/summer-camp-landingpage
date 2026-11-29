@@ -7,22 +7,19 @@
 // Text axe cannot decide (over an image, a gradient or a pseudo-element: its "incomplete"
 // results) is listed as a test diagnostic and checked by eye.
 //
-// Adding a page: add its path to PAGES. Needs a fresh `npm run build`; skipped when dist/ is missing (fails in CI).
+// A new page is covered once it is in the sitemap; a new kind of post goes into SAMPLE_POSTS.
+// Needs a fresh `npm run build`; skipped when dist/ is missing or stale (fails in CI).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
-import { distSkip as skip, pagesInBrowser } from "./built-site.mjs";
+import { distSkip as skip, pagesInBrowser, publishedPages } from "./built-site.mjs";
 
-const CAMP_YEARS = [2016, 2017, 2018, 2019, 2021, 2023, 2024, 2025, 2026];
-const PAGES = [
-  "/", "/ve-chung-toi/", "/khoa-hoc/", "/trai-he-pima/", "/lien-he/", "/404.html",
-  ...CAMP_YEARS.map((year) => `/trai-he-pima/${year}/`),
-  // The blog list, a post page with an author and a cover, one with captioned figures, one
-  // with formulas, display and inline (KaTeX), and one with highlighted code, a table, formulas
-  // and figures (the Jupyter introduction).
-  "/blog/", "/blog/phat-hien-gian-lan/", "/blog/plato-2/", "/blog/softmax/", "/blog/introduction-to-jupyter-and-python/",
-];
+// Every published page but the blog posts, and sample posts: the blog list, a post page with an
+// author and a cover, one with captioned figures, one with formulas, display and inline (KaTeX),
+// and one with highlighted code, a table, formulas and figures (the Jupyter introduction).
+const SAMPLE_POSTS = ["/blog/phat-hien-gian-lan/", "/blog/plato-2/", "/blog/softmax/", "/blog/introduction-to-jupyter-and-python/"];
+const PAGES = skip ? [] : [...publishedPages().filter((url) => !/^\/blog\/.+/.test(url)), ...SAMPLE_POSTS];
 const WIDTHS = [390, 1440];
 
 const axeSource = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
