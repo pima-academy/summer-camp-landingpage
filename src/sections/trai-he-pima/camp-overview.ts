@@ -1,7 +1,8 @@
 // Content of the camp overview page's own sections (spec #140): the lead and opening poster
 // (Opening), the three activities (Activities). Text from impact report ch. 05.1, without
-// "hàng đầu" and the cost clause; photos from the camp archive's albums, but the talk's, which
-// is from the impact report (p. 13), captioned with who, doing what and which camp year.
+// "hàng đầu" and the cost clause; photos from the camp archive's albums, but the talk's: the
+// full-size original of the impact report's p. 13 photo, from PiMA. Each captioned with who,
+// doing what and which camp year.
 import type { ImageMetadata } from "astro";
 import posterImage from "../../assets/camp-archive/2026/poster.jpg";
 import lessonImage from "../../assets/camp-archive/2018/04-ben-trong-lop-hoc/anh-02.jpg";
