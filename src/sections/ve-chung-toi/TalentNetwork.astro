@@ -205,7 +205,7 @@ import { achievements, community, companies, headline, paragraphs, source, unive
   .achievements {
     display: grid;
     grid-template-columns: minmax(0, 4fr) repeat(2, minmax(0, 3fr));
-    gap: var(--space-4);
+    gap: var(--space-3);
     margin: 0 0 var(--space-16);
     padding: 0;
     list-style: none;
@@ -215,34 +215,34 @@ import { achievements, community, companies, headline, paragraphs, source, unive
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
-    gap: var(--space-2);
-    padding: var(--space-6);
+    gap: var(--space-1);
+    padding: var(--space-5);
     border-radius: var(--radius);
   }
 
   .achievements li:first-child {
     grid-row: span 2;
-    padding: var(--space-8);
+    padding: var(--space-6);
   }
 
   .achievements .value {
     color: var(--color-text-heading);
-    font-size: var(--font-size-display-2);
+    font-size: var(--font-size-stat);
     letter-spacing: var(--letter-spacing-display);
   }
 
   .achievements li:first-child .value {
-    font-size: var(--font-size-display);
+    font-size: var(--font-size-stat-featured);
   }
 
   .achievement-label {
+    font-size: var(--font-size-small);
     font-weight: var(--font-weight-bold);
   }
 
   .achievements li:first-child .achievement-label {
-    font-size: var(--font-size-h3);
+    font-size: var(--font-size-body);
     font-weight: var(--font-weight-extrabold);
-    line-height: var(--line-height-h3);
   }
 
   .value {
@@ -366,7 +366,7 @@ import { achievements, community, companies, headline, paragraphs, source, unive
 
     .achievements li,
     .achievements li:first-child {
-      padding: var(--space-5);
+      padding: var(--space-4);
     }
 
     .community li {

@@ -235,7 +235,7 @@ Prefer the green logo; where the background is not green, prefer black or white.
 
 ## Stat tiles
 
-A grid of tiles with `--radius` corners, alternating `--pima-green`, `--pima-dark-green` and `--pima-pale-lime` fills. Each tile holds a big number at `--font-weight-black` and a label of one or two lines, in the passing text colour of its fill (see [Text pairs that pass](#text-pairs-that-pass)).
+A grid of tiles with `--radius` corners, alternating `--pima-green`, `--pima-dark-green` and `--pima-pale-lime` fills. Each tile holds a big number at `--font-weight-black` and a label of one or two lines, in the passing text colour of its fill (see [Text pairs that pass](#text-pairs-that-pass)). The talent network's tiles size their numbers with `--font-size-stat`, its large tile with `--font-size-stat-featured`.
 
 ## Timeline
 

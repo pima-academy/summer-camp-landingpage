@@ -74,6 +74,10 @@
      same declaration serves every breakpoint. */
   --font-size-display: clamp(2.75rem, 6.4vw, 6.5rem);
   --font-size-display-2: clamp(1.75rem, 4.2vw, 4rem);
+  /* The talent network's achievement tiles: 80 % of -display (the large tile) and of -display-2
+     (the others). */
+  --font-size-stat-featured: clamp(2.2rem, 5.12vw, 5.2rem);
+  --font-size-stat: clamp(1.4rem, 3.36vw, 3.2rem);
   /* Nav links in the open mobile menu. */
   --font-size-nav-menu: 1.13rem;
   /* The slider dots are 1em boxes; this sets their size, not text. */
