@@ -1,0 +1,205 @@
+---
+// Seasons: "Các mùa trại", every camp year of the camp archive (campYears), newest first, as a
+// ruled list on the surface tone. Each row: the year (a date, at the h1 size), the topic in
+// Vietnamese as an h3 whose link to the year's camp archive page covers the row, the English
+// topic, the campuses, and the season cover(s) small at the end (two for 2025, one per campus).
+// No venues (they stay on each camp archive page) and no counts. At ≤ 991 px the campuses move
+// under the topic; at ≤ 767 px the year and covers share the first line. Used by
+// trai-he-toan-hoc-pima only; it keeps the camp list's id from before spec #140, so old links
+// still land on it.
+import { Image } from "astro:assets";
+import Kicker from "../../components/Kicker.astro";
+import Section from "../../components/Section.astro";
+import { campuses, coversOf } from "../camp-archive/camp-archive";
+import { campYears } from "../camp-archive/camp-years";
+
+const seasons = [...campYears].reverse().map((y) => ({
+  year: y.year,
+  topic: y.topic,
+  campuses: campuses(y).join(" và "),
+  covers: coversOf(y),
+}));
+---
+
+<Section name="seasons" tone="surface" width="large" spacing="medium" id="cac-mua-trai">
+  <div class="head">
+    <div>
+      <Kicker flush>2016–2026</Kicker>
+      <h2 class="title">Các mùa trại</h2>
+    </div>
+    <p class="lead">
+      Mỗi năm, trại hè chọn một chủ đề của Toán học và ứng dụng. Năm 2025, trại diễn ra ở hai nơi, TP.HCM và Hà Nội.
+    </p>
+  </div>
+  <ol role="list" class="rows">
+    {
+      seasons.map((s) => (
+        <li class="row">
+          <span class="year">{s.year}</span>
+          <div class="text">
+            <h3 class="topic">
+              <a href={`/trai-he-toan-hoc-pima/${s.year}/`} class="topic-link">
+                {s.topic.vi}
+              </a>
+            </h3>
+            <p class="en" lang="en">
+              {s.topic.en}
+            </p>
+            <p class="campus campus-inline">{s.campuses}</p>
+          </div>
+          <p class="campus campus-column">{s.campuses}</p>
+          <div class="covers">
+            {s.covers.map((c) => (
+              <Image src={c.image} alt="" widths={[160, 320]} sizes="(max-width: 767px) 5rem, (max-width: 991px) 7rem, 9rem" class="cover" />
+            ))}
+          </div>
+        </li>
+      ))
+    }
+  </ol>
+</Section>
+
+<style>
+  .head {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    align-items: end;
+    gap: var(--space-12);
+    margin-bottom: var(--space-10);
+  }
+
+  .title {
+    margin: var(--space-4) 0 0;
+  }
+
+  .lead {
+    max-width: 40rem;
+    margin: 0;
+  }
+
+  .rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-bottom: 1px solid var(--color-border-field);
+  }
+
+  .row {
+    position: relative;
+    display: grid;
+    grid-template-columns: 8rem minmax(0, 1fr) 9rem 18.5rem;
+    align-items: center;
+    gap: var(--space-8);
+    padding: var(--space-5) 0;
+    border-top: 1px solid var(--color-border-field);
+  }
+
+  /* A date, not a heading: the h1 size at black weight. */
+  .year {
+    color: var(--color-text-accent);
+    font-size: var(--font-size-h1);
+    font-weight: var(--font-weight-black);
+    line-height: var(--line-height-display);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .topic {
+    margin: 0;
+  }
+
+  .topic-link {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  /* The topic's link covers the row, so the whole row opens the year's page. */
+  .topic-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+
+  .row:hover .topic-link,
+  .topic-link:focus-visible {
+    color: var(--color-link);
+    text-decoration: underline;
+  }
+
+  .en {
+    margin: var(--space-1) 0 0;
+    color: var(--color-text-muted);
+    font-style: italic;
+  }
+
+  .campus {
+    margin: 0;
+    font-weight: var(--font-weight-extrabold);
+  }
+
+  .campus-inline {
+    display: none;
+    margin-top: var(--space-1);
+  }
+
+  .covers {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-2);
+  }
+
+  .cover {
+    display: block;
+    width: 9rem;
+    height: auto;
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
+  }
+
+  @media screen and (max-width: 991px) {
+    .head {
+      grid-template-columns: 1fr;
+      gap: var(--space-4);
+    }
+
+    .row {
+      grid-template-columns: 6rem minmax(0, 1fr) auto;
+    }
+
+    .campus-column {
+      display: none;
+    }
+
+    .campus-inline {
+      display: block;
+    }
+
+    .cover {
+      width: 7rem;
+    }
+  }
+
+  @media screen and (max-width: 767px) {
+    .row {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: var(--space-2) var(--space-4);
+    }
+
+    .year {
+      font-size: var(--font-size-h2);
+    }
+
+    .text {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+
+    .covers {
+      grid-row: 1;
+      grid-column: 2;
+    }
+
+    .cover {
+      width: 5rem;
+    }
+  }
+</style>

@@ -1,0 +1,163 @@
+---
+// Opening: the top of trai-he-toan-hoc-pima, "Trại hè Toán học PiMA", the page's one
+// dark-green moment. A 7/5 grid, bottom-aligned: the breadcrumb kicker and display h1, the
+// camp's lead (report ch. 05.1) at h3 size and, under a rule, the camp's five cleared figures
+// (impact.ts, without the PiMA-wide "1.000+ người tham gia") with their source line; right, a
+// tall photo of a camp class. One column at ≤ 991 px, the photo after the text.
+// Used by trai-he-toan-hoc-pima only.
+import { Image } from "astro:assets";
+import PageTitle from "../../components/PageTitle.astro";
+import Section from "../../components/Section.astro";
+import { figures, figuresSource } from "../impact";
+import { lead, openingPhoto } from "./camp-overview";
+
+/** The camp's own figures: every cleared figure but the last, which counts all of PiMA. */
+const campFigures = figures.slice(0, 5);
+---
+
+<Section name="opening" tone="dark-green" width="large" spacing="none" id="gioi-thieu">
+  <div class="grid">
+    <div>
+      <PageTitle crumb="chương trình">Trại hè Toán học PiMA</PageTitle>
+      <p class="lead">{lead}</p>
+      <ul role="list" class="figures">
+        {
+          campFigures.map((f) => (
+            <li>
+              <span class="value">{f.value}</span>
+              <span class="label">{f.label}</span>
+              <span class="detail">{f.detail}</span>
+            </li>
+          ))
+        }
+      </ul>
+      <p class="source">{figuresSource}</p>
+    </div>
+    <figure class="photo">
+      <Image
+        src={openingPhoto.image}
+        alt={openingPhoto.alt}
+        widths={[480, 960]}
+        sizes="(max-width: 991px) 90vw, 32rem"
+        loading="eager"
+        class="photo-img"
+      />
+      <figcaption>{openingPhoto.caption}</figcaption>
+    </figure>
+  </div>
+</Section>
+
+<style>
+  /* The top padding clears the fixed nav, as in the Về chúng tôi opening. */
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    align-items: end;
+    gap: var(--space-16);
+    padding-top: var(--space-32);
+    padding-bottom: var(--space-20);
+  }
+
+  .lead {
+    max-width: 38rem;
+    margin: var(--space-8) 0 0;
+    font-size: var(--font-size-h3);
+    line-height: var(--line-height-h3);
+  }
+
+  /* A ruled grid: a rule above, a thin rule before every figure but the first of a row. */
+  .figures {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: var(--space-8);
+    margin: var(--space-12) 0 0;
+    padding: var(--space-8) 0 0;
+    list-style: none;
+    border-top: 1px solid var(--color-border-accent);
+  }
+
+  .figures li {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: var(--space-2) var(--space-4);
+    border-left: 1px solid var(--color-border-accent);
+  }
+
+  .figures li:nth-child(3n + 1) {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .value {
+    color: var(--color-text-accent);
+    font-size: var(--font-size-big-number);
+    font-weight: var(--font-weight-black);
+    line-height: var(--line-height-display);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .label {
+    font-weight: var(--font-weight-extrabold);
+  }
+
+  .detail,
+  .source,
+  figcaption {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-small);
+  }
+
+  .source {
+    margin: var(--space-6) 0 0;
+  }
+
+  .photo {
+    margin: 0;
+  }
+
+  .photo-img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+  }
+
+  figcaption {
+    margin-top: var(--space-2);
+  }
+
+  @media screen and (max-width: 991px) {
+    .grid {
+      grid-template-columns: 1fr;
+      gap: var(--space-12);
+      padding-top: var(--space-28);
+      padding-bottom: var(--space-16);
+    }
+
+    .photo-img {
+      aspect-ratio: 3 / 2;
+    }
+  }
+
+  @media screen and (max-width: 767px) {
+    .grid {
+      padding-top: var(--space-24);
+    }
+
+    .figures {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .figures li:nth-child(3n + 1) {
+      padding-left: var(--space-4);
+      border-left: 1px solid var(--color-border-accent);
+    }
+
+    .figures li:nth-child(odd) {
+      padding-left: 0;
+      border-left: 0;
+    }
+  }
+</style>

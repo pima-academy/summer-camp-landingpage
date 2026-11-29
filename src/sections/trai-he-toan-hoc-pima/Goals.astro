@@ -1,0 +1,98 @@
+---
+// Goals: "Mục tiêu của trại hè", in the grammar of Về chúng tôi's VisionMission. A 4/8 grid:
+// kicker and h2 left, the camp's two goals (report ch. 05.1) as statements at h3 size under
+// accent labels right; under a rule, the aim towards STEM. Used by trai-he-toan-hoc-pima only.
+import Kicker from "../../components/Kicker.astro";
+import Section from "../../components/Section.astro";
+
+const goals = [
+  { label: "Kiến thức", text: "Trang bị kiến thức Toán cao cấp nền tảng và các mô hình ứng dụng." },
+  { label: "Nghiên cứu", text: "Phát triển kỹ năng nghiên cứu khoa học ứng dụng thông qua các dự án học thuật." },
+];
+const aim =
+  "Thông qua chương trình, PiMA hướng đến việc định hướng và thúc đẩy học sinh theo đuổi các ngành học và sự nghiệp trong lĩnh vực STEM.";
+---
+
+<Section name="goals" width="large" spacing="medium" id="muc-tieu">
+  <div class="grid">
+    <div>
+      <Kicker flush>mục tiêu</Kicker>
+      <h2 class="title">Mục tiêu của trại hè</h2>
+    </div>
+    <div class="statements">
+      {
+        goals.map((g) => (
+          <div>
+            <h3 class="label">{g.label}</h3>
+            <p class="statement">{g.text}</p>
+          </div>
+        ))
+      }
+    </div>
+  </div>
+  <div class="grid aim-row">
+    <h3 class="label">Định hướng</h3>
+    <p class="aim">{aim}</p>
+  </div>
+</Section>
+
+<style>
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    gap: var(--space-12);
+  }
+
+  .title {
+    margin-top: var(--space-4);
+  }
+
+  .statements {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-10);
+  }
+
+  /* Small accent labels: headings to the outline, not to the eye. */
+  .label {
+    margin: 0 0 var(--space-3);
+    color: var(--color-text-accent);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
+  }
+
+  .statement {
+    margin: 0;
+    font-size: var(--font-size-h3);
+    line-height: var(--line-height-h3);
+  }
+
+  .aim-row {
+    margin-top: var(--space-16);
+    padding-top: var(--space-8);
+    border-top: 1px solid var(--color-border);
+  }
+
+  .aim {
+    max-width: 40rem;
+    margin: 0;
+  }
+
+  @media screen and (max-width: 991px) {
+    .grid {
+      grid-template-columns: 1fr;
+      gap: var(--space-8);
+    }
+
+    .aim-row {
+      gap: 0;
+    }
+  }
+
+  @media screen and (max-width: 767px) {
+    .statements {
+      grid-template-columns: 1fr;
+      gap: var(--space-8);
+    }
+  }
+</style>

@@ -1,0 +1,135 @@
+---
+// Selection: "Tuyển chọn trại sinh", how the 2025 and 2026 camp years selected campers, from the
+// removed recruitment pages of those years (spec #140; PiMA is asked to confirm it in #130,
+// question 6). A 4/8 grid: kicker, h2 and who may apply left; right, the two rounds as a
+// numbered pair of columns (a real sequence) under a PiMA Green rule, the fairness sentence
+// beside the accent rule, and a link to the last entrance exam on its camp archive page. No
+// cost, intake, scholarship or phone number. Used by trai-he-toan-hoc-pima only.
+import Button from "../../components/Button.astro";
+import Kicker from "../../components/Kicker.astro";
+import Section from "../../components/Section.astro";
+
+const rounds = [
+  {
+    step: "Vòng 1",
+    title: "Vòng đơn",
+    text: "Học sinh hoàn thành đơn ứng tuyển và đề tuyển sinh. Ban tổ chức thông báo kết quả vòng đơn.",
+  },
+  {
+    step: "Vòng 2",
+    title: "Vòng phỏng vấn",
+    text: "Học sinh qua vòng đơn tham gia phỏng vấn, trực tuyến ở mùa trại 2026. Ban tổ chức thông báo kết quả tuyển sinh sau vòng này.",
+  },
+];
+---
+
+<Section name="selection" width="large" spacing="medium" id="tuyen-chon">
+  <div class="grid">
+    <div>
+      <Kicker flush>tuyển chọn</Kicker>
+      <h2 class="title">Tuyển chọn trại sinh</h2>
+      <p class="who">
+        Trại hè dành cho học sinh THPT trong và ngoài nước. Ở hai mùa trại 2025 và 2026, trại sinh được tuyển chọn qua
+        hai vòng.
+      </p>
+    </div>
+    <div>
+      <ol role="list" class="rounds">
+        {
+          rounds.map((r) => (
+            <li class="round">
+              <span class="step">{r.step}</span>
+              <h3 class="round-title">{r.title}</h3>
+              <p class="round-text">{r.text}</p>
+            </li>
+          ))
+        }
+      </ol>
+      <p class="fairness">Quá trình đánh giá không bị ảnh hưởng bởi yếu tố tài chính của học sinh.</p>
+      <div class="exam">
+        <p class="exam-text">Đề tuyển sinh từ năm 2024 có trên trang của từng mùa trại.</p>
+        <Button href="/trai-he-toan-hoc-pima/2026/" variant="link">Đề tuyển sinh 2026</Button>
+      </div>
+    </div>
+  </div>
+</Section>
+
+<style>
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    gap: var(--space-12);
+  }
+
+  .title {
+    margin: var(--space-4) 0;
+  }
+
+  .who {
+    margin: 0;
+  }
+
+  .rounds {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-10);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .round {
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--color-border-rule-accent);
+  }
+
+  .step {
+    display: block;
+    color: var(--color-text-accent);
+    font-weight: var(--font-weight-extrabold);
+  }
+
+  .round-title {
+    margin: var(--space-1) 0 var(--space-3);
+  }
+
+  .round-text {
+    margin: 0;
+  }
+
+  .fairness {
+    margin: var(--space-12) 0 0;
+    padding-left: var(--space-5);
+    border-left: var(--border-width-rule-accent) solid var(--color-border-rule-accent);
+    font-size: var(--font-size-h3);
+    font-weight: var(--font-weight-extrabold);
+    line-height: var(--line-height-h3);
+  }
+
+  .exam {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-2) var(--space-4);
+    margin-top: var(--space-8);
+  }
+
+  .exam-text {
+    margin: 0;
+    color: var(--color-text-muted);
+  }
+
+  @media screen and (max-width: 991px) {
+    .grid {
+      grid-template-columns: 1fr;
+      gap: var(--space-8);
+    }
+  }
+
+  @media screen and (max-width: 767px) {
+    .rounds {
+      grid-template-columns: 1fr;
+      gap: var(--space-8);
+    }
+  }
+</style>

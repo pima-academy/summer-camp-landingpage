@@ -11,7 +11,6 @@ const INSTANCES = [
   { path: "/", name: "Cảm nhận của cựu trại sinh", infinite: true },
   { path: "/", name: "Báo chí nói về PiMA", autoplay: 5000, infinite: true },
   { path: "/trai-he-toan-hoc-pima/", name: "Cảm nhận của cựu trại sinh", infinite: true },
-  { path: "/trai-he-toan-hoc-pima/", name: "Ảnh trại hè toán học", autoplay: 6000, infinite: false },
 ];
 const PAGES = [...new Set(INSTANCES.map((i) => i.path))];
 
