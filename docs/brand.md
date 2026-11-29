@@ -12,9 +12,18 @@ How PiMA looks on this site: naming, colour, type, shapes, logo, icons, photos a
 
 | Write | Instead of |
 |---|---|
-| PiMA (lowercase `i`) | PIMA, Pima, P.I.M.A |
-| PiMA Academy | Pima academy |
-| Trại hè PiMA, in full Trại hè Toán học và Ứng dụng PiMA | "PiMA camp" in Vietnamese text |
+| PiMA Academy | PiMA (alone, for anything from 2025 on), Pima academy |
+| PiMA, for the project of 2016–2024 only | dự án PiMA (the P already stands for project), PIMA, Pima, P.I.M.A |
+| Trại hè PiMA, in full Trại hè Toán học và Ứng dụng PiMA | Trại hè Toán học PiMA, "PiMA camp" in Vietnamese text |
+
+The name follows the period a statement is about (see `GLOSSARY.md`):
+
+- A statement wholly about 2016–2024 names the project PiMA: "Năm 2018, PiMA lần đầu…".
+- A statement about the present, or about a span that reaches 2025 or later, names PiMA Academy: "Liên hệ với PiMA Academy", "hơn 1.000 người đã tham gia các hoạt động của PiMA Academy".
+- Every camp year since 2016 is a Trại hè PiMA: "Trại hè PiMA 2018". The full name appears once, as the camp overview page's title.
+- Within one section, the first mention is PiMA Academy; later ones may be "chúng tôi" where the sentence reads naturally.
+- Quotations (testimonials, press excerpts) and blog post bodies keep their words; the site's own text around them follows the rule.
+- Proper names that hold the name stay as they are: PiMA Modelling Challenge.
 
 Text that CSS uppercases (kickers) would turn PiMA into PIMA, so wrap the name in the `BrandName` component there.
 
