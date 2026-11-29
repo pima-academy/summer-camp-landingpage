@@ -2,18 +2,15 @@
 // Opening: the top of trai-he-pima, "Trại hè Toán học PiMA", the page's one
 // dark-green moment. A 7/5 grid, bottom-aligned: the breadcrumb kicker and display h1, the
 // camp's lead (report ch. 05.1) at h3 size and, under a rule, the camp's four cleared figures
-// (impact.ts, without the PiMA-wide "1.000+ người tham gia") with their source line; right, the
-// 2026 call-for-applicants poster, whole (it carries text to its edges, so it is not cropped)
-// and with no caption. One column at ≤ 991 px, the poster after the text and narrower.
+// (impact.ts's campFigures) with their source line; right, the call-for-applicants poster of the
+// newest camp year that has one, whole (it carries text to its edges, so it is not cropped) and
+// with no caption. One column at ≤ 991 px, the poster after the text and narrower.
 // Used by trai-he-pima only.
 import { Image } from "astro:assets";
 import PageTitle from "../../components/PageTitle.astro";
 import Section from "../../components/Section.astro";
-import { figures, figuresSource } from "../impact";
+import { campFigures, figuresSource } from "../impact";
 import { lead, openingPoster } from "./camp-overview";
-
-/** The camp's own figures: every cleared figure but the last, which counts all of PiMA. */
-const campFigures = figures.slice(0, -1);
 ---
 
 <Section name="opening" tone="dark-green" width="large" spacing="none" id="gioi-thieu">

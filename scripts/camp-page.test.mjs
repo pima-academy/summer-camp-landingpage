@@ -26,8 +26,9 @@ test("the opening is the page's one dark-green band: h1, the lead once, the camp
   assert.match(opening, /<h1\b[^>]*>Trại hè Toán học và Ứng dụng PiMA<\/h1>/);
   assert.equal(text(main).split(LEAD).length - 1, 1, "the lead appears once on the page");
   const figures = [...opening.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/g)].map((m) => text(m[1]));
+  // The camp seasons and their span are counted from the camp archive, so they grow each year.
+  assert.match(figures.shift(), /^\d+ mùa trại hè 2016–20\d\d$/);
   assert.deepEqual(figures, [
-    "10 mùa trại hè 2016–2026",
     "200+ trại sinh từ 35+ tỉnh thành",
     "50+ dự án nghiên cứu của học sinh",
     "80+ bài giảng Toán cao cấp và ứng dụng",

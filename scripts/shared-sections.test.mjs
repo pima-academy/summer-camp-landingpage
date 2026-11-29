@@ -13,12 +13,13 @@ const PAGES = ["/", "/trai-he-pima/"];
 /** The markup of one section of a built page. */
 const sectionOf = (url, name) => builtPage(url).section(name);
 
-test(`Impact shows the five cleared figures and their source line`, { skip }, () => {
+test(`Impact shows the camp seasons, the four cleared figures and their source line`, { skip }, () => {
   const impact = sectionOf("/", "impact");
   assert.ok(impact, "impact section present");
   const figures = [...impact.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/g)].map((m) => text(m[1]));
+  // The camp seasons and their span are counted from the camp archive, so they grow each year.
+  assert.match(figures.shift(), /^\d+ mùa trại hè 2016–20\d\d$/);
   assert.deepEqual(figures, [
-    "10 mùa trại hè 2016–2026",
     "200+ trại sinh từ 35+ tỉnh thành",
     "50+ dự án nghiên cứu của học sinh",
     "80+ bài giảng Toán cao cấp và ứng dụng",
