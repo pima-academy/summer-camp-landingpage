@@ -60,6 +60,18 @@ _Avoid_: summer camp page (also names the camp overview page), event page
 The page for one past edition of the PiMA summer camp ("trang chi tiết trại hè"), an academic record of that year (topic, team, entrance exam, lectures, exercises, further reading, group projects, photos) built from one template shared by every year. It carries no recruitment information.
 _Avoid_: camp page, camp detail page, event page
 
+**Camp overview page**:
+The page about the PiMA summer camp as a programme (`/trai-he-toan-hoc-pima/`, "Trại hè Toán học PiMA"): what it is, who it is for, what campers do, and every camp year with a link to its camp archive page. It holds nothing tied to one year's recruitment.
+_Avoid_: camp page (the removed recruitment page), summer camp page, landing page
+
+**Camp year**:
+One year in which the PiMA summer camp took place, with one topic and one camp archive page. A camp year has one or more camp seasons.
+_Avoid_: season (that is one campus), edition, camp (alone)
+
+**Camp season**:
+The camp held at one campus in one camp year ("mùa trại"). 2025 had two (TP.HCM and Hà Nội), so nine camp years from 2016 to 2026 hold ten camp seasons.
+_Avoid_: camp year (when counting seasons), session, batch
+
 **Project topic**:
 One problem set for the group projects of a camp year ("đề tài dự án"), with its brief when there is one. Several project groups may work on the same topic, at one campus or at both.
 _Avoid_: project (alone), student paper
