@@ -19,11 +19,10 @@ export interface CaptionedPhoto {
 export const lead =
   "Trại hè PiMA là chương trình trại hè học thuật về Toán học và ứng dụng, tổ chức trong 8–10 ngày dưới hình thức học tập và sinh hoạt tập trung, dành cho học sinh THPT trên toàn quốc.";
 
-/** The opening's picture: the 2026 call-for-applicants poster, shown whole. */
-export const openingPhoto: CaptionedPhoto = {
+/** The opening's picture: the 2026 call-for-applicants poster, shown whole, without a caption. */
+export const openingPoster: { image: ImageMetadata; alt: string } = {
   image: posterImage,
   alt: "Poster tuyển sinh Trại hè PiMA 2026, chủ đề Toán học trong Trí tuệ Nhân tạo",
-  caption: "Poster tuyển sinh Trại hè PiMA 2026.",
 };
 
 /**
