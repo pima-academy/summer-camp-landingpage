@@ -1,79 +1,109 @@
 ---
-// VisionMission: "Tầm nhìn, sứ mệnh và hành động". A 4/8 grid: the heading left, vision and
-// mission side by side as statements at h3 size; under a rule, the three actions as columns.
-// No accordion, no photos. Wording from report ch. 02 as of October 2026, without "hàng đầu".
+// VisionMission: "Tầm nhìn, sứ mệnh và hành động". The kicker and h2; vision and mission as two
+// cards side by side (dark-green, pale-lime), each an icon, a small accent label and the
+// statement at h3 size; under them "Hành động" and the three actions as surface cards, each a
+// decorative icon, h4 and text. Wording from report ch. 02 as of October 2026, without "hàng đầu".
 // Used by ve-chung-toi only; carries the footer anchor "Tầm nhìn & Sứ mệnh".
+import Icon from "../../components/Icon.astro";
 import Kicker from "../../components/Kicker.astro";
 import Section from "../../components/Section.astro";
 import { aboutAnchors } from "../../data/site";
 
-const vision =
-  "PiMA Academy hướng đến việc trở thành một tổ chức giáo dục, nghiên cứu toán học và ứng dụng, nơi hội tụ và nuôi dưỡng các tài năng, giúp họ phát huy tối đa tiềm năng và đóng góp tích cực vào sự phát triển bền vững của xã hội.";
-const mission =
-  "PiMA Academy được thành lập với sứ mệnh phát triển giáo dục toán học tại Việt Nam. Thông qua các chương trình giảng dạy tiên tiến, lấy người học làm trọng tâm, chúng tôi hướng tới việc giúp mọi người không chỉ hiểu sâu hơn về toán mà còn biết cách vận dụng nó để tạo ra những ứng dụng thực tiễn.";
+const statements = [
+  {
+    label: "Tầm nhìn",
+    icon: "world",
+    tone: "dark-green",
+    text: "PiMA Academy hướng đến việc trở thành một tổ chức giáo dục, nghiên cứu toán học và ứng dụng, nơi hội tụ và nuôi dưỡng các tài năng, giúp họ phát huy tối đa tiềm năng và đóng góp tích cực vào sự phát triển bền vững của xã hội.",
+  },
+  {
+    label: "Sứ mệnh",
+    icon: "target",
+    tone: "pale-lime",
+    text: "PiMA Academy được thành lập với sứ mệnh phát triển giáo dục toán học tại Việt Nam. Thông qua các chương trình giảng dạy tiên tiến, lấy người học làm trọng tâm, chúng tôi hướng tới việc giúp mọi người không chỉ hiểu sâu hơn về toán mà còn biết cách vận dụng nó để tạo ra những ứng dụng thực tiễn.",
+  },
+] as const;
 const actions = [
   {
+    icon: "school",
     title: "Ươm mầm tài năng",
     text: "Tìm kiếm, truyền cảm hứng và hỗ trợ các cá nhân có năng lực và đam mê toán học vươn tầm thế giới.",
   },
   {
+    icon: "messages",
     title: "Kết nối cộng đồng",
     text: "Xây dựng mạng lưới kết nối giáo dục, nghiên cứu và doanh nghiệp nhằm thúc đẩy việc hợp tác đào tạo và nghiên cứu ứng dụng của toán học tại Việt Nam.",
   },
   {
+    icon: "atom",
     title: "Ứng dụng Toán học vào thực tiễn",
     text: "Nghiên cứu các mô hình và thuật toán tối ưu cho trí tuệ nhân tạo, khoa học dữ liệu, tài chính, tin sinh học và nhiều lĩnh vực khác.",
   },
-];
+] as const;
 ---
 
 <Section name="vision-mission" width="large" spacing="medium" id={aboutAnchors.visionMission}>
-  <div class="grid">
-    <div>
-      <Kicker flush>định hướng</Kicker>
-      <h2 class="title">Tầm nhìn, sứ mệnh và hành động</h2>
-    </div>
-    <div class="statements">
-      <div>
-        <h3 class="label">Tầm nhìn</h3>
-        <p class="statement">{vision}</p>
-      </div>
-      <div>
-        <h3 class="label">Sứ mệnh</h3>
-        <p class="statement">{mission}</p>
-      </div>
-    </div>
+  <div class="head">
+    <Kicker>định hướng</Kicker>
+    <h2>Tầm nhìn, sứ mệnh và hành động</h2>
   </div>
-  <div class="grid actions-row">
-    <h3 class="label">Hành động</h3>
-    <ul role="list" class="actions">
-      {
-        actions.map((a) => (
-          <li>
-            <h4>{a.title}</h4>
-            <p>{a.text}</p>
-          </li>
-        ))
-      }
-    </ul>
+  <div class="statements">
+    {
+      statements.map((s) => (
+        <div class="statement-card" data-tone={s.tone}>
+          <span class="glyph">
+            <Icon name={s.icon} size="40" />
+          </span>
+          <h3 class="label">{s.label}</h3>
+          <p class="statement">{s.text}</p>
+        </div>
+      ))
+    }
   </div>
+  <h3 class="label actions-label">Hành động</h3>
+  <ul role="list" class="actions">
+    {
+      actions.map((a) => (
+        <li data-tone="surface">
+          <span class="action-glyph">
+            <Icon name={a.icon} size="32" />
+          </span>
+          <h4>{a.title}</h4>
+          <p>{a.text}</p>
+        </li>
+      ))
+    }
+  </ul>
 </Section>
 
 <style>
-  .grid {
-    display: grid;
-    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
-    gap: var(--space-12);
+  .head {
+    max-width: var(--width-small);
+    margin-bottom: var(--space-10);
   }
 
-  .title {
-    margin-top: var(--space-4);
+  .head h2 {
+    margin-bottom: 0;
   }
 
   .statements {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: var(--space-10);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-6);
+  }
+
+  .statement-card {
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-10);
+    border-radius: var(--radius);
+  }
+
+  /* The card's accent role: pale lime on dark green, dark green on pale lime. */
+  .glyph {
+    display: block;
+    margin-bottom: var(--space-8);
+    color: var(--color-text-accent);
   }
 
   /* Small accent labels: headings to the outline, not to the eye. */
@@ -90,19 +120,29 @@ const actions = [
     line-height: var(--line-height-h3);
   }
 
-  .actions-row {
+  .actions-label {
     margin-top: var(--space-16);
-    padding-top: var(--space-8);
-    border-top: 1px solid var(--color-border);
+    margin-bottom: var(--space-4);
   }
 
   .actions {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--space-10);
+    gap: var(--space-6);
     margin: 0;
     padding: 0;
     list-style: none;
+  }
+
+  .actions li {
+    padding: var(--space-8);
+    border-radius: var(--radius);
+  }
+
+  .action-glyph {
+    display: block;
+    margin-bottom: var(--space-5);
+    color: var(--color-icon-decorative);
   }
 
   .actions h4 {
@@ -114,17 +154,24 @@ const actions = [
   }
 
   @media screen and (max-width: 991px) {
-    .grid {
+    .statements,
+    .actions {
       grid-template-columns: 1fr;
-      gap: var(--space-8);
+    }
+
+    .statement-card {
+      padding: var(--space-8);
     }
   }
 
   @media screen and (max-width: 767px) {
-    .statements,
-    .actions {
-      grid-template-columns: 1fr;
-      gap: var(--space-8);
+    .statement-card,
+    .actions li {
+      padding: var(--space-6);
+    }
+
+    .glyph {
+      margin-bottom: var(--space-5);
     }
   }
 </style>
