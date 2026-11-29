@@ -1,4 +1,4 @@
-# Hướng dẫn viết bài cho Blog PiMA
+# Hướng dẫn viết bài cho Blog PiMA Academy
 
 Mỗi bài viết trên [pimavn.com/blog](https://pimavn.com/blog/) là một file Markdown trong thư mục này. Bạn không cần đụng tới code của site: viết file, tải lên GitHub, mở pull request; CI kiểm tra bài, và khi pull request được merge thì bài được đăng.
 
@@ -38,7 +38,7 @@ draft: false
 | `title` | Có | Tiêu đề bài. Nên để trong ngoặc kép, nhất là khi tiêu đề có dấu `:`. |
 | `date` | Có | Ngày đăng, dạng `YYYY-MM-DD`. Site hiện ngày dạng `dd/mm/yyyy`, và trang Blog xếp bài mới nhất lên đầu. |
 | `author` | Không | Tên tác giả, hiện dưới tiêu đề. |
-| `cover` | Không | Ảnh bìa, là một file ảnh nằm cạnh `index.md`, viết `./ten-anh.jpg`. Ảnh bìa hiện trên thẻ bài viết và đầu trang bài. Bài không có ảnh bìa thì thẻ hiện logo PiMA. |
+| `cover` | Không | Ảnh bìa, là một file ảnh nằm cạnh `index.md`, viết `./ten-anh.jpg`. Ảnh bìa hiện trên thẻ bài viết và đầu trang bài. Bài không có ảnh bìa thì thẻ hiện logo PiMA Academy. |
 | `description` | Không | Tóm tắt hiện trên thẻ bài viết. |
 | `draft` | Không | `true` để giữ bài ở dạng nháp (xem mục 6). Mặc định là `false`. |
 
@@ -58,6 +58,13 @@ Tóm tắt hiện dưới dạng chữ thường (định dạng bị bỏ, côn
 - Đoạn văn cách nhau bằng một dòng trống.
 - Dùng được các cú pháp Markdown quen thuộc: **đậm** (`**…**`), *nghiêng* (`*…*`), danh sách (`-` hoặc `1.`), trích dẫn (`>`), bảng, link (`[chữ hiện ra](https://…)`), code (đặt giữa hai dòng ```` ``` ````, ghi tên ngôn ngữ ngay sau, ví dụ ```` ```python ````).
 - Code được tô màu theo ngôn ngữ ghi sau ```` ``` ````. Kết quả chạy code (output) đặt trong một khối ```` ```text ```` riêng ngay dưới khối code: khối này có nền trắng và viền mảnh, tách khỏi code phía trên. Dòng code dài cuộn ngang trong khung, không làm tràn trang trên điện thoại.
+
+### Tên gọi PiMA Academy và Trại hè PiMA
+
+- Khi nói về hiện tại, hoặc về một khoảng thời gian kéo tới năm 2025 trở đi, viết **PiMA Academy**: "PiMA Academy tổ chức…", "các hoạt động của PiMA Academy từ 2016 đến nay".
+- Chỉ viết **PiMA** đứng riêng khi câu nói hoàn toàn về giai đoạn 2016–2024, lúc PiMA còn là một dự án: "Năm 2018, PiMA…". Không viết "dự án PiMA", vì chữ P đã là *Projects*.
+- Trại hè có tên đầy đủ là **Trại hè Toán học và Ứng dụng PiMA**, gọi tắt là **Trại hè PiMA**, kèm năm khi nói về một mùa: "Trại hè PiMA 2018". Không viết "Trại hè Toán học PiMA".
+- Luôn viết `i` thường: PiMA, không viết PIMA hay Pima.
 
 ## 4. Ảnh
 
