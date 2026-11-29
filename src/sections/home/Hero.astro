@@ -4,7 +4,8 @@
 // #programs and a link to Về chúng tôi. Used by index only.
 // At right, bleeding off the band, the report's geodesic sphere line art: a white-on-transparent
 // PNG (src/assets/images/sphere-mask.png) used as a CSS mask over currentColor, set to
-// --color-text-accent, so its colour stays a role token. Under the text at ≤ 991 px. No photo.
+// --color-text-accent, so its colour stays a role token. Under the text at ≤ 991 px, smaller
+// at ≤ 767 px so the impact figures come up sooner on a phone. No photo.
 import BrandName from "../../components/BrandName.astro";
 import Button from "../../components/Button.astro";
 import Kicker from "../../components/Kicker.astro";
@@ -89,6 +90,10 @@ import Section from "../../components/Section.astro";
   @media screen and (max-width: 767px) {
     .text {
       padding-top: var(--space-10);
+    }
+
+    .art {
+      max-width: 60%;
     }
   }
 </style>
