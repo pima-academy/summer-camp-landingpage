@@ -22,8 +22,8 @@ const programs = [
   {
     photos: [
       { src: group2026, alt: "Trại sinh và ban tổ chức tại lễ bế mạc Trại hè PiMA 2026" },
-      { src: hcmc2025, alt: "Trại sinh và ban tổ chức Trại hè PiMA 2025 tại TP.HCM" },
-      { src: hanoi2025, alt: "Trại sinh và ban tổ chức Trại hè PiMA 2025 tại Hà Nội" },
+      { src: hcmc2025, alt: "Trại sinh và ban tổ chức Trại hè PiMA 2025 tại TP.HCM", focus: "50% 72%" },
+      { src: hanoi2025, alt: "Trại sinh và ban tổ chức Trại hè PiMA 2025 tại Hà Nội", focus: "50% 85%" },
     ],
     name: "Trại hè PiMA",
     text: "Trại hè học thuật 8–10 ngày, học tập và sinh hoạt tập trung, dành cho học sinh THPT trên toàn quốc.",
@@ -70,6 +70,7 @@ const programs = [
                 alt={photo.alt}
                 widths={fluidWidths(photo.src)}
                 sizes="(max-width: 767px) 90vw, 600px"
+                style={photo.focus && `object-position: ${photo.focus}`}
               />
             ))}
           </div>
@@ -117,14 +118,17 @@ const programs = [
     border-radius: var(--radius);
   }
 
-  /* The photos stack in one 16:9 cell; only the first shows unless the fade runs. */
+  /* The photos stack in one 9:4 cell, the 2026 cover's own shape, so its group stays whole;
+     a 3:2 photo keeps its people with its own focus. Only the first shows unless the fade runs. */
   .photo {
-    display: grid;
-    aspect-ratio: 16 / 9;
+    /* The photos lie on top of it, out of flow, so none of them stretches the frame. */
+    position: relative;
+    aspect-ratio: 9 / 4;
   }
 
   .photo img {
-    grid-area: 1 / 1;
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
     object-fit: cover;
