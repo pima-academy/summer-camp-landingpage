@@ -2,9 +2,12 @@
 // ScholarshipList: the scholarships of /hoc-bong/ (src/pages/hoc-bong.astro) in two groups
 // (scholarshipGroups): h2 "Đang nhận hồ sơ", always shown, with a line saying none is open when
 // it is empty, then h2 "Đã hết hạn" when a scholarship is closed. Each scholarship is a surface
-// card with its title as an h3. Every value is snapshot text, rendered as plain text (never
-// set:html). Used by hoc-bong only.
+// card: its title as an h3, the facts its source gave, each under its label (a missing one left
+// out), then its announcements in scholarshipList's order (call first), each with its kind, its
+// title as a link to the source's post, the source's name and the date. Every value is snapshot
+// text, rendered as plain text (never set:html). Used by hoc-bong only.
 import Section from "../../components/Section.astro";
+import { dayMonthYear, type ListedScholarship } from "../../lib/scholarship-snapshot";
 import { scholarshipGroups, type ScholarshipList } from "./scholarships";
 
 interface Props {
@@ -13,6 +16,22 @@ interface Props {
 }
 
 const groups = scholarshipGroups(Astro.props.list);
+
+const LEVELS = { undergraduate: "Đại học", graduate: "Sau đại học" };
+const KINDS = { call: "Thông báo", update: "Cập nhật", result: "Kết quả" };
+
+/** The facts a scholarship has, as [label, value, date?] in the page's order; a missing one left out. */
+const facts = (s: ListedScholarship) =>
+  (
+    [
+      ["Đơn vị cấp", s.provider],
+      ["Hạn nộp hồ sơ", s.deadline && dayMonthYear(s.deadline), s.deadline],
+      ["Giá trị", s.amount],
+      ["Đối tượng", s.eligibility],
+      ["Chỉ dành cho sinh viên", s.schools?.join("; ")],
+      ["Bậc học", s.level && LEVELS[s.level]],
+    ] as [string, string | undefined, string?][]
+  ).filter(([, value]) => value);
 ---
 
 <Section name="scholarship-list" width="large" spacing="medium">
@@ -25,6 +44,31 @@ const groups = scholarshipGroups(Astro.props.list);
             {group.scholarships.map((s) => (
               <li class="card" data-tone="surface">
                 <h3 class="title">{s.title}</h3>
+                {facts(s).length > 0 && (
+                  <dl class="facts">
+                    {facts(s).map(([label, value, date]) => (
+                      <div>
+                        <dt>{label}</dt>
+                        <dd>{date ? <time datetime={date}>{value}</time> : value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+                <ul role="list" class="announcements">
+                  {s.announcements.map((a) => (
+                    <li>
+                      <p class="kind">{KINDS[a.kind]}</p>
+                      <p class="post">
+                        <a href={a.url} target="_blank" rel="noopener">
+                          {a.title}
+                        </a>
+                      </p>
+                      <p class="meta">
+                        <span>{a.source.name}</span> <time datetime={a.publishedAt}>{dayMonthYear(a.publishedAt)}</time>
+                      </p>
+                    </li>
+                  ))}
+                </ul>
               </li>
             ))}
           </ul>
@@ -45,9 +89,13 @@ const groups = scholarshipGroups(Astro.props.list);
     margin: 0 0 var(--space-6);
   }
 
+  /* One two-column grid for the whole group, shared down through subgrids, so every card's fact
+     labels and announcement kinds line up in one column and their values in the other. */
   .cards {
     display: grid;
-    gap: var(--space-4);
+    grid-template-columns: max-content minmax(0, 1fr);
+    column-gap: var(--space-8);
+    row-gap: var(--space-4);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -59,8 +107,87 @@ const groups = scholarshipGroups(Astro.props.list);
     color: var(--color-text);
   }
 
+  .card,
+  .title,
+  .facts,
+  .announcements,
+  .facts > div,
+  .announcements > li {
+    grid-column: 1 / -1;
+  }
+
   .title {
     margin: 0;
+  }
+
+  .card,
+  .facts,
+  .announcements,
+  .facts > div,
+  .announcements > li {
+    display: grid;
+    grid-template-columns: subgrid;
+  }
+
+  .facts {
+    row-gap: var(--space-2);
+    margin: var(--space-5) 0 0;
+  }
+
+  dt {
+    color: var(--color-text-muted);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  dd {
+    margin: 0;
+  }
+
+  /* Values keep a readable line length on wide screens. */
+  dd,
+  .post,
+  .meta {
+    max-width: var(--width-small);
+  }
+
+  .announcements {
+    row-gap: var(--space-4);
+    margin: var(--space-6) 0 0;
+    padding: var(--space-6) 0 0;
+    border-top: 1px solid var(--color-border);
+    list-style: none;
+  }
+
+  .announcements p {
+    margin: 0;
+  }
+
+  .kind {
+    grid-row: 1 / span 2;
+    color: var(--color-text-accent);
+    font-weight: var(--font-weight-bold);
+  }
+
+  .post,
+  .meta {
+    grid-column: 2;
+  }
+
+  .post a {
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .meta {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-small);
+  }
+
+  .meta time::before {
+    content: "· ";
+  }
+
+  time {
+    font-variant-numeric: tabular-nums;
   }
 
   .empty {
@@ -73,8 +200,25 @@ const groups = scholarshipGroups(Astro.props.list);
       margin-top: var(--space-12);
     }
 
+    .cards {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
     .card {
       padding: var(--space-5);
+    }
+
+    .facts {
+      row-gap: var(--space-3);
+    }
+
+    .kind {
+      grid-row: auto;
+    }
+
+    .post,
+    .meta {
+      grid-column: 1;
     }
   }
 </style>
