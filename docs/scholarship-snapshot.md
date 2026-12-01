@@ -8,7 +8,7 @@ The website owns the contract. Its source is a schema in the website's repositor
 |---|---|
 | `docs/scholarship-snapshot.md` | This document. |
 | `docs/scholarship-snapshot.schema.json` | The JSON Schema (draft 2020-12) of the snapshot, generated from the website's schema. It checks the shape; the rules it cannot hold are listed under [Rules beyond the JSON Schema](#rules-beyond-the-json-schema). |
-| `src/data/scholarship-fixture.json` | A valid snapshot of eight scholarships, written by hand from real announcements of one source. It covers open and closed scholarships, one without a deadline, an update, a result shared by two scholarships, `schools`, both levels, and every optional field left out. It is an example, never data to publish: it holds outdated rounds and one deliberate markup-like string. |
+| `src/data/scholarship-fixture.json` | A valid snapshot of nine scholarships, written by hand from real announcements of one source; a field is left out only where its announcement does not state the fact. It covers open and closed scholarships, one without a deadline, an update, a result shared by two scholarships, `schools`, both levels, and every optional field left out except `amount`, which every call of that source states. It is an example, never data to publish: it holds outdated rounds and one deliberate markup-like string. |
 
 The aggregator's repository keeps copies of all three (see [Copying the contract](#copying-the-contract)). The current contract is `schemaVersion` 1.
 

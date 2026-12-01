@@ -46,6 +46,10 @@
     {
       "id": "future-vpbanker-2026",
       "title": "Học bổng Future VPBanker 2026",
+      "provider": "VPBank",
+      "amount": "Học bổng xuất sắc trị giá 20 triệu đồng/suất; học bổng tiềm năng trị giá 15 triệu đồng/suất.",
+      "eligibility": "Sinh viên năm 3, năm 4 các chuyên ngành Công nghệ thông tin, Khoa học Dữ liệu và các ngành liên quan, có GPA tích lũy tối thiểu 8.0/10 hoặc 3.2/4.0, chưa nhận học bổng của VPBank trong hai năm 2024, 2025.",
+      "level": "undergraduate",
       "announcements": [
         {
           "kind": "call",
@@ -175,6 +179,22 @@
           "url": "https://ctsv.hcmus.edu.vn/news/ket-qua-hoc-bong-vallet-nam-2025",
           "source": "ctsv-hcmus",
           "publishedAt": "2025-08-18"
+        }
+      ]
+    },
+    {
+      "id": "postech-global-young-leaders-2024-2025",
+      "title": "Chương trình Global Young Leaders 2024/25",
+      "provider": "POSTECH và POSCO Group",
+      "deadline": "2024-04-21",
+      "amount": "Vé máy bay khứ hồi (chi phí thực tế cho hạng phổ thông), trợ cấp lưu trú 500,000 KRW và chi phí sinh hoạt 1,000,000 KRW mỗi tháng",
+      "announcements": [
+        {
+          "kind": "call",
+          "title": "[THÔNG BÁO] Chương trình Global Young Leaders 2024/25 – POSTECH và POSCO Group",
+          "url": "https://ctsv.hcmus.edu.vn/news/thong-bao-chuong-trinh-global-young-leaders-2024-25-postech-va-posco-group",
+          "source": "ctsv-hcmus",
+          "publishedAt": "2024-03-27"
         }
       ]
     }

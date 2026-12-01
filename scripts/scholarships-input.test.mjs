@@ -44,7 +44,7 @@ test("a file path: the page shows that snapshot", async () => {
 
 test("a path relative to the repo root", async () => {
   const list = await loadScholarships("src/data/scholarship-fixture.json");
-  assert.equal(titles(list).length, 8);
+  assert.equal(titles(list).length, 9);
 });
 
 test("a missing file fails, naming the input and the reason", async () => {

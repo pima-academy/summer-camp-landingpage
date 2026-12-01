@@ -141,7 +141,9 @@ test("the fixture holds every case of spec #153", () => {
   assert.ok(results.some((url, i) => results.indexOf(url) !== i), "one result shared by two scholarships");
   assert.ok(all.some((s) => s.level === "graduate"), 'level: "graduate"');
   assert.ok(all.some((s) => s.schools?.length), "schools set");
-  for (const field of ["provider", "deadline", "amount", "eligibility", "schools", "level"]) {
+  // Every call of the source states an amount, and the fixture leaves out only what a post leaves
+  // out (spec #153), so no scholarship of it lacks `amount`.
+  for (const field of ["provider", "deadline", "eligibility", "schools", "level"]) {
     assert.ok(all.some((s) => !(field in s)), `${field} left out on a scholarship`);
   }
   const texts = JSON.stringify(fixture.scholarships);
@@ -209,6 +211,7 @@ test("/hoc-bong/ lists the fixture's scholarships by title, open ones then close
     "h3 Học bổng Sau đại học CT Group 2025",
     "h3 Học bổng Vallet 2025 cho học viên cao học",
     "h3 Học bổng Vallet 2025 cho sinh viên đại học",
+    "h3 Chương trình Global Young Leaders 2024/25",
   ]);
 });
 
@@ -259,7 +262,15 @@ test("each scholarship shows the facts its source gave, under their labels, and 
       ["Giá trị", "5.000.000 đồng/suất"],
       ["Đối tượng", "Sinh viên có thành tích học tập, rèn luyện <b>tốt</b> và có hoàn cảnh khó khăn."],
     ],
-    "Học bổng Future VPBanker 2026": [],
+    "Học bổng Future VPBanker 2026": [
+      ["Đơn vị cấp", "VPBank"],
+      ["Giá trị", "Học bổng xuất sắc trị giá 20 triệu đồng/suất; học bổng tiềm năng trị giá 15 triệu đồng/suất."],
+      [
+        "Đối tượng",
+        "Sinh viên năm 3, năm 4 các chuyên ngành Công nghệ thông tin, Khoa học Dữ liệu và các ngành liên quan, có GPA tích lũy tối thiểu 8.0/10 hoặc 3.2/4.0, chưa nhận học bổng của VPBank trong hai năm 2024, 2025.",
+      ],
+      ["Bậc học", "Đại học"],
+    ],
     "Học bổng AmCham 2026": [
       ["Đơn vị cấp", "AmCham Việt Nam"],
       ["Hạn nộp hồ sơ", "23/11/2026"],
@@ -313,6 +324,11 @@ test("each scholarship shows the facts its source gave, under their labels, and 
         "Trường Đại học Bách khoa; Trường Đại học Khoa học Tự nhiên; Trường Đại học Kinh tế Luật; Trường Đại học Sư phạm Kỹ thuật Thành phố Hồ Chí Minh; Trường Đại học Kinh tế Thành phố Hồ Chí Minh; Trường Đại học Sư phạm Thành phố Hồ Chí Minh; Đại học Y Dược Thành phố Hồ Chí Minh; Trường Đại học Y-Dược Cần Thơ; Đại học Cần Thơ",
       ],
       ["Bậc học", "Đại học"],
+    ],
+    "Chương trình Global Young Leaders 2024/25": [
+      ["Đơn vị cấp", "POSTECH và POSCO Group"],
+      ["Hạn nộp hồ sơ", "21/04/2024"],
+      ["Giá trị", "Vé máy bay khứ hồi (chi phí thực tế cho hạng phổ thông), trợ cấp lưu trú 500,000 KRW và chi phí sinh hoạt 1,000,000 KRW mỗi tháng"],
     ],
   });
 });
@@ -385,6 +401,14 @@ test("each scholarship lists its announcements, call first, each with its kind, 
         "26/05/2025",
       ),
       VALLET_RESULT,
+    ],
+    "Chương trình Global Young Leaders 2024/25": [
+      shown(
+        "Thông báo",
+        "[THÔNG BÁO] Chương trình Global Young Leaders 2024/25 – POSTECH và POSCO Group",
+        "thong-bao-chuong-trinh-global-young-leaders-2024-25-postech-va-posco-group",
+        "27/03/2024",
+      ),
     ],
   });
 });
