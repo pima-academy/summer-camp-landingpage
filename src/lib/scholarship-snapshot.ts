@@ -54,6 +54,15 @@ const scholarshipSchema = z.strictObject({
   /** Left out when both, or when the source does not say. */
   level: z.enum(["undergraduate", "graduate"]).optional(),
   announcements: z.array(announcementSchema),
+}).superRefine((scholarship, ctx) => {
+  const calls = scholarship.announcements.filter((a) => a.kind === "call").length;
+  if (calls !== 1) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["announcements"],
+      message: `needs exactly one announcement of kind "call", has ${calls}`,
+    });
+  }
 });
 
 /** Everything the aggregator hands the website in one run. */

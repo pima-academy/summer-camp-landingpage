@@ -97,6 +97,24 @@ test("a javascript: URL is rejected", () => {
   );
 });
 
+test("a scholarship without a call is rejected", () => {
+  rejects(
+    broken((s) => (s.scholarships[1].announcements[0].kind = "update")),
+    "scholarships[1].announcements",
+    '"hoc-bong-cao-hoc"',
+    "exactly one",
+  );
+});
+
+test("a scholarship with two calls is rejected", () => {
+  rejects(
+    broken((s) => (s.scholarships[0].announcements[1].kind = "call")),
+    "scholarships[0].announcements",
+    '"hoc-bong-dai-hoc"',
+    "exactly one",
+  );
+});
+
 test("an empty string is rejected, wherever it is", () => {
   rejects(broken((s) => (s.scholarships[1].title = "")), "scholarships[1].title", '"hoc-bong-cao-hoc"');
   rejects(broken((s) => (s.scholarships[0].amount = "")), "scholarships[0].amount", '"hoc-bong-dai-hoc"');
