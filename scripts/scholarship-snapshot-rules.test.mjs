@@ -140,6 +140,28 @@ test("a duplicate source id is rejected", () => {
   );
 });
 
+test("an unknown field is rejected, at every level", () => {
+  rejects(broken((s) => (s.scholarships[1].dealine = "2026-12-15")), "scholarships[1]", '"hoc-bong-cao-hoc"', "dealine");
+  rejects(broken((s) => (s.scholarships[0].announcements[0].date = "2026-11-01")), "scholarships[0].announcements[0]", '"date"');
+  rejects(broken((s) => (s.sources[0].logo = "https://a.edu.vn/logo.png")), "sources[0]", '"logo"');
+  rejects(broken((s) => (s.version = 2)), '"version"');
+});
+
+test("an unknown schemaVersion is rejected", () => {
+  rejects(broken((s) => (s.schemaVersion = 2)), "schemaVersion");
+});
+
+test("a malformed date is rejected", () => {
+  rejects(broken((s) => (s.scholarships[0].deadline = "15/12/2026")), "scholarships[0].deadline", '"hoc-bong-dai-hoc"');
+  rejects(broken((s) => (s.scholarships[0].deadline = "2026-02-30")), "scholarships[0].deadline");
+  rejects(broken((s) => (s.scholarships[1].announcements[0].publishedAt = "2026-11-2")), "scholarships[1].announcements[0].publishedAt");
+  rejects(broken((s) => (s.generatedAt = "2026-12-01T08:30:00")), "generatedAt");
+});
+
+test("an id outside [a-z0-9-] is rejected", () => {
+  rejects(broken((s) => (s.scholarships[0].id = "Hoc bong")), "scholarships[0].id", '"Hoc bong"');
+});
+
 test("an empty string is rejected, wherever it is", () => {
   rejects(broken((s) => (s.scholarships[1].title = "")), "scholarships[1].title", '"hoc-bong-cao-hoc"');
   rejects(broken((s) => (s.scholarships[0].amount = "")), "scholarships[0].amount", '"hoc-bong-dai-hoc"');
@@ -163,4 +185,40 @@ test("two problems in two scholarships are reported in one error", () => {
     "scholarships[1].announcements[1].url",
     '"hoc-bong-cao-hoc"',
   );
+});
+
+test("a broken field and a broken rule are reported in one error", () => {
+  rejects(
+    broken((s) => {
+      s.scholarships[0].dealine = "2026-12-15";
+      s.scholarships[1].announcements[1].source = "truong-c";
+    }),
+    "dealine",
+    "scholarships[1].announcements[1].source",
+  );
+});
+
+test("a missing field, an unknown kind or schemaVersion does not hide a broken rule elsewhere", () => {
+  rejects(
+    broken((s) => {
+      s.schemaVersion = 2;
+      delete s.scholarships[0].title;
+      s.scholarships[0].announcements[1].kind = "ket-qua";
+      s.sources[1].id = "truong-a";
+      s.scholarships[1].id = "hoc-bong-dai-hoc";
+    }),
+    "schemaVersion",
+    "scholarships[0].title",
+    "scholarships[0].announcements[1].kind",
+    "sources[1].id",
+    "scholarships[1].id",
+  );
+});
+
+test("a snapshot that is not an object, or whose lists are not lists, is rejected without a crash", () => {
+  rejects(null, "(the snapshot)");
+  rejects(broken((s) => (s.sources = "truong-a")), "sources");
+  rejects(broken((s) => (s.scholarships = {})), "scholarships");
+  rejects(broken((s) => (s.scholarships[0] = "hoc-bong")), "scholarships[0]");
+  rejects(broken((s) => (s.scholarships[1].announcements = null)), "scholarships[1].announcements", '"hoc-bong-cao-hoc"');
 });

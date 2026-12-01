@@ -1,8 +1,10 @@
 // The scholarship snapshot contract (ADR 0008, spec #153): the Zod schema of the file the
 // aggregator hands the website, `parseSnapshot` to check one, and `scholarshipList`, what
 // /hoc-bong/ shows of it. The schema here is the contract's only definition. A plain module, so
-// `node --test` imports it (scripts/scholarships.test.mjs); the page reads it through
-// src/sections/hoc-bong/scholarships.ts.
+// `node --test` imports it (scripts/scholarships.test.mjs, scripts/scholarship-snapshot-rules.test.mjs);
+// the page reads it through src/sections/hoc-bong/scholarships.ts. Shape rules (https URLs,
+// non-empty strings, formats) live in the schema so `z.toJSONSchema` carries them; rules across
+// entries are refinements, which it drops.
 import { z } from "astro/zod";
 
 // ---- The schema -------------------------------------------------------------------------------
@@ -72,29 +74,54 @@ export const snapshotSchema = z.strictObject({
   generatedAt: z.iso.datetime({ offset: true }),
   sources: z.array(sourceSchema),
   scholarships: z.array(scholarshipSchema),
-}).superRefine((snapshot, ctx) => {
-  const duplicate = (path: (string | number)[], id: string) =>
-    ctx.addIssue({ code: "custom", path, message: `"${id}" is the id of an earlier entry; ids are unique` });
-  const sourceIds = new Set<string>();
-  snapshot.sources.forEach(({ id }, i) => {
-    if (sourceIds.has(id)) duplicate(["sources", i, "id"], id);
-    sourceIds.add(id);
-  });
-  const scholarshipIds = new Set<string>();
-  snapshot.scholarships.forEach(({ id, announcements }, i) => {
-    if (scholarshipIds.has(id)) duplicate(["scholarships", i, "id"], id);
-    scholarshipIds.add(id);
-    announcements.forEach(({ source }, j) => {
-      if (!sourceIds.has(source)) {
+}).superRefine(
+  // The rules across entries: unique ids, and sources that exist. They run even when the shape
+  // is broken elsewhere (`when`), so one error lists every problem; the value may then be any
+  // JSON, hence `entries` and `stringField` rather than the snapshot's types.
+  (snapshot, ctx) => {
+    const duplicate = (path: (string | number)[], id: string) =>
+      ctx.addIssue({ code: "custom", path, message: `"${id}" is the id of an earlier entry; ids are unique` });
+    const sources = field(snapshot, "sources");
+    const sourceIds = new Set<string>();
+    entries(sources).forEach((source, i) => {
+      const id = stringField(source, "id");
+      if (id === undefined) return;
+      if (sourceIds.has(id)) duplicate(["sources", i, "id"], id);
+      sourceIds.add(id);
+    });
+    const scholarshipIds = new Set<string>();
+    entries(field(snapshot, "scholarships")).forEach((scholarship, i) => {
+      const id = stringField(scholarship, "id");
+      if (id !== undefined && scholarshipIds.has(id)) duplicate(["scholarships", i, "id"], id);
+      if (id !== undefined) scholarshipIds.add(id);
+      if (!Array.isArray(sources)) return;
+      entries(field(scholarship, "announcements")).forEach((announcement, j) => {
+        const source = stringField(announcement, "source");
+        if (source === undefined || sourceIds.has(source)) return;
         ctx.addIssue({
           code: "custom",
           path: ["scholarships", i, "announcements", j, "source"],
           message: `"${source}" is not the id of an entry of sources`,
         });
-      }
+      });
     });
-  });
-});
+  },
+  { when: () => true },
+);
+
+/** `value[key]` when `value` is an object, else undefined. */
+function field(value: unknown, key: string): unknown {
+  return typeof value === "object" && value !== null ? (value as Record<string, unknown>)[key] : undefined;
+}
+
+/** `value[key]` when it is a string. */
+function stringField(value: unknown, key: string): string | undefined {
+  const found = field(value, key);
+  return typeof found === "string" ? found : undefined;
+}
+
+/** `value` when it is an array, else no entries. */
+const entries = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
 
 export type Snapshot = z.infer<typeof snapshotSchema>;
 export type Scholarship = Snapshot["scholarships"][number];
@@ -107,20 +134,19 @@ export function parseSnapshot(json: unknown): Snapshot {
   const result = snapshotSchema.safeParse(json);
   if (result.success) return result.data;
   const problems = result.error.issues.map((issue) => `- ${where(json, issue.path)}: ${issue.message}`);
-  throw new Error(`The scholarship snapshot breaks the contract (${problems.length} problems):\n${problems.join("\n")}`);
+  const count = problems.length === 1 ? "1 problem" : `${problems.length} problems`;
+  throw new Error(`The scholarship snapshot breaks the contract (${count}):\n${problems.join("\n")}`);
 }
 
 /** `scholarships[3].announcements[0].url (scholarship "amcham-2026")`; "(the snapshot)" at the top. */
 function where(json: unknown, path: PropertyKey[]): string {
   const at = path.map((key, i) => (typeof key === "number" ? `[${key}]` : `${i ? "." : ""}${String(key)}`)).join("");
-  const id = path[0] === "scholarships" && typeof path[1] === "number" ? scholarshipId(json, path[1]) : undefined;
+  const [list, index] = path;
+  const id =
+    list === "scholarships" && typeof index === "number"
+      ? stringField(entries(field(json, "scholarships"))[index], "id")
+      : undefined;
   return `${at || "(the snapshot)"}${id ? ` (scholarship "${id}")` : ""}`;
-}
-
-/** The id of the `index`th scholarship of unchecked `json`, when it has a string one. */
-function scholarshipId(json: unknown, index: number): string | undefined {
-  const id = (json as { scholarships?: { id?: unknown }[] })?.scholarships?.[index]?.id;
-  return typeof id === "string" ? id : undefined;
 }
 
 // ---- What the page shows ----------------------------------------------------------------------
