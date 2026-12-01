@@ -87,6 +87,37 @@ test("ties go by title, in both groups and among open ones without a deadline", 
   ]);
 });
 
+test("a scholarship's call comes first, then its other announcements by date, each with its source", () => {
+  const sources = [
+    { id: "a", name: "Nguồn A", url: "https://a.edu.vn" },
+    { id: "b", name: "Nguồn B", url: "https://b.edu.vn" },
+  ];
+  const post = (kind, title, source, publishedAt) => ({ kind, title, url: `https://${source}.edu.vn/${title}`, source, publishedAt });
+  const { closed } = scholarshipList({
+    ...snapshot([]),
+    sources,
+    scholarships: [
+      {
+        id: "x",
+        title: "X",
+        deadline: "2026-06-30",
+        announcements: [
+          post("result", "ket-qua", "b", "2026-08-01"),
+          post("update", "gia-han", "a", "2026-06-20"),
+          post("call", "thong-bao", "a", "2026-07-01"),
+          post("update", "bo-sung", "b", "2026-06-10"),
+        ],
+      },
+    ],
+  });
+  assert.deepEqual(closed[0].announcements, [
+    { kind: "call", title: "thong-bao", url: "https://a.edu.vn/thong-bao", publishedAt: "2026-07-01", source: { name: "Nguồn A", url: "https://a.edu.vn" } },
+    { kind: "update", title: "bo-sung", url: "https://b.edu.vn/bo-sung", publishedAt: "2026-06-10", source: { name: "Nguồn B", url: "https://b.edu.vn" } },
+    { kind: "update", title: "gia-han", url: "https://a.edu.vn/gia-han", publishedAt: "2026-06-20", source: { name: "Nguồn A", url: "https://a.edu.vn" } },
+    { kind: "result", title: "ket-qua", url: "https://b.edu.vn/ket-qua", publishedAt: "2026-08-01", source: { name: "Nguồn B", url: "https://b.edu.vn" } },
+  ]);
+});
+
 // ---- The fixture ------------------------------------------------------------------------------
 
 test("the fixture parses: one source, ctsv.hcmus.edu.vn, generated on the morning of 1/12/2026", () => {

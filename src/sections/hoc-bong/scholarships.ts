@@ -4,7 +4,7 @@
 // (scripts/scholarships.test.mjs). The contract itself is src/lib/scholarship-snapshot.ts.
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { parseSnapshot, scholarshipList, type Scholarship } from "../../lib/scholarship-snapshot.ts";
+import { parseSnapshot, scholarshipList, type ListedScholarship } from "../../lib/scholarship-snapshot.ts";
 
 export type ScholarshipList = ReturnType<typeof scholarshipList>;
 
@@ -19,7 +19,7 @@ export async function loadScholarships(): Promise<ScholarshipList> {
 
 export interface ScholarshipGroup {
   heading: string;
-  scholarships: Scholarship[];
+  scholarships: ListedScholarship[];
   /** The line shown instead of the list when the group is empty; a group without one is left out. */
   empty?: string;
 }
