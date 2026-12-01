@@ -20,6 +20,7 @@
 ## Tests
 
 - `npm test` runs `scripts/*.test.mjs` against `dist/` and does not build it: run `npm run build` first. A missing or stale `dist/` skips the tests that need it (fails in CI).
+- `npm test` expects `dist/` built from the scholarship fixture, with `SCHOLARSHIPS` unset (ADR 0008). Only `pages.yml` sets it, to the data repo's snapshot.
 - Tests reach the built site only through `scripts/built-site.mjs`: `builtPage(url)` for a page's markup, `pagesInBrowser()` for Chromium, `publishedPages()` for the page list. Pages are named by URL (`"/khoa-hoc/"`), never by a `dist/` path.
 
 ## Agent skills
