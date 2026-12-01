@@ -7,6 +7,9 @@ import { z } from "astro/zod";
 
 // ---- The schema -------------------------------------------------------------------------------
 
+/** Any text of the snapshot: never empty. */
+const text = z.string().min(1);
+
 /** A calendar date, YYYY-MM-DD. */
 const date = z.iso.date();
 
@@ -18,18 +21,18 @@ const httpsUrl = z.string().regex(/^https:\/\/[^\s/?#]+(?:[/?#]\S*)?$/, "expecte
 
 /** One scholarship source: a website the aggregator reads scholarships from. */
 const sourceSchema = z.strictObject({
-  id: z.string(),
-  name: z.string(),
+  id: text,
+  name: text,
   url: httpsUrl,
 });
 
 /** One post on a scholarship source about a scholarship. */
 const announcementSchema = z.strictObject({
   kind: z.enum(["call", "update", "result"]),
-  title: z.string(),
+  title: text,
   url: httpsUrl,
   /** The id of an entry of the snapshot's `sources`. */
-  source: z.string(),
+  source: text,
   publishedAt: date,
 });
 
@@ -38,16 +41,16 @@ const scholarshipSchema = z.strictObject({
   /** Stable across runs. */
   id: z.string().regex(/^[a-z0-9-]+$/),
   /** Names the round: "Học bổng Vallet 2026". */
-  title: z.string(),
-  provider: z.string().optional(),
+  title: text,
+  provider: text.optional(),
   /** Vietnam time; the latest one after an extension. */
   deadline: date.optional(),
   /** The source's words, never parsed into a number. */
-  amount: z.string().optional(),
+  amount: text.optional(),
   /** One or two sentences. */
-  eligibility: z.string().optional(),
+  eligibility: text.optional(),
   /** The only schools whose students may apply. */
-  schools: z.array(z.string()).optional(),
+  schools: z.array(text).min(1).optional(),
   /** Left out when both, or when the source does not say. */
   level: z.enum(["undergraduate", "graduate"]).optional(),
   announcements: z.array(announcementSchema),

@@ -97,6 +97,18 @@ test("a javascript: URL is rejected", () => {
   );
 });
 
+test("an empty string is rejected, wherever it is", () => {
+  rejects(broken((s) => (s.scholarships[1].title = "")), "scholarships[1].title", '"hoc-bong-cao-hoc"');
+  rejects(broken((s) => (s.scholarships[0].amount = "")), "scholarships[0].amount", '"hoc-bong-dai-hoc"');
+  rejects(broken((s) => (s.scholarships[0].schools[0] = "")), "scholarships[0].schools[0]");
+  rejects(broken((s) => (s.scholarships[0].announcements[1].title = "")), "scholarships[0].announcements[1].title");
+  rejects(broken((s) => (s.sources[0].name = "")), "sources[0].name");
+});
+
+test("an empty schools is rejected", () => {
+  rejects(broken((s) => (s.scholarships[0].schools = [])), "scholarships[0].schools", '"hoc-bong-dai-hoc"');
+});
+
 test("two problems in two scholarships are reported in one error", () => {
   rejects(
     broken((s) => {
