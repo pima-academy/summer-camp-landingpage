@@ -208,6 +208,7 @@ The website checks the contract and nothing else. It does not guard against an e
 
 - The snapshot lives in the public repository `pima-academy/scholarship-data`, as `scholarships.json` at its root.
 - A push to its `main` publishes. A workflow of that repository then starts the website's deploy with the pushed commit's SHA, and pimavn.com is rebuilt from exactly that commit within minutes. No pull request and no review is involved.
+- A release of the website itself builds with the snapshot on the data repository's `main` at that moment.
 - Every other branch is for trials: nothing pushed there reaches pimavn.com.
 - Every run makes a commit, since `generatedAt` changes every run. The repository's history keeps every snapshot.
 - If the snapshot breaks the contract, or the repository cannot be checked out, the deploy fails and the previous page stays live.
