@@ -72,6 +72,28 @@ export const snapshotSchema = z.strictObject({
   generatedAt: z.iso.datetime({ offset: true }),
   sources: z.array(sourceSchema),
   scholarships: z.array(scholarshipSchema),
+}).superRefine((snapshot, ctx) => {
+  const duplicate = (path: (string | number)[], id: string) =>
+    ctx.addIssue({ code: "custom", path, message: `"${id}" is the id of an earlier entry; ids are unique` });
+  const sourceIds = new Set<string>();
+  snapshot.sources.forEach(({ id }, i) => {
+    if (sourceIds.has(id)) duplicate(["sources", i, "id"], id);
+    sourceIds.add(id);
+  });
+  const scholarshipIds = new Set<string>();
+  snapshot.scholarships.forEach(({ id, announcements }, i) => {
+    if (scholarshipIds.has(id)) duplicate(["scholarships", i, "id"], id);
+    scholarshipIds.add(id);
+    announcements.forEach(({ source }, j) => {
+      if (!sourceIds.has(source)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["scholarships", i, "announcements", j, "source"],
+          message: `"${source}" is not the id of an entry of sources`,
+        });
+      }
+    });
+  });
 });
 
 export type Snapshot = z.infer<typeof snapshotSchema>;

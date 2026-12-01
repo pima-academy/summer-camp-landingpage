@@ -115,6 +115,31 @@ test("a scholarship with two calls is rejected", () => {
   );
 });
 
+test("an announcement whose source is not in sources is rejected", () => {
+  rejects(
+    broken((s) => (s.scholarships[1].announcements[1].source = "truong-c")),
+    "scholarships[1].announcements[1].source",
+    '"hoc-bong-cao-hoc"',
+    '"truong-c"',
+  );
+});
+
+test("a duplicate scholarship id is rejected", () => {
+  rejects(
+    broken((s) => (s.scholarships[1].id = "hoc-bong-dai-hoc")),
+    "scholarships[1].id",
+    '"hoc-bong-dai-hoc"',
+  );
+});
+
+test("a duplicate source id is rejected", () => {
+  rejects(
+    broken((s) => (s.sources[1].id = "truong-a")),
+    "sources[1].id",
+    '"truong-a"',
+  );
+});
+
 test("an empty string is rejected, wherever it is", () => {
   rejects(broken((s) => (s.scholarships[1].title = "")), "scholarships[1].title", '"hoc-bong-cao-hoc"');
   rejects(broken((s) => (s.scholarships[0].amount = "")), "scholarships[0].amount", '"hoc-bong-dai-hoc"');
