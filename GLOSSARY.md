@@ -165,7 +165,7 @@ One round (a year, a term) of a funding programme that learners apply for, grant
 _Avoid_: grant, funding, opportunity, programme (all its rounds together), học bổng PiMA
 
 **Announcement**:
-One post on a scholarship source about one scholarship ("bài đăng"): its call for applications, an update (an extension, a further call) or a result (provisional or final results, the award ceremony). Every scholarship has exactly one call; a result whose call nobody gathered belongs to no scholarship.
+One post on a scholarship source about a scholarship ("bài đăng"): its call for applications, an update (an extension, a further call) or a result (provisional or final results, the award ceremony). Every scholarship has exactly one call; an update or a result may belong to several scholarships (one results list for two rounds), and a result whose call nobody gathered belongs to none.
 _Avoid_: post, news, notice, article (that is a blog post)
 
 **Provider**:
