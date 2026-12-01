@@ -4,7 +4,13 @@
 // missing.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { scholarshipList } from "../src/lib/scholarship-snapshot.ts";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { parseSnapshot, scholarshipList } from "../src/lib/scholarship-snapshot.ts";
+import { root } from "./test-lib.mjs";
+
+/** The fixture the build reads when SCHOLARSHIPS is unset, as parsed JSON. */
+const fixture = JSON.parse(readFileSync(join(root, "src/data/scholarship-fixture.json"), "utf8"));
 
 // ---- scholarshipList: open or closed, and the order of each group ----------------------------
 
@@ -77,6 +83,36 @@ test("ties go by title, in both groups and among open ones without a deadline", 
     "Học bổng Vallet 2025 cho học viên cao học",
     "Học bổng Vallet 2025 cho sinh viên đại học",
   ]);
+});
+
+// ---- The fixture ------------------------------------------------------------------------------
+
+test("the fixture parses: one source, ctsv.hcmus.edu.vn, generated on the morning of 1/12/2026", () => {
+  const parsed = parseSnapshot(fixture);
+  assert.deepEqual(parsed.sources, [
+    { id: "ctsv-hcmus", name: "Phòng Công tác Sinh viên, Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM", url: "https://ctsv.hcmus.edu.vn" },
+  ]);
+  assert.match(scholarshipList(parsed).updatedAt, /^0\d:\d\d, 01\/12\/2026$/);
+});
+
+test("the fixture holds every case of spec #153", () => {
+  const { open, closed } = scholarshipList(parseSnapshot(fixture));
+  const all = [...open, ...closed];
+  const kinds = (s) => s.announcements.map((a) => a.kind).sort().join();
+  assert.ok(open.some((s) => s.deadline), "an open scholarship with a deadline");
+  assert.ok(open.some((s) => !s.deadline), "an open scholarship without a deadline");
+  assert.ok(closed.some((s) => kinds(s) === "call"), "a closed scholarship with a call only");
+  assert.ok(all.some((s) => kinds(s) === "call,update"), "a call with an update");
+  assert.ok(all.some((s) => kinds(s) === "call,result"), "a call with a result");
+  const results = all.flatMap((s) => s.announcements.filter((a) => a.kind === "result").map((a) => a.url));
+  assert.ok(results.some((url, i) => results.indexOf(url) !== i), "one result shared by two scholarships");
+  assert.ok(all.some((s) => s.level === "graduate"), 'level: "graduate"');
+  assert.ok(all.some((s) => s.schools?.length), "schools set");
+  for (const field of ["provider", "deadline", "amount", "eligibility", "schools", "level"]) {
+    assert.ok(all.some((s) => !(field in s)), `${field} left out on a scholarship`);
+  }
+  const texts = JSON.stringify(fixture.scholarships);
+  assert.match(texts, /<b>/, "a string that looks like markup");
 });
 
 test("updatedAt is generatedAt in Vietnam time, HH:mm, dd/mm/yyyy", () => {
