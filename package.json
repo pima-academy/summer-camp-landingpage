@@ -12,6 +12,7 @@
     "preview": "astro preview",
     "astro": "astro",
     "shots": "node scripts/shots.mjs",
+    "scholarship-schema": "node scripts/scholarship-schema.mjs",
     "test": "node --test 'scripts/*.test.mjs'"
   },
   "dependencies": {
