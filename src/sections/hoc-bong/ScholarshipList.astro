@@ -41,36 +41,39 @@ const facts = (s: ListedScholarship) =>
         <h2>{group.heading}</h2>
         {group.scholarships.length ? (
           <ul role="list" class="cards">
-            {group.scholarships.map((s) => (
-              <li class="card" data-tone="surface">
-                <h3 class="title">{s.title}</h3>
-                {facts(s).length > 0 && (
-                  <dl class="facts">
-                    {facts(s).map(([label, value, date]) => (
-                      <div>
-                        <dt>{label}</dt>
-                        <dd>{date ? <time datetime={date}>{value}</time> : value}</dd>
-                      </div>
+            {group.scholarships.map((s) => {
+              const shown = facts(s);
+              return (
+                <li class="card" data-tone="surface">
+                  <h3 class="title">{s.title}</h3>
+                  {shown.length > 0 && (
+                    <dl class="facts">
+                      {shown.map(([label, value, date]) => (
+                        <div>
+                          <dt>{label}</dt>
+                          <dd>{date ? <time datetime={date}>{value}</time> : value}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
+                  <ul role="list" class="announcements">
+                    {s.announcements.map((a) => (
+                      <li>
+                        <p class="kind">{KINDS[a.kind]}</p>
+                        <p class="link">
+                          <a href={a.url} target="_blank" rel="noopener">
+                            {a.title}
+                          </a>
+                        </p>
+                        <p class="meta">
+                          <span>{a.source.name}</span> <time datetime={a.publishedAt}>{dayMonthYear(a.publishedAt)}</time>
+                        </p>
+                      </li>
                     ))}
-                  </dl>
-                )}
-                <ul role="list" class="announcements">
-                  {s.announcements.map((a) => (
-                    <li>
-                      <p class="kind">{KINDS[a.kind]}</p>
-                      <p class="link">
-                        <a href={a.url} target="_blank" rel="noopener">
-                          {a.title}
-                        </a>
-                      </p>
-                      <p class="meta">
-                        <span>{a.source.name}</span> <time datetime={a.publishedAt}>{dayMonthYear(a.publishedAt)}</time>
-                      </p>
-                    </li>
-                  ))}
-                </ul>
-              </li>
-            ))}
+                  </ul>
+                </li>
+              );
+            })}
           </ul>
         ) : (
           <p class="empty">{group.empty}</p>
