@@ -132,6 +132,13 @@ test("a duplicate scholarship id is rejected", () => {
   );
 });
 
+test("a source id other than a-z, 0-9 and - is rejected, like a scholarship's", () => {
+  rejects(
+    broken((s) => (s.sources[0].id = "Trường A")),
+    "sources[0].id",
+  );
+});
+
 test("a duplicate source id is rejected", () => {
   rejects(
     broken((s) => (s.sources[1].id = "truong-a")),

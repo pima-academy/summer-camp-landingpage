@@ -118,7 +118,7 @@ Two sources and two scholarships, as of the morning of 1 December 2026 in Vietna
 
 | Field | Type | Meaning |
 |---|---|---|
-| `id` | string, required | The aggregator's name for the source, which announcements refer to. Unique among the sources. |
+| `id` | string of `a-z`, `0-9` and `-`, required | The aggregator's name for the source, which announcements refer to: `ctsv-hcmus`. Unique among the sources. |
 | `name` | string, required | The source's name as the page shows it under each of its announcements: "Phòng Công tác Sinh viên, Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM". |
 | `url` | `https:` URL, required | The source's home page. |
 
@@ -160,7 +160,7 @@ Every rule of this section is in `scholarship-snapshot.schema.json`, so any JSON
 - Every string is non-empty, and `schools`, when present, has at least one entry. Leave an optional field out rather than writing `""` or `[]`.
 - Every URL, the sources' own included, starts with `https://` (lowercase) followed by a host, and holds no whitespace. `http:`, `javascript:` and relative URLs are rejected.
 - `deadline` and `publishedAt` are real calendar dates in `YYYY-MM-DD` (`2026-02-30` is rejected); `generatedAt` is a date-time as described above. These are checked by a `pattern` as well as a `format`, so a validator that ignores `format` still checks them.
-- A scholarship's `id` matches `^[a-z0-9-]+$`.
+- A source's `id` and a scholarship's `id` match `^[a-z0-9-]+$`.
 
 ### Rules beyond the JSON Schema
 

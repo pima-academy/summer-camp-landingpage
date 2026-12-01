@@ -12,6 +12,9 @@ import { z } from "astro/zod";
 /** Any text of the snapshot: never empty. */
 const text = z.string().min(1);
 
+/** The id of a source or a scholarship: lowercase letters, numbers and hyphens. */
+const id = z.string().regex(/^[a-z0-9-]+$/);
+
 /** A calendar date, YYYY-MM-DD. */
 const date = z.iso.date();
 
@@ -23,7 +26,7 @@ const httpsUrl = z.string().regex(/^https:\/\/[^\s/?#]+(?:[/?#]\S*)?$/, "expecte
 
 /** One scholarship source: a website the aggregator reads scholarships from. */
 const sourceSchema = z.strictObject({
-  id: text,
+  id,
   name: text,
   url: httpsUrl,
 });
@@ -41,7 +44,7 @@ const announcementSchema = z.strictObject({
 /** One round of a funding programme that learners apply for. */
 const scholarshipSchema = z.strictObject({
   /** Stable across runs. */
-  id: z.string().regex(/^[a-z0-9-]+$/),
+  id,
   /** Names the round: "Học bổng Vallet 2026". */
   title: text,
   provider: text.optional(),
