@@ -4,8 +4,8 @@
 // it is empty, then h2 "Đã hết hạn" when a scholarship is closed. Each scholarship is a surface
 // card: its title as an h3, the facts its source gave, each under its label (a missing one left
 // out), then its announcements in scholarshipList's order (call first), each with its kind, its
-// title as a link to the source's post, the source's name and the date. Every value is snapshot
-// text, rendered as plain text (never set:html). Used by hoc-bong only.
+// title as a link to the announcement on its source, the source's name and the date. Every
+// value is snapshot text, rendered as plain text (never set:html). Used by hoc-bong only.
 import Section from "../../components/Section.astro";
 import { dayMonthYear, type ListedScholarship } from "../../lib/scholarship-snapshot";
 import { scholarshipGroups, type ScholarshipList } from "./scholarships";
@@ -58,7 +58,7 @@ const facts = (s: ListedScholarship) =>
                   {s.announcements.map((a) => (
                     <li>
                       <p class="kind">{KINDS[a.kind]}</p>
-                      <p class="post">
+                      <p class="link">
                         <a href={a.url} target="_blank" rel="noopener">
                           {a.title}
                         </a>
@@ -145,7 +145,7 @@ const facts = (s: ListedScholarship) =>
 
   /* Values keep a readable line length on wide screens. */
   dd,
-  .post,
+  .link,
   .meta {
     max-width: var(--width-small);
   }
@@ -168,12 +168,12 @@ const facts = (s: ListedScholarship) =>
     font-weight: var(--font-weight-bold);
   }
 
-  .post,
+  .link,
   .meta {
     grid-column: 2;
   }
 
-  .post a {
+  .link a {
     font-weight: var(--font-weight-semibold);
   }
 
@@ -216,7 +216,7 @@ const facts = (s: ListedScholarship) =>
       grid-row: auto;
     }
 
-    .post,
+    .link,
     .meta {
       grid-column: 1;
     }
