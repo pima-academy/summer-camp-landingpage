@@ -1,12 +1,17 @@
 // The scholarships /hoc-bong/ shows (src/pages/hoc-bong.astro, spec #153): `loadScholarships`
 // reads the snapshot at build time and `scholarshipGroups` splits it into the page's two groups,
-// with their headings. Plain TypeScript, so `node --test` imports it
-// (scripts/scholarships.test.mjs, scripts/scholarships-input.test.mjs). The contract itself is src/lib/scholarship-snapshot.ts.
+// with their headings; `LEAD` is the page's lead and meta description. Plain TypeScript, so
+// `node --test` imports it (scripts/scholarships.test.mjs, scripts/scholarships-input.test.mjs).
+// The contract itself is src/lib/scholarship-snapshot.ts.
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { parseSnapshot, scholarshipList, type ListedScholarship } from "../../lib/scholarship-snapshot.ts";
 
 export type ScholarshipList = ReturnType<typeof scholarshipList>;
+
+/** The page's one-sentence lead (Opening), which is also its meta description. */
+export const LEAD =
+  "Danh sách này tổng hợp học bổng từ trang web của các trường đại học và đơn vị cấp học bổng; thông báo của từng học bổng trên trang nguồn là thông tin chính thức.";
 
 /** The snapshot the build reads when SCHOLARSHIPS is unset, relative to the repo root (ADR 0008). */
 const FIXTURE = "src/data/scholarship-fixture.json";

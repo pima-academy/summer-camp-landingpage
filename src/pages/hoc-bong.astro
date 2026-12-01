@@ -5,15 +5,12 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import Opening from "../sections/hoc-bong/Opening.astro";
 import ScholarshipList from "../sections/hoc-bong/ScholarshipList.astro";
-import { loadScholarships } from "../sections/hoc-bong/scholarships";
+import { LEAD, loadScholarships } from "../sections/hoc-bong/scholarships";
 
 const list = await loadScholarships();
 ---
 
-<BaseLayout
-  title="Học bổng sinh viên - PiMA Academy"
-  description="Danh sách này tổng hợp học bổng từ trang web của các trường đại học và đơn vị cấp học bổng; thông báo của từng học bổng trên trang nguồn là thông tin chính thức."
->
+<BaseLayout title="Học bổng sinh viên - PiMA Academy" description={LEAD}>
   <Opening updatedAt={list.updatedAt} />
   <ScholarshipList list={list} />
 </BaseLayout>
