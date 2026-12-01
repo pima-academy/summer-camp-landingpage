@@ -7,7 +7,8 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { parseSnapshot, scholarshipList, type ListedScholarship } from "../../lib/scholarship-snapshot.ts";
 
-export type ScholarshipList = ReturnType<typeof scholarshipList>;
+/** The page's view of a snapshot, as `scholarshipList` returns it. */
+export type ListedScholarships =ReturnType<typeof scholarshipList>;
 
 /** The page's one-sentence lead (Opening), which is also its meta description. */
 export const LEAD =
@@ -30,7 +31,7 @@ const URL_SCHEME = /^[a-z][a-z0-9+.-]+:/i;
 export async function loadScholarships(
   input = process.env.SCHOLARSHIPS,
   fetchUrl: typeof fetch = fetch,
-): Promise<ScholarshipList> {
+): Promise<ListedScholarships> {
   const name = input ? `SCHOLARSHIPS=${input}` : FIXTURE;
   /** What `run` returns; an error it throws is restated under the input's name and `failure`. */
   async function attempt<T>(failure: string, run: () => T | Promise<T>): Promise<T> {
@@ -66,7 +67,7 @@ export interface ScholarshipGroup {
 }
 
 /** "Đang nhận hồ sơ", always shown, then "Đã hết hạn" when a scholarship is closed. */
-export function scholarshipGroups({ open, closed }: ScholarshipList): ScholarshipGroup[] {
+export function scholarshipGroups({ open, closed }: ListedScholarships): ScholarshipGroup[] {
   return [
     { heading: "Đang nhận hồ sơ", scholarships: open, empty: "Hiện chưa có học bổng nào đang nhận hồ sơ." },
     { heading: "Đã hết hạn", scholarships: closed },

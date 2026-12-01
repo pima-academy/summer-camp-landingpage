@@ -8,11 +8,11 @@
 // value is snapshot text, rendered as plain text (never set:html). Used by hoc-bong only.
 import Section from "../../components/Section.astro";
 import { dayMonthYear, type ListedScholarship } from "../../lib/scholarship-snapshot";
-import { scholarshipGroups, type ScholarshipList } from "./scholarships";
+import { scholarshipGroups, type ListedScholarships } from "./scholarships";
 
 interface Props {
   /** The page's view of the snapshot (loadScholarships). */
-  list: ScholarshipList;
+  list: ListedScholarships;
 }
 
 const groups = scholarshipGroups(Astro.props.list);
