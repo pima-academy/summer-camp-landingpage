@@ -1,0 +1,80 @@
+---
+// ScholarshipList: the scholarships of /hoc-bong/ (src/pages/hoc-bong.astro) in two groups
+// (scholarshipGroups): h2 "Đang nhận hồ sơ", always shown, with a line saying none is open when
+// it is empty, then h2 "Đã hết hạn" when a scholarship is closed. Each scholarship is a surface
+// card with its title as an h3. Every value is snapshot text, rendered as plain text (never
+// set:html). Used by hoc-bong only.
+import Section from "../../components/Section.astro";
+import { scholarshipGroups, type ScholarshipList } from "./scholarships";
+
+interface Props {
+  /** The page's view of the snapshot (loadScholarships). */
+  list: ScholarshipList;
+}
+
+const groups = scholarshipGroups(Astro.props.list);
+---
+
+<Section name="scholarship-list" width="large" spacing="medium">
+  {
+    groups.map((group) => (
+      <div class="group">
+        <h2>{group.heading}</h2>
+        {group.scholarships.length ? (
+          <ul role="list" class="cards">
+            {group.scholarships.map((s) => (
+              <li class="card" data-tone="surface">
+                <h3 class="title">{s.title}</h3>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p class="empty">{group.empty}</p>
+        )}
+      </div>
+    ))
+  }
+</Section>
+
+<style>
+  .group + .group {
+    margin-top: var(--space-16);
+  }
+
+  h2 {
+    margin: 0 0 var(--space-6);
+  }
+
+  .cards {
+    display: grid;
+    gap: var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .card {
+    padding: var(--space-6) var(--space-8);
+    border-radius: var(--radius);
+    color: var(--color-text);
+  }
+
+  .title {
+    margin: 0;
+  }
+
+  .empty {
+    margin: 0;
+    color: var(--color-text-muted);
+  }
+
+  @media screen and (max-width: 767px) {
+    .group + .group {
+      margin-top: var(--space-12);
+    }
+
+    .card {
+      padding: var(--space-5);
+    }
+  }
+</style>

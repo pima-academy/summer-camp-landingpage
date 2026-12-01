@@ -1,0 +1,63 @@
+---
+// Opening: the top of /hoc-bong/ (src/pages/hoc-bong.astro), a Pale Lime band as the blog's
+// header: PageTitle ("PiMA academy > học bổng" over the display h1 "Học bổng sinh viên"), the
+// lead, and a muted line saying when the list was last updated (the snapshot's generatedAt in
+// Vietnam time). The page's meta description repeats the lead. Used by hoc-bong only.
+import PageTitle from "../../components/PageTitle.astro";
+import Section from "../../components/Section.astro";
+
+interface Props {
+  /** When the snapshot was made, "HH:mm, dd/mm/yyyy" in Vietnam time (scholarshipList). */
+  updatedAt: string;
+}
+
+const { updatedAt } = Astro.props;
+
+const lead =
+  "Danh sách này tổng hợp học bổng từ trang web của các trường đại học và đơn vị cấp học bổng; thông báo của từng học bổng trên trang nguồn là thông tin chính thức.";
+---
+
+<Section name="opening" tone="pale-lime" width="large" spacing="none">
+  <div class="head">
+    <PageTitle crumb="học bổng">Học bổng sinh viên</PageTitle>
+    <p class="lead">{lead}</p>
+    <p class="updated">Cập nhật lần cuối: {updatedAt}</p>
+  </div>
+</Section>
+
+<style>
+  /* The top padding clears the fixed nav, as in the blog's header. */
+  .head {
+    padding-top: var(--space-32);
+    padding-bottom: var(--space-16);
+  }
+
+  .lead {
+    max-width: 48rem;
+    margin: var(--space-8) 0 0;
+    font-size: var(--font-size-h3);
+    line-height: var(--line-height-h3);
+    text-wrap: pretty;
+  }
+
+  .updated {
+    margin: var(--space-4) 0 0;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-small);
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media screen and (max-width: 991px) {
+    .head {
+      padding-top: var(--space-28);
+      padding-bottom: var(--space-12);
+    }
+  }
+
+  @media screen and (max-width: 767px) {
+    .head {
+      padding-top: var(--space-24);
+      padding-bottom: var(--space-8);
+    }
+  }
+</style>

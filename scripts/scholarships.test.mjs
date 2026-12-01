@@ -7,7 +7,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseSnapshot, scholarshipList } from "../src/lib/scholarship-snapshot.ts";
-import { root } from "./test-lib.mjs";
+import { scholarshipGroups } from "../src/sections/hoc-bong/scholarships.ts";
+import { builtFile, builtPage, distSkip as skip } from "./built-site.mjs";
+import { linksIn, root, textOf as text } from "./test-lib.mjs";
 
 /** The fixture the build reads when SCHOLARSHIPS is unset, as parsed JSON. */
 const fixture = JSON.parse(readFileSync(join(root, "src/data/scholarship-fixture.json"), "utf8"));
@@ -118,4 +120,73 @@ test("the fixture holds every case of spec #153", () => {
 test("updatedAt is generatedAt in Vietnam time, HH:mm, dd/mm/yyyy", () => {
   assert.equal(scholarshipList(snapshot([], "2026-12-01T08:30:00+07:00")).updatedAt, "08:30, 01/12/2026");
   assert.equal(scholarshipList(snapshot([], "2026-12-01T18:05:00Z")).updatedAt, "01:05, 02/12/2026");
+});
+
+// ---- The groups the page shows ----------------------------------------------------------------
+
+test('"Đang nhận hồ sơ" is always shown, and says so when no scholarship is open', () => {
+  const groups = scholarshipGroups(scholarshipList(snapshot([scholarship("Cũ", "2025-06-10")])));
+  assert.deepEqual(
+    groups.map((g) => [g.heading, titles(g.scholarships), g.empty]),
+    [
+      ["Đang nhận hồ sơ", [], "Hiện chưa có học bổng nào đang nhận hồ sơ."],
+      ["Đã hết hạn", ["Cũ"], undefined],
+    ],
+  );
+});
+
+test('"Đã hết hạn" is left out when no scholarship is closed', () => {
+  const groups = scholarshipGroups(scholarshipList(snapshot([])));
+  assert.deepEqual(groups.map((g) => g.heading), ["Đang nhận hồ sơ"]);
+});
+
+// ---- /hoc-bong/, built from the fixture -------------------------------------------------------
+
+// Read only when the build is there: builtPage throws on a missing page.
+const page = skip ? {} : builtPage("/hoc-bong/");
+
+/** The text of every h2 and h3 of `html`, in order, as "h2 …" or "h3 …". */
+const headings = (html) => [...html.matchAll(/<(h[23])\b[^>]*>([\s\S]*?)<\/\1>/g)].map(([, h, inner]) => `${h} ${text(inner)}`);
+
+const LEAD =
+  "Danh sách này tổng hợp học bổng từ trang web của các trường đại học và đơn vị cấp học bổng; thông báo của từng học bổng trên trang nguồn là thông tin chính thức.";
+
+test("/hoc-bong/ has its title, a description from the lead and a canonical", { skip }, () => {
+  assert.match(page.head, /<title>Học bổng sinh viên - PiMA Academy<\/title>/);
+  assert.ok(page.head.includes(`<meta name="description" content="${LEAD}">`), "the lead as description");
+  assert.match(page.head, /<link rel="canonical" href="https:\/\/pimavn\.com\/hoc-bong\/">/);
+});
+
+test("/hoc-bong/ opens with its title, the lead and when the list was last updated", { skip }, () => {
+  const opening = text(page.section("opening"));
+  assert.match(page.main, /<h1[^>]*>Học bổng sinh viên<\/h1>/);
+  assert.match(opening, /^PiMA academy > học bổng Học bổng sinh viên /);
+  assert.ok(opening.includes(LEAD), "the lead");
+  assert.ok(opening.includes("Cập nhật lần cuối: 08:30, 01/12/2026"), opening);
+});
+
+test("/hoc-bong/ lists the fixture's scholarships by title, open ones then closed ones", { skip }, () => {
+  assert.deepEqual(page.sectionNames(), ["opening", "scholarship-list"]);
+  assert.deepEqual(headings(page.section("scholarship-list")), [
+    "h2 Đang nhận hồ sơ",
+    "h3 Học bổng Đồng Hành kỳ 49, năm học 2026-2027",
+    "h3 Học bổng Báo Giác ngộ 2026",
+    "h3 Học bổng Future VPBanker 2026",
+    "h2 Đã hết hạn",
+    "h3 Học bổng AmCham 2026",
+    "h3 Học bổng Synopsys IC Design 2026",
+    "h3 Học bổng Sau đại học CT Group 2025",
+    "h3 Học bổng Vallet 2025 cho học viên cao học",
+    "h3 Học bổng Vallet 2025 cho sinh viên đại học",
+  ]);
+});
+
+test("the sitemap lists /hoc-bong/, and neither the nav nor the footer links to it", { skip }, () => {
+  assert.match(builtFile("/sitemap-0.xml"), /<loc>https:\/\/pimavn\.com\/hoc-bong\/<\/loc>/);
+  for (const url of ["/", "/hoc-bong/"]) {
+    const { header, footer } = builtPage(url);
+    for (const part of [header, footer]) {
+      assert.deepEqual(linksIn(part).filter((l) => l.href?.includes("hoc-bong")), [], url);
+    }
+  }
 });
