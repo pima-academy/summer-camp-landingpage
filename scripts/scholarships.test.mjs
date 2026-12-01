@@ -221,3 +221,176 @@ test("the sitemap lists /hoc-bong/, and neither the nav nor the footer links to 
     }
   }
 });
+
+/**
+ * Each scholarship of the list, by its h3: its title, its facts as [label, value] (a <dl>'s
+ * <dt>/<dd> pairs) and its announcements as { text, links } (the items of its list).
+ */
+function scholarshipsOn(html) {
+  return html
+    .split(/(?=<h3\b)/)
+    .slice(1)
+    .map((part) => {
+      const card = part.split(/<h2\b/)[0];
+      const pairs = [...card.matchAll(/<dt\b[^>]*>([\s\S]*?)<\/dt>\s*<dd\b[^>]*>([\s\S]*?)<\/dd>/g)];
+      const items = [...card.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/g)];
+      return {
+        title: text(card.match(/<h3\b[^>]*>([\s\S]*?)<\/h3>/)[1]),
+        facts: pairs.map(([, dt, dd]) => [text(dt), text(dd)]),
+        announcements: items.map(([, inner]) => ({ text: text(inner), links: linksIn(inner).map(({ href, text }) => ({ href, text })) })),
+      };
+    });
+}
+
+const VALLET_PROVIDER = "Tổ chức Khoa học & Giáo dục Gặp gỡ Việt Nam (Rencontres du Vietnam) và Giáo sư Odon Vallet";
+
+test("each scholarship shows the facts its source gave, under their labels, and leaves out the rest", { skip }, () => {
+  const facts = Object.fromEntries(scholarshipsOn(page.section("scholarship-list")).map((s) => [s.title, s.facts]));
+  assert.deepEqual(facts, {
+    "Học bổng Đồng Hành kỳ 49, năm học 2026-2027": [
+      ["Đơn vị cấp", "Quỹ Đồng Hành"],
+      ["Hạn nộp hồ sơ", "04/12/2026"],
+      ["Giá trị", "10.000.000 VND"],
+      ["Đối tượng", "Sinh viên năm thứ nhất và năm thứ hai có hoàn cảnh gia đình khó khăn, học lực từ khá trở lên và có tư cách đạo đức tốt."],
+      ["Bậc học", "Đại học"],
+    ],
+    "Học bổng Báo Giác ngộ 2026": [
+      ["Hạn nộp hồ sơ", "11/12/2026"],
+      ["Giá trị", "5.000.000 đồng/suất"],
+      ["Đối tượng", "Sinh viên có thành tích học tập, rèn luyện <b>tốt</b> và có hoàn cảnh khó khăn."],
+    ],
+    "Học bổng Future VPBanker 2026": [],
+    "Học bổng AmCham 2026": [
+      ["Đơn vị cấp", "AmCham Việt Nam"],
+      ["Hạn nộp hồ sơ", "23/11/2026"],
+      ["Giá trị", "15.000.000 VNĐ"],
+      [
+        "Đối tượng",
+        "Sinh viên năm cuối và năm cận cuối có điểm trung bình tích lũy từ 7.0/10 hoặc 3.0/4.0 trở lên, năng động trong hoạt động ngoại khóa và giao tiếp tiếng Anh tốt.",
+      ],
+      ["Bậc học", "Đại học"],
+    ],
+    "Học bổng Synopsys IC Design 2026": [
+      ["Đơn vị cấp", "Công ty TNHH Synopsys Việt Nam"],
+      ["Hạn nộp hồ sơ", "30/06/2026"],
+      ["Giá trị", "500 USD/suất"],
+      [
+        "Đối tượng",
+        "Sinh viên các khoa liên quan đến thiết kế vi mạch (Vật lý, Điện tử Viễn thông…). Với sinh viên năm 1–2, ưu tiên sinh viên có hoàn cảnh khó khăn và GPA trên 7.",
+      ],
+      ["Bậc học", "Đại học"],
+    ],
+    "Học bổng Sau đại học CT Group 2025": [
+      ["Đơn vị cấp", "Tập đoàn CT Group"],
+      ["Hạn nộp hồ sơ", "08/01/2026"],
+      ["Giá trị", "100% học phí cho nghiên cứu sinh (03 năm), 50% học phí cho học viên (02 năm)"],
+      [
+        "Đối tượng",
+        "Học viên năm thứ nhất ngành Công nghệ bán dẫn, Thiết kế vi mạch và nghiên cứu sinh năm thứ nhất, năm thứ hai có hướng nghiên cứu thuộc hai lĩnh vực này, tại các cơ sở đào tạo của ĐHQG-HCM.",
+      ],
+      ["Bậc học", "Sau đại học"],
+    ],
+    "Học bổng Vallet 2025 cho học viên cao học": [
+      ["Đơn vị cấp", VALLET_PROVIDER],
+      ["Hạn nộp hồ sơ", "10/06/2025"],
+      ["Giá trị", "32.000.000 đồng/học viên"],
+      [
+        "Đối tượng",
+        "Học viên cao học đang là cán bộ giảng dạy, nghiên cứu viên tại các khoa Kỹ thuật hoặc Khoa học của trường, có thành tích học tập và nghiên cứu tốt.",
+      ],
+      ["Bậc học", "Sau đại học"],
+    ],
+    "Học bổng Vallet 2025 cho sinh viên đại học": [
+      ["Đơn vị cấp", VALLET_PROVIDER],
+      ["Hạn nộp hồ sơ", "10/06/2025"],
+      ["Giá trị", "32.000.000 đồng/sinh viên"],
+      [
+        "Đối tượng",
+        "Sinh viên từ năm thứ 2 trở lên có điểm trung bình các học kỳ chính khóa từ 7,5 (thang 10) hoặc 3,0 (thang 4) trở lên, chưa nhận học bổng nào trong năm.",
+      ],
+      [
+        "Chỉ dành cho sinh viên",
+        "Trường Đại học Bách khoa; Trường Đại học Khoa học Tự nhiên; Trường Đại học Kinh tế Luật; Trường Đại học Sư phạm Kỹ thuật Thành phố Hồ Chí Minh; Trường Đại học Kinh tế Thành phố Hồ Chí Minh; Trường Đại học Sư phạm Thành phố Hồ Chí Minh; Đại học Y Dược Thành phố Hồ Chí Minh; Trường Đại học Y-Dược Cần Thơ; Đại học Cần Thơ",
+      ],
+      ["Bậc học", "Đại học"],
+    ],
+  });
+});
+
+const CTSV = "Phòng Công tác Sinh viên, Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM";
+const NEWS = "https://ctsv.hcmus.edu.vn/news/";
+
+/** An announcement as the page should show it: kind label, title (the link), source, date. */
+const shown = (kind, title, slug, date) => ({ text: `${kind} ${title} ${CTSV} ${date}`, links: [{ href: NEWS + slug, text: title }] });
+
+const VALLET_RESULT = shown("Kết quả", "Kết quả học bổng Vallet năm 2025", "ket-qua-hoc-bong-vallet-nam-2025", "18/08/2025");
+
+test("each scholarship lists its announcements, call first, each with its kind, link, source and date", { skip }, () => {
+  const announcements = Object.fromEntries(scholarshipsOn(page.section("scholarship-list")).map((s) => [s.title, s.announcements]));
+  assert.deepEqual(announcements, {
+    "Học bổng Đồng Hành kỳ 49, năm học 2026-2027": [
+      shown(
+        "Thông báo",
+        "THÔNG BÁO CHƯƠNG TRÌNH HỌC BỔNG ĐỒNG HÀNH KỲ 49 NĂM HỌC 2026-2027",
+        "thong-bao-chuong-trinh-hoc-bong-dong-hanh-ky-49-nam-hoc-2026-2027",
+        "13/11/2026",
+      ),
+    ],
+    "Học bổng Báo Giác ngộ 2026": [
+      shown("Thông báo", "Chương trình Học bổng Báo Giác ngộ 2026", "chuong-trinh-hoc-bong-bao-giac-ngo-2026", "30/11/2026"),
+    ],
+    "Học bổng Future VPBanker 2026": [
+      shown("Thông báo", "Chương trình học bổng Future VPBanker 2026", "chuong-trinh-hoc-bong-future-vpbanker-2026", "24/09/2026"),
+    ],
+    "Học bổng AmCham 2026": [
+      shown("Thông báo", "CHƯƠNG TRÌNH HỌC BỔNG AMCHAM NĂM 2026", "chuong-trinh-hoc-bong-amcham-nam-2026", "13/11/2026"),
+    ],
+    "Học bổng Synopsys IC Design 2026": [
+      shown(
+        "Thông báo",
+        "Thông tin về Chương trình Học bổng Synopsys IC Design Scholarship 2026",
+        "thong-tin-ve-chuong-trinh-hoc-bong-synopsys-ic-design-scholarship-2026",
+        "01/06/2026",
+      ),
+    ],
+    "Học bổng Sau đại học CT Group 2025": [
+      shown(
+        "Thông báo",
+        "Thông báo Chương trình học bổng Sau Đại học do tập đoàn CT Group tài trợ năm 2025",
+        "thong-bao-chuong-trinh-hoc-bong-sau-dai-hoc-do-tap-doan-ct-group-tai-tro-nam-2025",
+        "23/12/2025",
+      ),
+      shown(
+        "Cập nhật",
+        "Thông báo gia hạn Chương trình học bổng Sau Đại học do tập đoàn CT Group tài trợ năm 2025",
+        "thong-bao-gia-han-chuong-trinh-hoc-bong-sau-dai-hoc-do-tap-doan-ct-group-tai-tro-nam-2025",
+        "30/12/2025",
+      ),
+    ],
+    "Học bổng Vallet 2025 cho học viên cao học": [
+      shown(
+        "Thông báo",
+        "THÔNG BÁO HỌC BỔNG VALLET 2025 (Dành cho học viên Cao học)",
+        "thong-bao-hoc-bong-vallet-2025-danh-cho-hoc-vien-cao-hoc",
+        "26/05/2025",
+      ),
+      VALLET_RESULT,
+    ],
+    // The fixture lists this one's result before its call.
+    "Học bổng Vallet 2025 cho sinh viên đại học": [
+      shown(
+        "Thông báo",
+        "THÔNG BÁO HỌC BỔNG VALLET 2025 (Dành cho sinh viên Đại học)",
+        "thong-bao-hoc-bong-vallet-2025-danh-cho-sinh-vien-dai-hoc",
+        "26/05/2025",
+      ),
+      VALLET_RESULT,
+    ],
+  });
+});
+
+test("the markup-like string shows as text, and no element is made from it", { skip }, () => {
+  const list = page.section("scholarship-list");
+  assert.ok(list.includes("rèn luyện &lt;b&gt;tốt&lt;/b&gt; và"), "the string, escaped");
+  assert.doesNotMatch(list, /<b>/);
+});
