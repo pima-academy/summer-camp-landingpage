@@ -1,0 +1,111 @@
+// The scholarship snapshot contract's rules (spec #153, issue #157): `parseSnapshot` from
+// src/lib/scholarship-snapshot.ts, imported directly, accepts the fixture and rejects each kind
+// of broken snapshot with one error that names every problem's path and, inside a scholarship,
+// its id. Needs no build.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { parseSnapshot } from "../src/lib/scholarship-snapshot.ts";
+import { root } from "./test-lib.mjs";
+
+/** The fixture the build reads when SCHOLARSHIPS is unset, as parsed JSON. */
+const fixture = JSON.parse(readFileSync(join(root, "src/data/scholarship-fixture.json"), "utf8"));
+
+/** A valid snapshot: two sources, two scholarships sharing one result. */
+function valid() {
+  return {
+    schemaVersion: 1,
+    generatedAt: "2026-12-01T08:30:00+07:00",
+    sources: [
+      { id: "truong-a", name: "Trường A", url: "https://a.edu.vn" },
+      { id: "quy-b", name: "Quỹ B", url: "https://b.org.vn" },
+    ],
+    scholarships: [
+      {
+        id: "hoc-bong-dai-hoc",
+        title: "Học bổng B cho sinh viên đại học",
+        provider: "Quỹ B",
+        deadline: "2026-12-15",
+        amount: "15.000.000 VNĐ",
+        eligibility: "Sinh viên năm hai trở lên.",
+        schools: ["Trường A"],
+        level: "undergraduate",
+        announcements: [
+          { kind: "call", title: "Thông báo học bổng B", url: "https://a.edu.vn/news/b", source: "truong-a", publishedAt: "2026-11-01" },
+          { kind: "result", title: "Kết quả học bổng B", url: "https://b.org.vn/ket-qua", source: "quy-b", publishedAt: "2026-12-20" },
+        ],
+      },
+      {
+        id: "hoc-bong-cao-hoc",
+        title: "Học bổng B cho học viên cao học",
+        announcements: [
+          { kind: "call", title: "Thông báo học bổng B cao học", url: "https://b.org.vn/cao-hoc", source: "quy-b", publishedAt: "2026-11-02" },
+          { kind: "result", title: "Kết quả học bổng B", url: "https://b.org.vn/ket-qua", source: "quy-b", publishedAt: "2026-12-20" },
+        ],
+      },
+    ],
+  };
+}
+
+/** `valid()` changed by `edit`. */
+function broken(edit) {
+  const snapshot = valid();
+  edit(snapshot);
+  return snapshot;
+}
+
+/** Asserts `parseSnapshot` throws one error whose message holds every one of `parts`. */
+function rejects(snapshot, ...parts) {
+  assert.throws(
+    () => parseSnapshot(snapshot),
+    (error) => {
+      for (const part of parts) assert.ok(error.message.includes(part), `"${part}" missing from:\n${error.message}`);
+      return true;
+    },
+  );
+}
+
+test("the fixture is a valid snapshot", () => {
+  assert.doesNotThrow(() => parseSnapshot(fixture));
+});
+
+test("a result shared by two scholarships is valid", () => {
+  assert.equal(parseSnapshot(valid()).scholarships.length, 2);
+});
+
+test("an http: announcement URL is rejected, naming the scholarship's id and the path", () => {
+  rejects(
+    broken((s) => (s.scholarships[1].announcements[0].url = "http://b.org.vn/cao-hoc")),
+    "scholarships[1].announcements[0].url",
+    '"hoc-bong-cao-hoc"',
+  );
+});
+
+test("an http: source URL is rejected, naming the path", () => {
+  rejects(
+    broken((s) => (s.sources[1].url = "http://b.org.vn")),
+    "sources[1].url",
+  );
+});
+
+test("a javascript: URL is rejected", () => {
+  rejects(
+    broken((s) => (s.scholarships[0].announcements[1].url = "javascript:alert(1)")),
+    "scholarships[0].announcements[1].url",
+    '"hoc-bong-dai-hoc"',
+  );
+});
+
+test("two problems in two scholarships are reported in one error", () => {
+  rejects(
+    broken((s) => {
+      s.scholarships[0].announcements[0].url = "http://a.edu.vn/news/b";
+      s.scholarships[1].announcements[1].url = "http://b.org.vn/ket-qua";
+    }),
+    "scholarships[0].announcements[0].url",
+    '"hoc-bong-dai-hoc"',
+    "scholarships[1].announcements[1].url",
+    '"hoc-bong-cao-hoc"',
+  );
+});

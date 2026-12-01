@@ -10,18 +10,24 @@ import { z } from "astro/zod";
 /** A calendar date, YYYY-MM-DD. */
 const date = z.iso.date();
 
+/**
+ * An `https:` URL with a host. A pattern rather than `z.url()`, so the rule carries over to the
+ * JSON Schema (`z.toJSONSchema` keeps a pattern, not a URL's protocol).
+ */
+const httpsUrl = z.string().regex(/^https:\/\/[^\s/?#]+(?:[/?#]\S*)?$/, "expected an https: URL");
+
 /** One scholarship source: a website the aggregator reads scholarships from. */
 const sourceSchema = z.strictObject({
   id: z.string(),
   name: z.string(),
-  url: z.string(),
+  url: httpsUrl,
 });
 
 /** One post on a scholarship source about a scholarship. */
 const announcementSchema = z.strictObject({
   kind: z.enum(["call", "update", "result"]),
   title: z.string(),
-  url: z.string(),
+  url: httpsUrl,
   /** The id of an entry of the snapshot's `sources`. */
   source: z.string(),
   publishedAt: date,
@@ -59,9 +65,28 @@ export const snapshotSchema = z.strictObject({
 export type Snapshot = z.infer<typeof snapshotSchema>;
 export type Scholarship = Snapshot["scholarships"][number];
 
-/** A valid snapshot from parsed JSON; throws when `json` breaks the contract. */
+/**
+ * A valid snapshot from parsed JSON. When `json` breaks the contract, throws one error listing
+ * every problem, each with its path and, inside a scholarship, that scholarship's id.
+ */
 export function parseSnapshot(json: unknown): Snapshot {
-  return snapshotSchema.parse(json);
+  const result = snapshotSchema.safeParse(json);
+  if (result.success) return result.data;
+  const problems = result.error.issues.map((issue) => `- ${where(json, issue.path)}: ${issue.message}`);
+  throw new Error(`The scholarship snapshot breaks the contract (${problems.length} problems):\n${problems.join("\n")}`);
+}
+
+/** `scholarships[3].announcements[0].url (scholarship "amcham-2026")`; "(the snapshot)" at the top. */
+function where(json: unknown, path: PropertyKey[]): string {
+  const at = path.map((key, i) => (typeof key === "number" ? `[${key}]` : `${i ? "." : ""}${String(key)}`)).join("");
+  const id = path[0] === "scholarships" && typeof path[1] === "number" ? scholarshipId(json, path[1]) : undefined;
+  return `${at || "(the snapshot)"}${id ? ` (scholarship "${id}")` : ""}`;
+}
+
+/** The id of the `index`th scholarship of unchecked `json`, when it has a string one. */
+function scholarshipId(json: unknown, index: number): string | undefined {
+  const id = (json as { scholarships?: { id?: unknown }[] })?.scholarships?.[index]?.id;
+  return typeof id === "string" ? id : undefined;
 }
 
 // ---- What the page shows ----------------------------------------------------------------------
