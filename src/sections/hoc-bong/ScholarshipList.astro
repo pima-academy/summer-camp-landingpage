@@ -2,11 +2,12 @@
 // ScholarshipList: the scholarships of /hoc-bong/ (src/pages/hoc-bong.astro) in two groups
 // (scholarshipGroups): h2 "Đang nhận hồ sơ", always shown, with a line saying none is open when
 // it is empty, then h2 "Đã hết hạn" when a scholarship is closed. Each scholarship is a surface
-// card: its title as an h3, its provider and the facts of its listing, each under its label (a
-// missing one left out), then its announcements in scholarshipList's order (call first), each
-// with its kind, its title as a link to the announcement on its source, the source's name and the
-// date. Every value is snapshot text, rendered as plain text (never set:html). Used by hoc-bong
-// only.
+// card: its title as an h3, then its parts (partsOf). With one listing, that is the facts its
+// source gave, each under its label (a missing one left out), and all its announcements, call
+// first, each with its kind, its title as a link to the announcement on its source, the source's
+// name and the date. With several, the provider and the earliest and latest deadline, then a block
+// per source under its name as an h4, with that source's own facts and announcements. Every value
+// is snapshot text, rendered as plain text (never set:html). Used by hoc-bong only.
 import Section from "../../components/Section.astro";
 import { dayMonthYear, type ListedScholarship } from "../../lib/scholarship-snapshot";
 import { scholarshipGroups, type ListedScholarships } from "./scholarships";
@@ -21,20 +22,42 @@ const groups = scholarshipGroups(Astro.props.list);
 const LEVELS = { undergraduate: "Đại học", graduate: "Sau đại học" };
 const KINDS = { call: "Thông báo", update: "Cập nhật", result: "Kết quả" };
 
-/** The facts a scholarship has, as [label, value, date?] in the page's order; a missing one left out. */
-const facts = (s: ListedScholarship) =>
-  (
-    [
-      ["Đơn vị cấp", s.provider],
-      ...s.listings.flatMap((l) => [
-        ["Hạn nộp hồ sơ", l.deadline && dayMonthYear(l.deadline), l.deadline],
-        ["Giá trị", l.amount],
-        ["Đối tượng", l.eligibility],
-        ["Chỉ dành cho sinh viên", l.schools?.join("; ")],
-        ["Bậc học", l.level && LEVELS[l.level]],
-      ]),
-    ] as [string, string | undefined, string?][]
-  ).filter(([, value]) => value);
+/** A fact as [label, value, date?]; without a value it is left out. */
+type Fact = [label: string, value: string | undefined, date?: string];
+const dateFact = (label: string, date?: string): Fact => [label, date && dayMonthYear(date), date];
+
+/** The facts a listing states, in the page's order. */
+const factsOf = (l: ListedScholarship["listings"][number]): Fact[] => [
+  dateFact("Hạn nộp hồ sơ", l.deadline),
+  ["Giá trị", l.amount],
+  ["Đối tượng", l.eligibility],
+  ["Chỉ dành cho sinh viên", l.schools?.join("; ")],
+  ["Bậc học", l.level && LEVELS[l.level]],
+];
+
+/** A part of a card: facts and announcements, under the name of the source when they are one source's. */
+interface Part {
+  source?: string;
+  facts: Fact[];
+  announcements: ListedScholarship["announcements"];
+}
+
+/** A card's parts: one with everything for a scholarship of one listing, else what its listings share, then each source's. */
+function partsOf(s: ListedScholarship): Part[] {
+  const provider: Fact = ["Đơn vị cấp", s.provider];
+  if (s.listings.length === 1) {
+    return [{ facts: [provider, ...factsOf(s.listings[0])], announcements: s.announcements }];
+  }
+  const deadlines =
+    s.earliestDeadline === s.latestDeadline
+      ? [dateFact("Hạn nộp hồ sơ", s.latestDeadline)]
+      : [dateFact("Hạn sớm nhất", s.earliestDeadline), dateFact("Hạn trễ nhất", s.latestDeadline)];
+  return [
+    { facts: [provider, ...deadlines], announcements: [] },
+    ...s.listings.map((l) => ({ source: l.source.name, facts: factsOf(l), announcements: l.announcements })),
+    ...s.otherSources.map((o) => ({ source: o.source.name, facts: [], announcements: o.announcements })),
+  ];
+}
 ---
 
 <Section name="scholarship-list" width="large" spacing="medium">
@@ -44,39 +67,46 @@ const facts = (s: ListedScholarship) =>
         <h2>{group.heading}</h2>
         {group.scholarships.length ? (
           <ul role="list" class="cards">
-            {group.scholarships.map((s) => {
-              const shown = facts(s);
-              return (
-                <li class="card" data-tone="surface">
-                  <h3 class="title">{s.title}</h3>
-                  {shown.length > 0 && (
-                    <dl class="facts">
-                      {shown.map(([label, value, date]) => (
-                        <div>
-                          <dt>{label}</dt>
-                          <dd>{date ? <time datetime={date}>{value}</time> : value}</dd>
-                        </div>
-                      ))}
-                    </dl>
-                  )}
-                  <ul role="list" class="announcements">
-                    {s.announcements.map((a) => (
-                      <li>
-                        <p class="kind">{KINDS[a.kind]}</p>
-                        <p class="link">
-                          <a href={a.url} target="_blank" rel="noopener">
-                            {a.title}
-                          </a>
-                        </p>
-                        <p class="meta">
-                          <span>{a.source.name}</span> <time datetime={a.publishedAt}>{dayMonthYear(a.publishedAt)}</time>
-                        </p>
-                      </li>
-                    ))}
-                  </ul>
-                </li>
-              );
-            })}
+            {group.scholarships.map((s) => (
+              <li class="card" data-tone="surface">
+                <h3 class="title">{s.title}</h3>
+                {partsOf(s).map((part) => {
+                  const facts = part.facts.filter(([, value]) => value);
+                  return (
+                    <div class:list={["part", { block: part.source }]}>
+                      {part.source && <h4 class="source">{part.source}</h4>}
+                      {facts.length > 0 && (
+                        <dl class="facts">
+                          {facts.map(([label, value, date]) => (
+                            <div>
+                              <dt>{label}</dt>
+                              <dd>{date ? <time datetime={date}>{value}</time> : value}</dd>
+                            </div>
+                          ))}
+                        </dl>
+                      )}
+                      {part.announcements.length > 0 && (
+                        <ul role="list" class="announcements">
+                          {part.announcements.map((a) => (
+                            <li>
+                              <p class="kind">{KINDS[a.kind]}</p>
+                              <p class="link">
+                                <a href={a.url} target="_blank" rel="noopener">
+                                  {a.title}
+                                </a>
+                              </p>
+                              <p class="meta">
+                                {!part.source && <span>{a.source.name}</span>} <time datetime={a.publishedAt}>{dayMonthYear(a.publishedAt)}</time>
+                              </p>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  );
+                })}
+              </li>
+            ))}
           </ul>
         ) : (
           <p class="empty">{group.empty}</p>
@@ -115,6 +145,8 @@ const facts = (s: ListedScholarship) =>
 
   .card,
   .title,
+  .part,
+  .source,
   .facts,
   .announcements,
   .facts > div,
@@ -127,6 +159,7 @@ const facts = (s: ListedScholarship) =>
   }
 
   .card,
+  .part,
   .facts,
   .announcements,
   .facts > div,
@@ -164,6 +197,30 @@ const facts = (s: ListedScholarship) =>
     list-style: none;
   }
 
+  /* One source's part of a scholarship with several: a rule above it, its name as a name
+     (docs/brand.md, Typography), and no rule between its facts and its announcements. */
+  .block {
+    margin-top: var(--space-6);
+    padding-top: var(--space-6);
+    border-top: 1px solid var(--color-border);
+  }
+
+  .source {
+    margin: 0;
+    color: var(--color-text-accent);
+    font-size: var(--font-size-body);
+    font-weight: var(--font-weight-extrabold);
+    line-height: var(--line-height-body);
+    letter-spacing: normal;
+  }
+
+  .block .facts,
+  .block .announcements {
+    margin-top: var(--space-4);
+    padding-top: 0;
+    border-top: 0;
+  }
+
   .announcements p {
     margin: 0;
   }
@@ -188,7 +245,7 @@ const facts = (s: ListedScholarship) =>
     font-size: var(--font-size-small);
   }
 
-  .meta time::before {
+  .meta span + time::before {
     content: "· ";
   }
 

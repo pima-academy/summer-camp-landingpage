@@ -159,6 +159,7 @@ const entries = (value: unknown): unknown[] => (Array.isArray(value) ? value : [
 
 export type Snapshot = z.infer<typeof snapshotSchema>;
 export type Scholarship = Snapshot["scholarships"][number];
+type Announcement = Scholarship["announcements"][number];
 
 /**
  * A valid snapshot from parsed JSON. When `json` breaks the contract, throws one error listing
@@ -192,43 +193,69 @@ function where(json: unknown, path: PropertyKey[]): string {
  * deadline or the latest one they state is on or after that date.
  *
  * - `updatedAt`: `generatedAt` in Vietnam time, "HH:mm, dd/mm/yyyy".
- * - `open`: nearest deadline first, those without a deadline last.
+ * - `open`: nearest deadline on or after that date first, those without a deadline last.
  * - `closed`: latest deadline first.
  *
- * Ties go by title. In each scholarship the call comes first, then the other announcements by
- * `publishedAt` ascending, each carrying its source's name and URL in place of the source's id.
+ * Ties go by title. Each scholarship has:
+ * - `earliestDeadline`, `latestDeadline`: of those its listings state; undefined when none does.
+ * - `announcements`: all of them, calls first, then the others by `publishedAt` ascending.
+ * - `listings`: by their call's date, then source id, each with its own source's announcements.
+ * - `otherSources`: the sources with announcements but no listing, by their first announcement's
+ *   date, then id, each with its announcements.
+ *
+ * Every `source` in it is the source's name and URL, in place of its id.
  */
 export function scholarshipList(snapshot: Snapshot) {
   const now = vietnamTime(snapshot.generatedAt);
   const today = now.toISOString().slice(0, 10);
   const isOpen = (s: Scholarship) => (latestDeadline(s) ?? today) >= today;
+  const nextDeadline = (s: Scholarship) => deadlines(s).find((d) => d >= today);
   const sources = new Map(snapshot.sources.map(({ id, name, url }) => [id, { name, url }]));
-  const listed = (s: Scholarship) => ({
-    ...s,
-    announcements: s.announcements
-      .toSorted((a, b) => Number(b.kind === "call") - Number(a.kind === "call") || a.publishedAt.localeCompare(b.publishedAt))
-      .map((a) => ({ ...a, source: sources.get(a.source)! })),
-  });
+  const withSource = (a: Announcement) => ({ ...a, source: sources.get(a.source)! });
+  const listed = (s: Scholarship) => {
+    const callFirst = s.announcements.toSorted(
+      (a, b) => Number(b.kind === "call") - Number(a.kind === "call") || a.publishedAt.localeCompare(b.publishedAt),
+    );
+    /** A source and its announcements of the scholarship: its call first, when it has one. */
+    const bySource = (sourceId: string) => ({
+      sourceId,
+      source: sources.get(sourceId)!,
+      announcements: callFirst.filter((a) => a.source === sourceId).map(withSource),
+    });
+    const byFirstPost = (a: ReturnType<typeof bySource>, b: ReturnType<typeof bySource>) =>
+      a.announcements[0].publishedAt.localeCompare(b.announcements[0].publishedAt) || a.sourceId.localeCompare(b.sourceId);
+    const others = new Set(callFirst.map((a) => a.source).filter((id) => !s.listings.some((l) => l.source === id)));
+    return {
+      ...s,
+      earliestDeadline: deadlines(s).at(0),
+      latestDeadline: latestDeadline(s),
+      listings: s.listings.map((l) => ({ ...l, ...bySource(l.source) })).sort(byFirstPost),
+      otherSources: [...others].map(bySource).sort(byFirstPost),
+      announcements: callFirst.map(withSource),
+    };
+  };
   return {
     updatedAt: `${now.toISOString().slice(11, 16)}, ${dayMonthYear(today)}`,
-    open: snapshot.scholarships.filter(isOpen).sort((a, b) => byDeadline(a, b) || byTitle(a, b)).map(listed),
-    closed: snapshot.scholarships.filter((s) => !isOpen(s)).sort((a, b) => byDeadline(b, a) || byTitle(a, b)).map(listed),
+    open: snapshot.scholarships.filter(isOpen).sort((a, b) => byDate(nextDeadline(a), nextDeadline(b)) || byTitle(a, b)).map(listed),
+    closed: snapshot.scholarships.filter((s) => !isOpen(s)).sort((a, b) => byDate(latestDeadline(b), latestDeadline(a)) || byTitle(a, b)).map(listed),
   };
 }
 
 /** A scholarship as `scholarshipList` hands it to the page. */
 export type ListedScholarship = ReturnType<typeof scholarshipList>["open"][number];
 
-/** The latest deadline the scholarship's listings state; undefined when none states one. */
-const latestDeadline = (s: Scholarship) => s.listings.flatMap((l) => l.deadline ?? []).sort().at(-1);
+/** The deadlines the scholarship's listings state, earliest first. */
+const deadlines = (s: Scholarship) => s.listings.flatMap((l) => l.deadline ?? []).sort();
 
-/** Earlier latest deadline first; no deadline after any deadline. */
-function byDeadline(a: Scholarship, b: Scholarship): number {
-  const [x, y] = [latestDeadline(a), latestDeadline(b)];
-  if (x === y) return 0;
-  if (!x) return 1;
-  if (!y) return -1;
-  return x < y ? -1 : 1;
+/** The latest of them; undefined when no listing states one. */
+const latestDeadline = (s: Scholarship) => deadlines(s).at(-1);
+
+/** Earlier date first; no date after any date. */
+function byDate(a: string | undefined, b: string | undefined): number {
+  if (a === b) return 0;
+  if (!a) return 1;
+  if (!b) return -1;
+  return a < b ? -1 : 1;
 }
 
 const byTitle = (a: Scholarship, b: Scholarship) => a.title.localeCompare(b.title, "vi");

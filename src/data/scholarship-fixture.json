@@ -6,6 +6,11 @@
       "id": "ctsv-hcmus",
       "name": "Phòng Công tác Sinh viên, Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM",
       "url": "https://ctsv.hcmus.edu.vn"
+    },
+    {
+      "id": "ctsv-hcmiu",
+      "name": "Phòng Công tác Sinh viên, Trường ĐH Quốc tế, ĐHQG-HCM",
+      "url": "https://iuoss.com"
     }
   ],
   "scholarships": [
@@ -86,6 +91,36 @@
           "amount": "15.000.000 VNĐ",
           "eligibility": "Sinh viên năm cuối và năm cận cuối có điểm trung bình tích lũy từ 7.0/10 hoặc 3.0/4.0 trở lên, năng động trong hoạt động ngoại khóa và giao tiếp tiếng Anh tốt.",
           "level": "undergraduate"
+        },
+        {
+          "source": "ctsv-hcmiu",
+          "deadline": "2026-11-23",
+          "amount": "15,000,000 VND/suất",
+          "eligibility": "Sinh viên 2 năm cuối hệ đại học chính quy văn bằng 1, niên khóa 2026 – 2027, có điểm trung bình tích lũy từ 7.0 (thang điểm 10) hoặc 3.0 (thang điểm 4.0) trở lên, hoạt động ngoại khóa tích cực, định hướng nghề nghiệp rõ ràng và giao tiếp tốt bằng tiếng Anh.",
+          "schools": [
+            "Đại học Quốc tế Miền đông",
+            "Đại học Ngoại thương Cơ Sở II",
+            "Đại học FPT TP.HCM",
+            "Đại học Ngân hàng TP.HCM",
+            "Đại học Kinh tế Tài chính TP.HCM",
+            "Đại học Luật TP.HCM",
+            "Đại học Công nghệ TP.HCM (HUTECH)",
+            "Đại học Công nghệ Kỹ thuật TP.HCM",
+            "Đại học Hoa Sen",
+            "Đại học Công nghiệp TP.HCM",
+            "Đại học Tôn Đức Thắng",
+            "Đại học UEH",
+            "Đại học Tài chính – Marketing",
+            "Đại học Việt Đức",
+            "Đại học Quốc tế",
+            "Đại học Khoa học Sức khoẻ",
+            "Đại học Kinh tế – Luật",
+            "Đại học Công nghệ Thông tin",
+            "Đại học Khoa học Tự nhiên",
+            "Đại học Khoa học Xã hội và Nhân văn",
+            "Đại học Bách khoa"
+          ],
+          "level": "undergraduate"
         }
       ],
       "announcements": [
@@ -95,6 +130,50 @@
           "url": "https://ctsv.hcmus.edu.vn/news/chuong-trinh-hoc-bong-amcham-nam-2026",
           "source": "ctsv-hcmus",
           "publishedAt": "2026-11-13"
+        },
+        {
+          "kind": "call",
+          "title": "THÔNG BÁO ĐĂNG KÝ HỌC BỔNG AMCHAM (ACS 26)",
+          "url": "https://iuoss.com/thong-bao-dang-ky-hoc-bong-amcham-acs-26/",
+          "source": "ctsv-hcmiu",
+          "publishedAt": "2026-11-18"
+        }
+      ]
+    },
+    {
+      "id": "mitsubishi-ufj-2026-2027",
+      "title": "Học bổng Mitsubishi UFJ năm học 2026-2027",
+      "provider": "Mitsubishi UFJ",
+      "listings": [
+        {
+          "source": "ctsv-hcmus",
+          "deadline": "2026-11-04",
+          "amount": "1.200 USD/suất",
+          "eligibility": "Sinh viên chính quy khóa 2023, 2024 đang học năm cận cuối hoặc năm cuối, có công trình nghiên cứu khoa học công bố từ năm 2025; điểm trung bình năm học 2025-2026 từ 8.5, không có môn thi lại; điểm rèn luyện từ 90. Chưa nhận học bổng của tổ chức nào khác trong năm học 2026-2027.",
+          "level": "undergraduate"
+        },
+        {
+          "source": "ctsv-hcmiu",
+          "deadline": "2026-11-02",
+          "amount": "1.200 USD/suất",
+          "eligibility": "Sinh viên đại học hệ chính quy tập trung đang học năm cận cuối hoặc năm cuối, có công trình nghiên cứu khoa học công bố từ năm 2025; kết quả học tập năm học 2025-2026 từ 85, không có môn học thi lại; điểm rèn luyện từ 90. Chưa nhận học bổng của tổ chức nào trong năm học 2026-2027.",
+          "level": "undergraduate"
+        }
+      ],
+      "announcements": [
+        {
+          "kind": "call",
+          "title": "THÔNG BÁO VỀ HỌC BỔNG MITSUBISHI UFJ NĂM HỌC 2026-2027",
+          "url": "https://ctsv.hcmus.edu.vn/news/thong-bao-ve-hoc-bong-mitsubishi-ufj-nam-hoc-2026-2027",
+          "source": "ctsv-hcmus",
+          "publishedAt": "2026-10-28"
+        },
+        {
+          "kind": "call",
+          "title": "[THÔNG BÁO] HỌC BỔNG MITSUBISHI UFJ NĂM HỌC 2026 – 2027",
+          "url": "https://iuoss.com/thong-bao-hoc-bong-mitsubishi-ufj-nam-hoc-2026-2027/",
+          "source": "ctsv-hcmiu",
+          "publishedAt": "2026-10-28"
         }
       ]
     },
