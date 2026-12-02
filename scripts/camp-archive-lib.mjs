@@ -106,7 +106,7 @@ const group = shape("ProjectGroup", {
 });
 const topic = shape("ProjectTopic", { title: text, "description?": text, "brief?": fileLink, groups: list(group, { nonEmpty: true }) });
 const member = shape("TeamMember", { name: text, "affiliation?": text, "photo?": image });
-const gallery = shape("GallerySection", { "name?": text, folder: text, "album?": driveUrl });
+const gallery = shape("GallerySection", { "name?": text, folder: text, album: driveUrl, count: integer });
 
 const campYear = shape("CampYear", {
   year: integer,
@@ -175,13 +175,26 @@ function campusProblems(y, assets, out) {
   );
 }
 
-/** Every gallery folder is src/assets/camp-archive/<year>/<folder>/ and holds at least one photo. */
+/** The photos of an album the site shows, its plate's: the rest are only on Drive. */
+const PLATE_PHOTOS = 5;
+
+/**
+ * Every gallery folder is src/assets/camp-archive/<year>/<folder>/ and holds one to five photos,
+ * no more than the Drive album's `count`.
+ */
 function galleryProblems(y, assets, out) {
   (Array.isArray(y.gallery) ? y.gallery : []).forEach((s, i) => {
     if (typeof s?.folder !== "string" || !s.folder) return;
     const dir = join(assets, String(y.year), s.folder);
+    const shown = relative(root, dir).split(sep).join("/");
     const photos = existsSync(dir) ? readdirSync(dir).filter((f) => GALLERY_PHOTO.test(f)) : [];
-    if (photos.length === 0) out.push(`gallery[${i}].folder: ${relative(root, dir).split(sep).join("/")}/ holds no photo`);
+    if (photos.length === 0) out.push(`gallery[${i}].folder: ${shown}/ holds no photo`);
+    if (photos.length > PLATE_PHOTOS) {
+      out.push(`gallery[${i}].folder: ${shown}/ holds ${photos.length} photos, more than the plate's ${PLATE_PHOTOS} (the album is on Drive)`);
+    }
+    if (Number.isInteger(s.count) && s.count < photos.length) {
+      out.push(`gallery[${i}].count: ${s.count}, fewer than the ${photos.length} photos of ${shown}/`);
+    }
   });
 }
 

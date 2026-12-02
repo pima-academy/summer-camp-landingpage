@@ -8,11 +8,13 @@
 import type { ImageMetadata } from "astro";
 import type { CampYear } from "./camp-archive";
 
-/** A gallery section with its photos, in file-name order. */
+/** A gallery section with the photos the site shows, in file-name order. */
 export interface Album {
   name?: string;
   /** The album's Drive folder, linked as "Xem cả album". */
-  album?: string;
+  album: string;
+  /** The number of photos in the Drive folder. */
+  count: number;
   photos: ImageMetadata[];
 }
 
@@ -34,6 +36,7 @@ export function albumsOf(camp: CampYear, photos: Modules<ImageMetadata>, base: s
     return {
       name: s.name,
       album: s.album,
+      count: s.count,
       photos: Object.keys(photos)
         .filter((path) => path.startsWith(prefix) && !path.slice(prefix.length).includes("/"))
         .sort()

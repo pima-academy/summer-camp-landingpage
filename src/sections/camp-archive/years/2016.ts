@@ -103,13 +103,13 @@ const camp: CampYear = {
   ],
   // The old gallery's English section names, translated; the photos are in file-name order.
   gallery: [
-    { name: "Khai mạc", folder: "01-khai-mac", album: folder("1SAXVxSu1ibR_sOBTVhcIhrskYbXHth_X") },
-    { name: "Những buổi học đầu tiên", folder: "02-nhung-buoi-hoc-dau-tien", album: folder("1wulFJYay__ueOlv9rlgJ8daLFJtjDG3a") },
-    { name: "Phòng máy tính", folder: "03-phong-may-tinh", album: folder("14aLzndNrBFdZ7fJKSpLPKECLk8cj7iQh") },
-    { name: "Trò chơi lớn", folder: "04-tro-choi-lon", album: folder("1Eoaug7COLBJItn7XQHFSDvP-dDBqlOco") },
-    { name: "Hoạt động nhóm", folder: "05-hoat-dong-nhom", album: folder("1zJnjhgiLiRFe7xq_O3o4Q0-c7j8snGSN") },
-    { name: "Buổi thuyết trình", folder: "06-buoi-thuyet-trinh", album: folder("1zGUqQJEV2E0HlVORzYd0B-8a8B0YAes0") },
-    { name: "Bế mạc", folder: "07-be-mac", album: folder("1CIOzjhFConYieu76A_nIhn-GChce6Nrg") },
+    { name: "Khai mạc", folder: "01-khai-mac", album: folder("1SAXVxSu1ibR_sOBTVhcIhrskYbXHth_X"), count: 8 },
+    { name: "Những buổi học đầu tiên", folder: "02-nhung-buoi-hoc-dau-tien", album: folder("1wulFJYay__ueOlv9rlgJ8daLFJtjDG3a"), count: 11 },
+    { name: "Phòng máy tính", folder: "03-phong-may-tinh", album: folder("14aLzndNrBFdZ7fJKSpLPKECLk8cj7iQh"), count: 13 },
+    { name: "Trò chơi lớn", folder: "04-tro-choi-lon", album: folder("1Eoaug7COLBJItn7XQHFSDvP-dDBqlOco"), count: 31 },
+    { name: "Hoạt động nhóm", folder: "05-hoat-dong-nhom", album: folder("1zJnjhgiLiRFe7xq_O3o4Q0-c7j8snGSN"), count: 20 },
+    { name: "Buổi thuyết trình", folder: "06-buoi-thuyet-trinh", album: folder("1zGUqQJEV2E0HlVORzYd0B-8a8B0YAes0"), count: 21 },
+    { name: "Bế mạc", folder: "07-be-mac", album: folder("1CIOzjhFConYieu76A_nIhn-GChce6Nrg"), count: 16 },
   ],
 };
 

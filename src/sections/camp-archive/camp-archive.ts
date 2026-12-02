@@ -114,7 +114,8 @@ export interface TeamGroup {
 }
 
 /**
- * One album of photos. The photos are not listed: the page loads every photo of
+ * One album of photos. The whole album is its Drive folder; the site shows a selection of at most
+ * five photos, the plate's, and does not list them: the page loads every photo of
  * src/assets/camp-archive/<year>/<folder>/ (resized by `scripts/camp-photos.mjs gallery`), in
  * file-name order; the first is the plate's large photo.
  */
@@ -124,7 +125,9 @@ export interface GallerySection {
   /** The folder's name under src/assets/camp-archive/<year>/ ("01-khai-mac"). */
   folder: string;
   /** The Drive folder of the album's originals (`<year>/6. Hình ảnh/<section>/`), linked as "Xem cả album". */
-  album?: string;
+  album: string;
+  /** The number of photos in the Drive folder, shown as "<count> ảnh". */
+  count: number;
 }
 
 /**
