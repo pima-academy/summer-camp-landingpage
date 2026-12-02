@@ -134,7 +134,7 @@ Two sources and two scholarships, as of the morning of 1 December 2026 in Vietna
 | Field | Type | Meaning |
 |---|---|---|
 | `schemaVersion` | the number `1` | The version of this contract the file follows. Any other value is rejected. |
-| `generatedAt` | string, required | When the aggregator made this snapshot: an ISO 8601 date-time with seconds and an offset, `2026-12-01T08:30:00+07:00` or `2026-12-01T01:30:00Z` (fractional seconds allowed). A time without an offset is rejected. The page shows it as "Cập nhật lần cuối", and its date in Vietnam time decides which scholarships are open (see [How the page reads the snapshot](#how-the-page-reads-the-snapshot)). |
+| `generatedAt` | string, required | When the aggregator made this snapshot: an ISO 8601 date-time with seconds and an offset, `2026-12-01T08:30:00+07:00` or `2026-12-01T01:30:00Z` (fractional seconds allowed). A time without an offset is rejected. The page shows it as "Cập nhật lần cuối", and its date in Vietnam time decides which scholarships are open when the page is built (see [How the page reads the snapshot](#how-the-page-reads-the-snapshot)). |
 | `sources` | array of sources, required | Every scholarship source a listing or an announcement of this snapshot comes from. May be empty. |
 | `scholarships` | array of scholarships, required | Every scholarship to show. May be empty; the page then says no scholarship is open. |
 
@@ -143,7 +143,7 @@ Two sources and two scholarships, as of the morning of 1 December 2026 in Vietna
 | Field | Type | Meaning |
 |---|---|---|
 | `id` | string of `a-z`, `0-9` and `-`, required | The aggregator's name for the source, which listings and announcements refer to: `ctsv-hcmus`. Unique among the sources. |
-| `name` | string, required | The source's name as the page shows it, under each of its announcements or, for a scholarship with several listings, once at the head of the source's block: "Phòng Công tác Sinh viên, Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM". |
+| `name` | string, required | The source's name as the page shows it, at the head of the source's entry on a scholarship's card: "Phòng Công tác Sinh viên, Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM". |
 | `url` | `https:` URL, required | The source's home page. |
 
 ### A scholarship
@@ -222,13 +222,15 @@ A snapshot that breaks the contract never reaches the page: the deploy fails and
 
 The aggregator does not need any of this to write a valid snapshot; it explains what readers see.
 
-- **Today** is the calendar date of `generatedAt` in Vietnam time (UTC+7), never the date of the build. `2026-12-01T18:00:00Z` is already 2 December in Vietnam.
+- **Today** is the calendar date of `generatedAt` in Vietnam time (UTC+7), never the date of the build. `2026-12-01T18:00:00Z` is already 2 December in Vietnam. When a reader opens the page later than that, a script takes the real date in Vietnam: it closes the scholarships that ended since and moves the calendar's line of today and its countdowns. The order below stays that of the snapshot's date.
 - A scholarship is **open** when no listing states a `deadline` or the latest one stated is on or after today, and **closed** otherwise. A listing without a deadline is ignored when another states one.
 - Open scholarships come first, by the nearest of their deadlines that is on or after today, those without a deadline last. Closed ones follow by their latest deadline, latest first. Ties go by `title`.
-- A scholarship with **one listing** shows its provider and the listing's facts, then all its announcements, those of a source without a listing included: the call first, then the others by `publishedAt`, oldest first. Each shows its kind, its title as a link to `url`, its source's `name` and its date.
-- A scholarship with **several listings** shows its provider, then its earliest and latest deadline ("Hạn sớm nhất", "Hạn trễ nhất"), or a single "Hạn nộp hồ sơ" when every deadline stated is the same. Below comes a block per listing, under its source's `name`: the listing's own facts, its own deadline included, then that source's announcements, its call first and the others by `publishedAt`. The blocks are ordered by the date of their call, then by source `id`. Sources with announcements but no listing follow, each under its `name`, by the date of their first announcement, then by `id`.
-- The kinds are labelled "Thông báo" (`call`, every source's own), "Cập nhật" (`update`) and "Kết quả" (`result`).
-- Each fact a scholarship and its listings have is shown under a label; a fact left out is not shown. Dates are shown as `dd/mm/yyyy`, `schools` joined with "; ", `level` as "Đại học" or "Sau đại học".
+- The **calendar** at the top covers five weeks from the Monday of today's week, with one row per open scholarship, however many listings it has. Its bar runs from the `publishedAt` of its earliest call to its latest deadline, lighter after the earliest one, with a gap at each deadline before the latest. Its label gives the next deadline and, when there are several ahead, the latest; from three days before the next one it counts the days. A scholarship without a deadline has a row that says "Nguồn không ghi hạn nộp" and no bar. Each row leads to the scholarship's card, `/hoc-bong/#<id>`, an address that works as long as the `id` is stable.
+- Every scholarship has a **card**. It opens with the provider and what its listings share: "Hạn nộp hồ sơ" when all give the same deadline, or "Nguồn không ghi" when none gives one; "Hạn sớm nhất" and "Hạn trễ nhất" when they state different ones; the level when all give the same.
+- Below comes an entry per listing, under its source's `name`: its own deadline and level when the card does not give them for all, its amount, its schools (the name of a single one, the number of several), and its call as "Xem thông báo" with the date. That source's updates and results follow under their own titles, by `publishedAt`. The eligibility and the names of several schools are folded until the reader opens them.
+- The entries are ordered by the date of their call, then by source `id`. Sources with announcements but no listing follow, each under its `name`, by the date of their first announcement, then by `id`.
+- Updates are labelled "Cập nhật" and results "Kết quả". A fact left out is not shown, but for the deadline. Dates are shown as `dd/mm/yyyy` (`dd/mm` in the calendar), `level` as "Đại học" or "Sau đại học".
+- Closed scholarships are folded under "Đã hết hạn".
 - Every text is shown as plain text: markup in a value (`<b>tốt</b>`) appears as those characters, never as formatting. Strip markup in the aggregator.
 - The page copies no announcement's text beyond its title and the facts above; each announcement on its source is the official text.
 

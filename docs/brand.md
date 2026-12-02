@@ -230,6 +230,7 @@ Prefer the green logo; where the background is not green, prefer black or white.
 - Bars run horizontally with the value at the end of the bar, on a thin tick axis. Parts of a whole are one 100 % stacked bar with a legend.
 - Light swatches (`--pima-pale-lime`, `--gray-5`) in a legend on white get a thin `--black` border.
 - The chart title goes under the chart: small, `--gray-1`, centred.
+- The scholarship calendar's bars are `--pima-green`, `--secondary-orange` when the next deadline is three days away or less, and a lighter mix of either with `--white` once only some sources still take applications. The labels and the legend say in words what the colours mean.
 - Length or area is proportional to the value, and the chart states what the values are based on.
 - An org chart puts the top level in `--pima-dark-green` boxes with `--white` text and lower levels in `--pima-pale-lime` boxes or boxes outlined in `--pima-green`, joined by thin lines.
 
