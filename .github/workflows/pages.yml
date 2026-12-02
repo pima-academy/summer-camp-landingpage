@@ -8,6 +8,13 @@ name: Deploy to GitHub Pages
 # push to its `main` dispatches this workflow with `data_sha`, its commit; a release builds with
 # its `main`. A failed checkout of it fails the build job, so nothing deploys and the last good
 # deploy stays live.
+# The run's name tells the two triggers apart in the Actions tab: a push to `main` (a release or a
+# blog post) names this repo's commit, a data push names the scholarship-data commit, and a
+# dispatch by hand says so.
+run-name: >-
+  ${{ github.event_name == 'push' && format('Deploy site {0}', github.sha)
+  || inputs.data_sha && format('Deploy scholarship data {0}', inputs.data_sha)
+  || 'Deploy by hand, scholarship data at main' }}
 on:
   push:
     branches: [main]
