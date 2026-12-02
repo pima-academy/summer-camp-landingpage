@@ -18,8 +18,18 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # Astro's cache of optimized images, which encoding takes most of the build without. After
+      # `npm ci`, which deletes node_modules. The key is the source images: a new photo misses,
+      # restores the last cache and encodes only its own variants. The same key as in pages.yml,
+      # so a pull request starts from the cache a deploy to `main` saved.
+      - uses: actions/cache@v4
+        with:
+          path: node_modules/.astro/assets
+          key: astro-assets-${{ hashFiles('src/**/*.jpg', 'src/**/*.jpeg', 'src/**/*.png', 'src/**/*.webp') }}
+          restore-keys: astro-assets-
       - run: npm run build
-      # The browser tests (nav, contact form, lightbox, …) drive Chromium.
-      - run: npx playwright install --with-deps chromium
+      # The browser tests (nav, contact form, lightbox, …) drive Chromium, headless: the headless
+      # shell is all they need, a smaller download than the full browser.
+      - run: npx playwright install --with-deps --only-shell chromium
       # CI is set by GitHub Actions, so a test that needs dist/ fails rather than skips.
       - run: npm test

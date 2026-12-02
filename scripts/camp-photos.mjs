@@ -11,7 +11,8 @@
 //     and slugged: "Ảnh Lớp Học 01.JPG" -> "anh-lop-hoc-01.jpg".
 //     Typical: node scripts/camp-photos.mjs gallery ~/originals/2019/khai-mac \
 //                src/assets/camp-archive/2019/khai-mac
-//     The originals go to "<year>/6. Hình ảnh/<section>/" on the shared drive (ADR 0006).
+//     The originals go to "<year>/6. Hình ảnh/<section>/" on the shared drive (ADR 0006). Give it
+//     only the album's five plate photos: the repo keeps no more, the album is the Drive folder.
 //
 //   node scripts/camp-photos.mjs cover <original> <output.jpg> [--crop <left>,<top>,<width>,<height>]
 //     One photo in, one JPEG out (its folder created if missing): EXIF orientation applied,

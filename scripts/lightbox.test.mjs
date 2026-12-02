@@ -1,6 +1,6 @@
 // Checks the Lightbox widget (src/components/Lightbox.astro) on the camp archive page in a
-// browser: a plate's photo opens its album at that photo and steps through every photo of the
-// album, not only the five shown; Esc closes and focus returns to the photo; the cover opens its
+// browser: a plate's photo opens the plate's photos at it, and "Xem cả album" links the album's
+// Drive folder instead; Esc closes and focus returns to the photo; the cover opens its
 // own set (two photos in a multi-campus year, no arrows for one); in a blog post, an image opens
 // the post's set at it, captioned; the open lightbox's text and control icons pass WCAG AA. Needs a fresh `npm run build`; skipped when dist/ is missing.
 import { test } from "node:test";
@@ -20,13 +20,15 @@ const shown = (page) =>
     return dialog && { count: dialog.querySelector(".count").textContent, src: dialog.querySelector(".photo").currentSrc || dialog.querySelector(".photo").src };
   });
 
-test("a plate's photo opens its whole album at that photo; Esc closes and returns focus", { skip }, async () => {
+test("a plate's photo opens the plate's photos at it; Esc closes and returns focus", { skip }, async () => {
   const page = await open("/trai-he-pima/2016/");
   const plate = page.locator("[data-section=plates] .plate").first();
-  const total = Number((await plate.locator(":scope > div > .count").textContent()).match(/\d+/)[0]);
-  assert.ok(total > 5, "the first 2016 album has more photos than the plate shows");
+  const total = await plate.locator(".cell").count();
+  assert.equal(total, 5);
+  const count = Number((await plate.locator(":scope > div > .count").textContent()).match(/\d+/)[0]);
+  assert.ok(count > total, "the count is the Drive album's, more than the plate shows");
 
-  const third = plate.locator("[data-lightbox-open]").nth(3); // "Xem cả album" is the first opener
+  const third = plate.locator("[data-lightbox-open]").nth(2);
   await third.click();
   assert.equal((await shown(page)).count, `3 / ${total}`);
 
@@ -41,8 +43,9 @@ test("a plate's photo opens its whole album at that photo; Esc closes and return
   assert.equal(await shown(page), null);
   assert.ok(await third.evaluate((el) => el === document.activeElement), "focus is back on the photo");
 
-  await plate.getByRole("button", { name: "Xem cả album" }).click();
-  assert.equal((await shown(page)).count, `1 / ${total}`);
+  const all = plate.getByRole("link", { name: "Xem cả album" });
+  assert.match(await all.getAttribute("href"), /^https:\/\/drive\.google\.com\/drive\/folders\/[\w-]+$/);
+  assert.equal(await all.getAttribute("target"), "_blank");
   await page.context().close();
 });
 
