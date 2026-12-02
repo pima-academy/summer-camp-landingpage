@@ -41,13 +41,10 @@ const announcementSchema = z.strictObject({
   publishedAt: date,
 });
 
-/** One round of a funding programme that learners apply for. */
-const scholarshipSchema = z.strictObject({
-  /** Stable across runs. */
-  id,
-  /** Names the round: "Học bổng Vallet 2026". */
-  title: text,
-  provider: text.optional(),
+/** One scholarship as one scholarship source gives it: the facts that source states. */
+const listingSchema = z.strictObject({
+  /** The id of an entry of the snapshot's `sources`. */
+  source: text,
   /** Vietnam time; the latest one after an extension. */
   deadline: date.optional(),
   /** The source's words, never parsed into a number. */
@@ -58,6 +55,17 @@ const scholarshipSchema = z.strictObject({
   schools: z.array(text).min(1).optional(),
   /** Left out when both, or when the source does not say. */
   level: z.enum(["undergraduate", "graduate"]).optional(),
+});
+
+/** One round of a funding programme that learners apply for. */
+const scholarshipSchema = z.strictObject({
+  /** Stable across runs. */
+  id,
+  /** Names the round: "Học bổng Vallet 2026". */
+  title: text,
+  provider: text.optional(),
+  /** One per source that called for the scholarship. */
+  listings: z.array(listingSchema),
   announcements: z.array(announcementSchema),
 }).superRefine((scholarship, ctx) => {
   const calls = scholarship.announcements.filter((a) => a.kind === "call").length;
@@ -157,8 +165,8 @@ function where(json: unknown, path: PropertyKey[]): string {
 /**
  * The page's view of a snapshot: when it was made (`updatedAt`) and its scholarships in two
  * groups, as of the calendar date of `generatedAt` in Vietnam time (never the build date, so
- * one snapshot always builds the same page). A scholarship is open when it has no deadline or
- * its deadline is on or after that date.
+ * one snapshot always builds the same page). A scholarship is open when its listings state no
+ * deadline or the latest one they state is on or after that date.
  *
  * - `updatedAt`: `generatedAt` in Vietnam time, "HH:mm, dd/mm/yyyy".
  * - `open`: nearest deadline first, those without a deadline last.
@@ -170,7 +178,7 @@ function where(json: unknown, path: PropertyKey[]): string {
 export function scholarshipList(snapshot: Snapshot) {
   const now = vietnamTime(snapshot.generatedAt);
   const today = now.toISOString().slice(0, 10);
-  const isOpen = (s: Scholarship) => !s.deadline || s.deadline >= today;
+  const isOpen = (s: Scholarship) => (latestDeadline(s) ?? today) >= today;
   const sources = new Map(snapshot.sources.map(({ id, name, url }) => [id, { name, url }]));
   const listed = (s: Scholarship) => ({
     ...s,
@@ -188,12 +196,16 @@ export function scholarshipList(snapshot: Snapshot) {
 /** A scholarship as `scholarshipList` hands it to the page. */
 export type ListedScholarship = ReturnType<typeof scholarshipList>["open"][number];
 
-/** Earlier deadline first; no deadline after any deadline. */
+/** The latest deadline the scholarship's listings state; undefined when none states one. */
+const latestDeadline = (s: Scholarship) => s.listings.flatMap((l) => l.deadline ?? []).sort().at(-1);
+
+/** Earlier latest deadline first; no deadline after any deadline. */
 function byDeadline(a: Scholarship, b: Scholarship): number {
-  if (a.deadline === b.deadline) return 0;
-  if (!a.deadline) return 1;
-  if (!b.deadline) return -1;
-  return a.deadline < b.deadline ? -1 : 1;
+  const [x, y] = [latestDeadline(a), latestDeadline(b)];
+  if (x === y) return 0;
+  if (!x) return 1;
+  if (!y) return -1;
+  return x < y ? -1 : 1;
 }
 
 const byTitle = (a: Scholarship, b: Scholarship) => a.title.localeCompare(b.title, "vi");

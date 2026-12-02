@@ -26,12 +26,12 @@ function snapshot(scholarships, generatedAt = "2026-12-01T08:30:00+07:00") {
   };
 }
 
-/** A scholarship with one call, and the given deadline when there is one. */
+/** A scholarship with one listing, its call, and the given deadline when there is one. */
 function scholarship(title, deadline) {
   return {
     id: title.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
     title,
-    ...(deadline ? { deadline } : {}),
+    listings: [{ source: "src", ...(deadline ? { deadline } : {}) }],
     announcements: [{ kind: "call", title: `Thông báo ${title}`, url: "https://example.edu.vn/a", source: "src", publishedAt: "2026-11-01" }],
   };
 }
@@ -42,6 +42,13 @@ test("a scholarship whose deadline is today is open", () => {
   const { open, closed } = scholarshipList(snapshot([scholarship("A", "2026-12-01")]));
   assert.deepEqual(titles(open), ["A"]);
   assert.deepEqual(closed, []);
+});
+
+test("a scholarship closes after the latest deadline its listings state", () => {
+  const listings = [{ source: "a", deadline: "2026-12-02" }, { source: "b", deadline: "2026-11-23" }];
+  const on = (generatedAt) => scholarshipList(snapshot([{ ...scholarship("A"), listings }], generatedAt));
+  assert.deepEqual(titles(on("2026-12-02T08:30:00+07:00").open), ["A"]);
+  assert.deepEqual(titles(on("2026-12-03T08:30:00+07:00").closed), ["A"]);
 });
 
 test("today is the date of generatedAt in Vietnam time: 18:00 UTC on 1/12 is already 2/12", () => {
@@ -100,19 +107,19 @@ test("a scholarship's call comes first, then its other announcements by date, ea
       {
         id: "x",
         title: "X",
-        deadline: "2026-06-30",
+        listings: [{ source: "a", deadline: "2026-06-30" }],
         announcements: [
           post("result", "ket-qua", "b", "2026-08-01"),
           post("update", "gia-han", "a", "2026-06-20"),
           post("call", "thong-bao", "a", "2026-07-01"),
-          post("update", "bo-sung", "b", "2026-06-10"),
+          post("update", "bo-sung", "a", "2026-06-10"),
         ],
       },
     ],
   });
   assert.deepEqual(closed[0].announcements, [
     { kind: "call", title: "thong-bao", url: "https://a.edu.vn/thong-bao", publishedAt: "2026-07-01", source: { name: "Nguồn A", url: "https://a.edu.vn" } },
-    { kind: "update", title: "bo-sung", url: "https://b.edu.vn/bo-sung", publishedAt: "2026-06-10", source: { name: "Nguồn B", url: "https://b.edu.vn" } },
+    { kind: "update", title: "bo-sung", url: "https://a.edu.vn/bo-sung", publishedAt: "2026-06-10", source: { name: "Nguồn A", url: "https://a.edu.vn" } },
     { kind: "update", title: "gia-han", url: "https://a.edu.vn/gia-han", publishedAt: "2026-06-20", source: { name: "Nguồn A", url: "https://a.edu.vn" } },
     { kind: "result", title: "ket-qua", url: "https://b.edu.vn/ket-qua", publishedAt: "2026-08-01", source: { name: "Nguồn B", url: "https://b.edu.vn" } },
   ]);
@@ -131,20 +138,23 @@ test("the fixture parses: one source, ctsv.hcmus.edu.vn, generated on the mornin
 test("the fixture holds every case of spec #153", () => {
   const { open, closed } = scholarshipList(parseSnapshot(fixture));
   const all = [...open, ...closed];
+  const listings = all.flatMap((s) => s.listings);
+  const states = (s, fact) => s.listings.some((l) => fact in l);
   const kinds = (s) => s.announcements.map((a) => a.kind).sort().join();
-  assert.ok(open.some((s) => s.deadline), "an open scholarship with a deadline");
-  assert.ok(open.some((s) => !s.deadline), "an open scholarship without a deadline");
+  assert.ok(open.some((s) => states(s, "deadline")), "an open scholarship with a deadline");
+  assert.ok(open.some((s) => !states(s, "deadline")), "an open scholarship without a deadline");
   assert.ok(closed.some((s) => kinds(s) === "call"), "a closed scholarship with a call only");
   assert.ok(all.some((s) => kinds(s) === "call,update"), "a call with an update");
   assert.ok(all.some((s) => kinds(s) === "call,result"), "a call with a result");
   const results = all.flatMap((s) => s.announcements.filter((a) => a.kind === "result").map((a) => a.url));
   assert.ok(results.some((url, i) => results.indexOf(url) !== i), "one result shared by two scholarships");
-  assert.ok(all.some((s) => s.level === "graduate"), 'level: "graduate"');
-  assert.ok(all.some((s) => s.schools?.length), "schools set");
+  assert.ok(listings.some((l) => l.level === "graduate"), 'level: "graduate"');
+  assert.ok(listings.some((l) => l.schools?.length), "schools set");
   // Every call of the source states an amount, and the fixture leaves out only what a post leaves
-  // out (spec #153), so no scholarship of it lacks `amount`.
-  for (const field of ["provider", "deadline", "eligibility", "schools", "level"]) {
-    assert.ok(all.some((s) => !(field in s)), `${field} left out on a scholarship`);
+  // out (spec #153), so no listing of it lacks `amount`.
+  assert.ok(all.some((s) => !("provider" in s)), "provider left out on a scholarship");
+  for (const field of ["deadline", "eligibility", "schools", "level"]) {
+    assert.ok(listings.some((l) => !(field in l)), `${field} left out on a listing`);
   }
   const texts = JSON.stringify(fixture.scholarships);
   assert.match(texts, /<b>/, "a string that looks like markup");

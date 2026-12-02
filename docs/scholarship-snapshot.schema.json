@@ -54,33 +54,49 @@
             "type": "string",
             "minLength": 1
           },
-          "deadline": {
-            "type": "string",
-            "format": "date",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-          },
-          "amount": {
-            "type": "string",
-            "minLength": 1
-          },
-          "eligibility": {
-            "type": "string",
-            "minLength": 1
-          },
-          "schools": {
-            "minItems": 1,
+          "listings": {
             "type": "array",
             "items": {
-              "type": "string",
-              "minLength": 1
+              "type": "object",
+              "properties": {
+                "source": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "deadline": {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                },
+                "amount": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "eligibility": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "schools": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "level": {
+                  "type": "string",
+                  "enum": [
+                    "undergraduate",
+                    "graduate"
+                  ]
+                }
+              },
+              "required": [
+                "source"
+              ],
+              "additionalProperties": false
             }
-          },
-          "level": {
-            "type": "string",
-            "enum": [
-              "undergraduate",
-              "graduate"
-            ]
           },
           "announcements": {
             "type": "array",
@@ -127,6 +143,7 @@
         "required": [
           "id",
           "title",
+          "listings",
           "announcements"
         ],
         "additionalProperties": false

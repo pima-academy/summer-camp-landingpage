@@ -2,10 +2,11 @@
 // ScholarshipList: the scholarships of /hoc-bong/ (src/pages/hoc-bong.astro) in two groups
 // (scholarshipGroups): h2 "Đang nhận hồ sơ", always shown, with a line saying none is open when
 // it is empty, then h2 "Đã hết hạn" when a scholarship is closed. Each scholarship is a surface
-// card: its title as an h3, the facts its source gave, each under its label (a missing one left
-// out), then its announcements in scholarshipList's order (call first), each with its kind, its
-// title as a link to the announcement on its source, the source's name and the date. Every
-// value is snapshot text, rendered as plain text (never set:html). Used by hoc-bong only.
+// card: its title as an h3, its provider and the facts of its listing, each under its label (a
+// missing one left out), then its announcements in scholarshipList's order (call first), each
+// with its kind, its title as a link to the announcement on its source, the source's name and the
+// date. Every value is snapshot text, rendered as plain text (never set:html). Used by hoc-bong
+// only.
 import Section from "../../components/Section.astro";
 import { dayMonthYear, type ListedScholarship } from "../../lib/scholarship-snapshot";
 import { scholarshipGroups, type ListedScholarships } from "./scholarships";
@@ -25,11 +26,13 @@ const facts = (s: ListedScholarship) =>
   (
     [
       ["Đơn vị cấp", s.provider],
-      ["Hạn nộp hồ sơ", s.deadline && dayMonthYear(s.deadline), s.deadline],
-      ["Giá trị", s.amount],
-      ["Đối tượng", s.eligibility],
-      ["Chỉ dành cho sinh viên", s.schools?.join("; ")],
-      ["Bậc học", s.level && LEVELS[s.level]],
+      ...s.listings.flatMap((l) => [
+        ["Hạn nộp hồ sơ", l.deadline && dayMonthYear(l.deadline), l.deadline],
+        ["Giá trị", l.amount],
+        ["Đối tượng", l.eligibility],
+        ["Chỉ dành cho sinh viên", l.schools?.join("; ")],
+        ["Bậc học", l.level && LEVELS[l.level]],
+      ]),
     ] as [string, string | undefined, string?][]
   ).filter(([, value]) => value);
 ---
