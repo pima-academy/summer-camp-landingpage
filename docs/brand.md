@@ -112,7 +112,7 @@ The footer is a `--black` band: column headings `--pima-green`, text and links `
 | Kicker | `--font-size-kicker` | `--line-height-kicker` | extrabold, uppercase, `--letter-spacing-kicker` | `--black`, under a short `--pima-green` rule aligned with the block |
 | Big numbers | `--font-size-big-number` | | `--font-weight-black` | `--pima-dark-green` |
 | Display (big type that is not a heading level, or a page's one big title) | `--font-size-display-2`: page titles (the `PageTitle` primitive, never below `--font-size-h1`), the camp archive page's topic, the Về chúng tôi closing line; the larger `--font-size-display`: the talent network's big number | `--line-height-display` | `--font-weight-black`, `--letter-spacing-display` | a text role of its tone (`--white` or `--pima-pale-lime` on dark green) |
-| Dates, names (milestones, testimonials) | `--font-size-body` | | extrabold | `--pima-dark-green` |
+| Dates, names (milestones, testimonials, scholarship sources) | `--font-size-body` | | extrabold | `--pima-dark-green` |
 | Nav links | | | semibold | `--gray-1` |
 | Captions and small text (form fields, tags, the footer credit) | `--font-size-small` | | regular | `--gray-1` for captions |
 
