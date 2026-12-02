@@ -152,6 +152,9 @@
      and the shortest dotted leader between an entry and its links; redeclared at the end. */
   --width-toc-number: 2.5rem;
   --width-toc-leader-min: 2rem;
+  /* A bar of the scholarship calendar, and the lines across it (today, an earlier deadline). */
+  --size-calendar-bar: 1.5rem;
+  --border-width-calendar-line: 2px;
   /* The accent rule down the left of a block (a camp archive cover date, a project solution). */
   --border-width-rule-accent: 4px;
 
@@ -215,6 +218,11 @@
   --color-background-footer: var(--black);
   --color-background-accent: var(--pima-green);
   --color-background-form-error: var(--gray-5);
+  /* The scholarship calendar's bars: PiMA Green (--color-background-accent), orange when the next
+     deadline is close, and a lighter mix of either once only some sources still take applications. */
+  --color-background-calendar-soon: var(--secondary-orange);
+  --color-background-calendar-partial: color-mix(in srgb, var(--pima-green) 40%, var(--white));
+  --color-background-calendar-soon-partial: color-mix(in srgb, var(--secondary-orange) 40%, var(--white));
   /* The "No items found." box of a dev-only empty list (old `.w-dyn-empty`). */
   --color-background-empty-list: var(--gray-4);
   --color-background-slider-dot: var(--gray-2);
@@ -255,6 +263,9 @@
   --color-border-field: var(--gray-2);
   --color-border-field-focus: var(--pima-dark-green);
   --color-border-footer: var(--gray-1);
+  /* A bar of the scholarship calendar, and the lines across it (today, an earlier deadline). */
+  --size-calendar-bar: 1.5rem;
+  --border-width-calendar-line: 2px;
   /* The accent rule down the left of a block (--border-width-rule-accent). */
   --color-border-rule-accent: var(--pima-green);
 

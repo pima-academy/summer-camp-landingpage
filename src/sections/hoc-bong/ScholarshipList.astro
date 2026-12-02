@@ -1,138 +1,229 @@
 ---
-// ScholarshipList: the scholarships of /hoc-bong/ (src/pages/hoc-bong.astro) in two groups
-// (scholarshipGroups): h2 "Đang nhận hồ sơ", always shown, with a line saying none is open when
-// it is empty, then h2 "Đã hết hạn" when a scholarship is closed. Each scholarship is a surface
-// card: its title as an h3, then its parts (partsOf). With one listing, that is the facts its
-// source gave, each under its label (a missing one left out), and all its announcements, call
-// first, each with its kind, its title as a link to the announcement on its source, the source's
-// name and the date. With several, the provider and the earliest and latest deadline, then a block
-// per source under its name as an h4, with that source's own facts and announcements. Every value
-// is snapshot text, rendered as plain text (never set:html). Used by hoc-bong only.
+// ScholarshipList: every scholarship of /hoc-bong/ (src/pages/hoc-bong.astro) as a surface card,
+// below the calendar, in two groups: h2 "Đang nhận hồ sơ", with a line saying none is open when it
+// is empty, then h2 "Đã hết hạn", folded, and hidden when it is empty.
+//
+// A card is the target of its calendar row (its id is the scholarship's). It holds the title as an
+// h3 and what all its sources share (sharedFacts: provider, deadline, level), then an entry per
+// source (entriesOf) under the source's name as an h4: the facts that source gave, its call as
+// "Xem thông báo" with its date, its updates and results under their own titles, and, folded, the
+// two long facts: who may apply and, when they are several, the schools. Every value is snapshot
+// text, rendered as plain text (never set:html).
+//
+// The calendar's script moves a card to the closed group once its last deadline is over
+// (ScholarshipCalendar; `data-group`, `data-empty`). The script here unfolds that group when the
+// address names one of its cards. Used by hoc-bong only.
+import Icon from "../../components/Icon.astro";
 import Section from "../../components/Section.astro";
-import { dayMonthYear, type ListedScholarship } from "../../lib/scholarship-snapshot";
-import { scholarshipGroups, type ListedScholarships } from "./scholarships";
+import type { ListedScholarship } from "../../lib/scholarship-snapshot";
+import { dayMonthYear } from "../../lib/vietnam-date";
+import type { ListedScholarships } from "./scholarships";
 
 interface Props {
   /** The page's view of the snapshot (loadScholarships). */
   list: ListedScholarships;
 }
 
-const groups = scholarshipGroups(Astro.props.list);
+const { open, closed } = Astro.props.list;
+
+type Listing = ListedScholarship["listings"][number];
 
 const LEVELS = { undergraduate: "Đại học", graduate: "Sau đại học" };
 const KINDS = { call: "Thông báo", update: "Cập nhật", result: "Kết quả" };
 
 /** A fact as [label, value, date?]; without a value it is left out. */
 type Fact = [label: string, value: string | undefined, date?: string];
-const dateFact = (label: string, date?: string): Fact => [label, date && dayMonthYear(date), date];
+const stated = (facts: Fact[]) => facts.filter(([, value]) => value);
 
-/** The facts a listing states, in the page's order. */
-const factsOf = (l: ListedScholarship["listings"][number]): Fact[] => [
-  dateFact("Hạn nộp hồ sơ", l.deadline),
-  ["Giá trị", l.amount],
-  ["Đối tượng", l.eligibility],
-  ["Chỉ dành cho sinh viên", l.schools?.join("; ")],
-  ["Bậc học", l.level && LEVELS[l.level]],
+/** A deadline, or that the source gives none: the one fact whose absence is said. */
+const deadlineFact = (label: string, date?: string): Fact => [label, date ? dayMonthYear(date) : "Nguồn không ghi", date];
+const levelFact = (level: Listing["level"]): Fact => ["Bậc học", level && LEVELS[level]];
+
+/** Whether every listing gives the same `fact`, or none gives it. */
+const same = (s: ListedScholarship, fact: "deadline" | "level") => new Set(s.listings.map((l) => l[fact])).size === 1;
+
+/** The facts of the whole card: those its listings share, and the two ends of deadlines that differ. */
+const sharedFacts = (s: ListedScholarship) =>
+  stated([
+    ["Đơn vị cấp", s.provider],
+    ...(same(s, "deadline") ? [deadlineFact("Hạn nộp hồ sơ", s.deadlines[0])] : []),
+    ...(s.deadlines.length > 1 ? [deadlineFact("Hạn sớm nhất", s.deadlines[0]), deadlineFact("Hạn trễ nhất", s.deadlines.at(-1))] : []),
+    ...(same(s, "level") ? [levelFact(s.listings[0].level)] : []),
+  ]);
+
+/** A card's entries: one per listing, then one per source with announcements only. */
+const entriesOf = (s: ListedScholarship) => [
+  ...s.listings.map((l) => {
+    const [call, ...others] = l.announcements;
+    const severalSchools = l.schools && l.schools.length > 1;
+    return {
+      source: l.source.name,
+      call,
+      others,
+      facts: stated([
+        ...(same(s, "deadline") ? [] : [deadlineFact("Hạn nộp hồ sơ", l.deadline)]),
+        ["Giá trị", l.amount],
+        ["Chỉ dành cho sinh viên", severalSchools ? `${l.schools!.length} trường` : l.schools?.[0]],
+        ...(same(s, "level") ? [] : [levelFact(l.level)]),
+      ]),
+      folded: stated([
+        ["Đối tượng", l.eligibility],
+        ["Danh sách trường", severalSchools ? l.schools!.join("; ") : undefined],
+      ]),
+    };
+  }),
+  ...s.otherSources.map((o) => ({ source: o.source.name, call: undefined, others: o.announcements, facts: [], folded: [] })),
 ];
 
-/** A part of a card: facts and announcements, under the name of the source when they are one source's. */
-interface Part {
-  source?: string;
-  facts: Fact[];
-  announcements: ListedScholarship["announcements"];
-}
-
-/** A card's parts: one with everything for a scholarship of one listing, else what its listings share, then each source's. */
-function partsOf(s: ListedScholarship): Part[] {
-  const provider: Fact = ["Đơn vị cấp", s.provider];
-  if (s.listings.length === 1) {
-    return [{ facts: [provider, ...factsOf(s.listings[0])], announcements: s.announcements }];
-  }
-  const deadlines =
-    s.earliestDeadline === s.latestDeadline
-      ? [dateFact("Hạn nộp hồ sơ", s.latestDeadline)]
-      : [dateFact("Hạn sớm nhất", s.earliestDeadline), dateFact("Hạn trễ nhất", s.latestDeadline)];
-  return [
-    { facts: [provider, ...deadlines], announcements: [] },
-    ...s.listings.map((l) => ({ source: l.source.name, facts: factsOf(l), announcements: l.announcements })),
-    ...s.otherSources.map((o) => ({ source: o.source.name, facts: [], announcements: o.announcements })),
-  ];
-}
+const groups = [
+  { name: "open", heading: "Đang nhận hồ sơ", scholarships: open },
+  { name: "closed", heading: "Đã hết hạn", scholarships: closed },
+];
 ---
 
 <Section name="scholarship-list" width="large" spacing="medium">
   {
-    groups.map((group) => (
-      <div class="group">
-        <h2>{group.heading}</h2>
-        {group.scholarships.length ? (
-          <ul role="list" class="cards">
-            {group.scholarships.map((s) => (
-              <li class="card" data-tone="surface">
-                <h3 class="title">{s.title}</h3>
-                {partsOf(s).map((part) => {
-                  const facts = part.facts.filter(([, value]) => value);
-                  return (
-                    <div class:list={["part", { block: part.source }]}>
-                      {part.source && <h4 class="source">{part.source}</h4>}
-                      {facts.length > 0 && (
-                        <dl class="facts">
-                          {facts.map(([label, value, date]) => (
-                            <div>
-                              <dt>{label}</dt>
-                              <dd>{date ? <time datetime={date}>{value}</time> : value}</dd>
-                            </div>
-                          ))}
-                        </dl>
-                      )}
-                      {part.announcements.length > 0 && (
-                        <ul role="list" class="announcements">
-                          {part.announcements.map((a) => (
-                            <li>
-                              <p class="kind">{KINDS[a.kind]}</p>
-                              <p class="link">
-                                <a href={a.url} target="_blank" rel="noopener">
-                                  {a.title}
-                                </a>
-                              </p>
-                              <p class="meta">
-                                {!part.source && <span>{a.source.name}</span>} <time datetime={a.publishedAt}>{dayMonthYear(a.publishedAt)}</time>
-                              </p>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </div>
-                  );
-                })}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p class="empty">{group.empty}</p>
-        )}
-      </div>
-    ))
+    groups.map(({ name, heading, scholarships }) => {
+      const cards = (
+        <ul role="list" class="cards">
+          {scholarships.map((s) => (
+            <li class="card" id={s.id} data-tone="surface">
+              <h3>{s.title}</h3>
+              <dl class="shared">
+                {sharedFacts(s).map(([label, value, date]) => (
+                  <div>
+                    <dt>{label}</dt>
+                    <dd>{date ? <time datetime={date}>{value}</time> : value}</dd>
+                  </div>
+                ))}
+              </dl>
+              {entriesOf(s).map(({ source, call, others, facts, folded }) => (
+                <div class="entry">
+                  <h4>{source}</h4>
+                  <div class="told">
+                    {facts.length > 0 && (
+                      <dl>
+                        {facts.map(([label, value, date]) => (
+                          <div>
+                            <dt>{label}</dt>
+                            <dd>{date ? <time datetime={date}>{value}</time> : value}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    )}
+                    {others.length > 0 && (
+                      <ul role="list" class="others">
+                        {others.map((a) => (
+                          <li>
+                            <span class="kind">{KINDS[a.kind]}</span>
+                            <a href={a.url} target="_blank" rel="noopener">
+                              {a.title}
+                            </a>
+                            <time datetime={a.publishedAt}>{dayMonthYear(a.publishedAt)}</time>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    {folded.length > 0 && (
+                      <details class="more">
+                        <summary>
+                          {folded.map(([label], i) => (i ? label.toLowerCase() : label)).join(" và ")}
+                          <Icon name="chevron-down" size="16" />
+                        </summary>
+                        {folded.map(([label, value]) => (
+                          <p>
+                            {folded.length > 1 && <strong>{label}: </strong>}
+                            {value}
+                          </p>
+                        ))}
+                      </details>
+                    )}
+                  </div>
+                  {call && (
+                    <p class="call">
+                      <a href={call.url} target="_blank" rel="noopener" aria-label={`Xem thông báo: ${call.title}`}>
+                        Xem thông báo
+                      </a>
+                      <span class="posted">
+                        đăng ngày <time datetime={call.publishedAt}>{dayMonthYear(call.publishedAt)}</time>
+                      </span>
+                    </p>
+                  )}
+                </div>
+              ))}
+            </li>
+          ))}
+        </ul>
+      );
+      return name === "open" ? (
+        <div data-group="open">
+          <h2>{heading}</h2>
+          <p class="empty" data-empty hidden={scholarships.length > 0}>
+            Hiện chưa có học bổng nào đang nhận hồ sơ.
+          </p>
+          {cards}
+        </div>
+      ) : (
+        <details class="closed" data-group="closed" hidden={!scholarships.length}>
+          <summary>
+            <h2>{heading}</h2>
+            <Icon name="chevron-down" size="32" />
+          </summary>
+          {cards}
+        </details>
+      );
+    })
   }
 </Section>
 
+<script>
+  /** Unfolds the closed group when the address names one of its cards, then goes to the card. */
+  function showTarget() {
+    const card = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    const group = card && card.closest<HTMLDetailsElement>("details[data-group]:not([open])");
+    if (!group) return;
+    group.open = true;
+    card.scrollIntoView();
+  }
+  // After the calendar's script, which may have moved the card.
+  window.addEventListener("load", showTarget);
+  window.addEventListener("hashchange", showTarget);
+</script>
+
 <style>
-  .group + .group {
+  h2 {
+    margin: 0;
+  }
+
+  .closed {
     margin-top: var(--space-16);
   }
 
-  h2 {
-    margin: 0 0 var(--space-6);
+  summary {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    width: fit-content;
+    list-style: none;
+    cursor: pointer;
   }
 
-  /* One two-column grid for the whole group, shared down through subgrids, so every card's fact
-     labels and announcement kinds line up in one column and their values in the other. */
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  summary svg {
+    color: var(--color-icon-control);
+  }
+
+  details[open] > summary svg {
+    transform: rotate(180deg);
+  }
+
   .cards {
     display: grid;
-    grid-template-columns: max-content minmax(0, 1fr);
-    column-gap: var(--space-8);
     row-gap: var(--space-4);
-    margin: 0;
+    margin: var(--space-6) 0 0;
     padding: 0;
     list-style: none;
   }
@@ -140,72 +231,58 @@ function partsOf(s: ListedScholarship): Part[] {
   .card {
     padding: var(--space-6) var(--space-8);
     border-radius: var(--radius);
-    color: var(--color-text);
   }
 
-  .card,
-  .title,
-  .part,
-  .source,
-  .facts,
-  .announcements,
-  .facts > div,
-  .announcements > li {
-    grid-column: 1 / -1;
+  /* The card a calendar row or a shared link leads to. */
+  .card:target {
+    outline: var(--border-width-rule-accent) solid var(--color-border-rule-accent);
   }
 
-  .title {
+  h3 {
     margin: 0;
   }
 
-  .card,
-  .part,
-  .facts,
-  .announcements,
-  .facts > div,
-  .announcements > li {
-    display: grid;
-    grid-template-columns: subgrid;
-  }
-
-  .facts {
-    row-gap: var(--space-2);
-    margin: var(--space-5) 0 0;
-  }
-
-  dt {
-    color: var(--color-text-muted);
-    font-weight: var(--font-weight-semibold);
-  }
-
+  dl,
   dd {
     margin: 0;
   }
 
-  /* Values keep a readable line length on wide screens. */
-  dd,
-  .link,
-  .meta {
-    max-width: var(--width-small);
+  dt {
+    color: var(--color-text-muted);
   }
 
-  .announcements {
-    row-gap: var(--space-4);
-    margin: var(--space-6) 0 0;
-    padding: var(--space-6) 0 0;
+  .shared {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-8);
+    margin-top: var(--space-2);
+  }
+
+  .shared > div {
+    display: flex;
+    gap: var(--space-2);
+  }
+
+  .shared dt {
+    flex: none;
+  }
+
+  .shared dd {
+    font-weight: var(--font-weight-bold);
+  }
+
+  /* One source's entry: its name, what it says, its call. */
+  .entry {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 6fr) max-content;
+    column-gap: var(--space-8);
+    margin-top: var(--space-4);
+    padding-top: var(--space-4);
     border-top: 1px solid var(--color-border);
-    list-style: none;
   }
 
-  /* One source's part of a scholarship with several: a rule above it, its name as a name
-     (docs/brand.md, Typography), and no rule between its facts and its announcements. */
-  .block {
-    margin-top: var(--space-6);
-    padding-top: var(--space-6);
-    border-top: 1px solid var(--color-border);
-  }
-
-  .source {
+  /* A source's name is a name (docs/brand.md, Typography). */
+  h4 {
     margin: 0;
     color: var(--color-text-accent);
     font-size: var(--font-size-body);
@@ -214,39 +291,67 @@ function partsOf(s: ListedScholarship): Part[] {
     letter-spacing: normal;
   }
 
-  .block .facts,
-  .block .announcements {
-    margin-top: var(--space-4);
-    padding-top: 0;
-    border-top: 0;
+  .told {
+    display: grid;
+    row-gap: var(--space-2);
+    align-content: start;
   }
 
-  .announcements p {
+  .told dt,
+  .told dd {
+    display: inline;
+  }
+
+  .told dt {
+    margin-right: var(--space-1);
+  }
+
+  .told dt::after {
+    content: ":";
+  }
+
+  .others {
     margin: 0;
+    padding: 0;
+    list-style: none;
   }
 
   .kind {
-    grid-row: 1 / span 2;
+    margin-right: var(--space-2);
     color: var(--color-text-accent);
     font-weight: var(--font-weight-bold);
   }
 
-  .link,
-  .meta {
-    grid-column: 2;
+  .others time {
+    margin-left: var(--space-2);
   }
 
-  .link a {
-    font-weight: var(--font-weight-semibold);
-  }
-
-  .meta {
+  .others time,
+  .posted {
     color: var(--color-text-muted);
     font-size: var(--font-size-small);
   }
 
-  .meta span + time::before {
-    content: "· ";
+  .more summary {
+    color: var(--color-link);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .more summary:hover {
+    color: var(--color-link-hover);
+  }
+
+  .more p {
+    margin: var(--space-2) 0 0;
+  }
+
+  .call {
+    margin: 0;
+  }
+
+  .call a {
+    display: block;
+    font-weight: var(--font-weight-bold);
   }
 
   time {
@@ -254,34 +359,29 @@ function partsOf(s: ListedScholarship): Part[] {
   }
 
   .empty {
-    margin: 0;
+    margin: var(--space-6) 0 0;
     color: var(--color-text-muted);
   }
 
-  @media screen and (max-width: 767px) {
-    .group + .group {
-      margin-top: var(--space-12);
+  @media screen and (max-width: 991px) {
+    .entry {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: var(--space-2);
     }
 
-    .cards {
-      grid-template-columns: minmax(0, 1fr);
+    .call a {
+      display: inline;
+      margin-right: var(--space-2);
+    }
+  }
+
+  @media screen and (max-width: 767px) {
+    .closed {
+      margin-top: var(--space-12);
     }
 
     .card {
       padding: var(--space-5);
-    }
-
-    .facts {
-      row-gap: var(--space-3);
-    }
-
-    .kind {
-      grid-row: auto;
-    }
-
-    .link,
-    .meta {
-      grid-column: 1;
     }
   }
 </style>

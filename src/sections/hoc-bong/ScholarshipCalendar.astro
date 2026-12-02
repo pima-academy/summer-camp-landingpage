@@ -1,0 +1,377 @@
+---
+// ScholarshipCalendar: the scholarship calendar of /hoc-bong/ (src/pages/hoc-bong.astro; GLOSSARY,
+// ADR 0008), above the list. Five weeks of days from the Monday of the snapshot's week, and a row
+// per open scholarship in the list's order, however many sources called for it: its title, and a
+// bar from its earliest call to its latest deadline with the deadline written at its end. After the
+// earliest of several deadlines the bar is lighter, and each deadline before the latest is a gap in it.
+// A bar that runs past the last day ends in an arrow and the full date; a scholarship without a
+// deadline has no bar. Each row links to its card in ScholarshipList (#<id>). On a phone the title
+// stands over its bar and the head shows weeks in place of days; nothing scrolls sideways.
+//
+// Built as of the snapshot's date, then brought to the real date in Vietnam by the script below: the
+// line of today, the countdowns and colours; a scholarship whose last deadline is over since leaves
+// the calendar, and its card moves to the list's closed group. The days shown and the order stay
+// the build's. The positions and labels are src/lib/scholarship-calendar.ts. Used by hoc-bong only.
+import Icon from "../../components/Icon.astro";
+import Section from "../../components/Section.astro";
+import { barOf, calendarStart, CALENDAR_DAYS, columnOf, labelOf, SOON_DAYS } from "../../lib/scholarship-calendar";
+import { addDays, dayMonth } from "../../lib/vietnam-date";
+import type { ListedScholarships } from "./scholarships";
+
+interface Props {
+  /** The page's view of the snapshot (loadScholarships). */
+  list: ListedScholarships;
+}
+
+const { today, open } = Astro.props.list;
+const start = calendarStart(today);
+const todayColumn = columnOf(today, start);
+
+const days = Array.from({ length: CALENDAR_DAYS }, (_, i) => addDays(start, i));
+const weeks = days.filter((_, i) => i % 7 === 0);
+/** The calendar's months as their name and first and last column; one of a few days only has no room for its name. */
+const months = [...Map.groupBy(days, (d) => d.slice(0, 7))].map(([month, of]) => ({
+  name: of.length > 4 ? `Tháng ${Number(month.slice(5))}/${month.slice(0, 4)}` : "",
+  from: columnOf(of[0], start)!,
+  to: columnOf(of.at(-1)!, start)! + 1,
+}));
+
+const rows = open.map((s) => ({
+  ...s,
+  bar: barOf(s.calledOn, s.deadlines, start),
+  label: labelOf(s.deadlines, today, start),
+}));
+const column = ({ from, to }: { from: number; to: number }) => `grid-column: ${from} / ${to}`;
+---
+
+{
+  rows.length > 0 && (
+    <Section name="scholarship-calendar" width="large" spacing="medium" class="calendar">
+      <h2>Lịch học bổng</h2>
+      <div class="chart" data-start={start} data-today={today}>
+        <div class="head" aria-hidden="true">
+          <div class="months">
+            {months.map((m) => (
+              <span style={column(m)}>{m.name}</span>
+            ))}
+          </div>
+          <div class="days">
+            {days.map((d) => (
+              <span data-day={d} data-tone={d === today ? "dark-green" : undefined}>
+                {Number(d.slice(8))}
+              </span>
+            ))}
+          </div>
+          <div class="weeks">
+            {weeks.map((d) => (
+              <span>{dayMonth(d)}</span>
+            ))}
+          </div>
+        </div>
+        <ul role="list" class="rows">
+          {rows.map(({ id, title, deadlines, bar, label }) => (
+            <li>
+              <a class="row" href={`#${id}`} data-deadlines={deadlines.join(" ")} data-soon={label.soon}>
+                <span class="name">{title}</span>
+                <span class="track">
+                  {bar?.full && <span class="bar" style={column(bar.full)} />}
+                  {bar?.partial && <span class="bar partial" style={column(bar.partial)} />}
+                  {bar?.marks.map((m) => <span class="mark" style={`grid-column: ${m}`} />)}
+                  {bar && <span class="today" style={`grid-column: ${todayColumn}`} />}
+                  <span class:list={["label", { inside: bar?.labelInside }]} style={column(bar?.label ?? { from: 1, to: CALENDAR_DAYS + 1 })}>
+                    <span data-label>{label.text}</span>
+                    {bar?.beyond && <Icon name="arrow-right" size="text" />}
+                  </span>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div class="legend">
+        <p>Mỗi thanh kéo dài từ ngày đăng thông báo đến hạn nộp hồ sơ.</p>
+        <ul role="list">
+          <li>
+            <span class="swatch" /> Đang nhận hồ sơ
+          </li>
+          <li data-soon="true">
+            <span class="swatch" /> Còn {SOON_DAYS} ngày trở xuống
+          </li>
+          {open.some((s) => s.deadlines.length > 1) && (
+            <li>
+              <span class="swatch partial" /> Chỉ một số nguồn còn nhận hồ sơ
+            </li>
+          )}
+        </ul>
+      </div>
+    </Section>
+  )
+}
+
+<script>
+  import { columnOf, isOpen, labelOf } from "../../lib/scholarship-calendar";
+  import { vietnamDate } from "../../lib/vietnam-date";
+
+  const chart = document.querySelector<HTMLElement>("[data-section=scholarship-calendar] [data-start]");
+
+  if (chart) {
+    const start = chart.dataset.start!;
+    // Never before the snapshot's date: a clock set wrong must not reopen what the build closed.
+    const now = vietnamDate(Date.now());
+    const today = now > chart.dataset.today! ? now : chart.dataset.today!;
+    if (today !== chart.dataset.today) bringTo(chart, start, today);
+  }
+
+  /** Brings the calendar, and the list's two groups, from the snapshot's date to `today`. */
+  function bringTo(chart: HTMLElement, start: string, today: string) {
+    chart.dataset.today = today;
+    for (const day of chart.querySelectorAll<HTMLElement>("[data-day]")) {
+      if (day.dataset.day === today) day.dataset.tone = "dark-green";
+      else delete day.dataset.tone;
+    }
+    const column = columnOf(today, start);
+    for (const line of chart.querySelectorAll<HTMLElement>(".today")) {
+      line.hidden = !column;
+      if (column) line.style.gridColumn = String(column);
+    }
+
+    const ended: { card: HTMLElement; deadline: string }[] = [];
+    for (const row of chart.querySelectorAll<HTMLAnchorElement>(".row")) {
+      const deadlines = row.dataset.deadlines!.split(" ").filter(Boolean);
+      if (isOpen(deadlines, today)) {
+        const { text, soon } = labelOf(deadlines, today, start);
+        row.querySelector("[data-label]")!.textContent = text;
+        row.dataset.soon = String(soon);
+      } else {
+        ended.push({ card: document.getElementById(row.hash.slice(1))!, deadline: deadlines.at(-1)! });
+        row.parentElement!.remove();
+      }
+    }
+    if (!ended.length) return;
+
+    // They ended after every scholarship the build closed, so they come first, latest deadline first.
+    ended.sort((a, b) => b.deadline.localeCompare(a.deadline));
+    const group = (name: string) => document.querySelector<HTMLElement>(`[data-group=${name}]`)!;
+    group("closed").querySelector("ul")!.prepend(...ended.map((e) => e.card));
+    group("closed").hidden = false;
+    if (!chart.querySelector(".row")) {
+      chart.closest<HTMLElement>("[data-section]")!.hidden = true;
+      group("open").querySelector<HTMLElement>("[data-empty]")!.hidden = false;
+    }
+  }
+</script>
+
+<style>
+  .calendar {
+    /* The list below continues this section on the same white. */
+    margin-bottom: calc(-1 * var(--space-16));
+  }
+
+  h2 {
+    margin: 0 0 var(--space-6);
+  }
+
+  .chart {
+    font-size: var(--font-size-small);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* The titles' column and the days' column, the same in the head and in every row. */
+  .head,
+  .row {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 7fr);
+    column-gap: var(--space-6);
+  }
+
+  /* One grid column per day (CALENDAR_DAYS), in the head and in every row. */
+  .months,
+  .days,
+  .track {
+    display: grid;
+    grid-column: 2;
+    grid-template-columns: repeat(35, minmax(0, 1fr));
+  }
+
+  .months {
+    font-weight: var(--font-weight-bold);
+  }
+
+  .days {
+    padding: var(--space-1) 0;
+    color: var(--color-text-muted);
+    text-align: center;
+  }
+
+  .days [data-tone] {
+    font-weight: var(--font-weight-bold);
+  }
+
+  .weeks {
+    display: none;
+  }
+
+  .rows {
+    margin: 0;
+    padding: 0;
+    border-bottom: 1px solid var(--color-border);
+    list-style: none;
+  }
+
+  .row {
+    border-top: 1px solid var(--color-border);
+    color: var(--color-text);
+    text-decoration: none;
+  }
+
+  .name {
+    display: -webkit-box;
+    align-self: center;
+    margin: var(--space-2) 0;
+    overflow: hidden;
+    font-weight: var(--font-weight-semibold);
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .row:hover .name,
+  .row:focus-visible .name {
+    text-decoration: underline;
+  }
+
+  /* A line at every Monday, a week being a fifth of the track. */
+  .track {
+    align-items: center;
+    background-image: linear-gradient(to right, var(--color-border) 1px, transparent 1px);
+    background-size: 20% 100%;
+  }
+
+  .track > * {
+    grid-row: 1;
+  }
+
+  .bar,
+  .mark {
+    height: var(--size-calendar-bar);
+  }
+
+  .bar,
+  .swatch {
+    background-color: var(--color-background-accent);
+  }
+
+  .partial {
+    background-color: var(--color-background-calendar-partial);
+  }
+
+  [data-soon="true"] .bar,
+  [data-soon="true"] .swatch {
+    background-color: var(--color-background-calendar-soon);
+  }
+
+  [data-soon="true"] .partial {
+    background-color: var(--color-background-calendar-soon-partial);
+  }
+
+  /* A deadline before the latest one: a gap in the bar at the end of its day, light so that a
+     label over it stays readable. */
+  .mark {
+    border-right: var(--border-width-calendar-line) solid var(--color-background);
+  }
+
+  .today {
+    align-self: stretch;
+    justify-self: center;
+    border-left: var(--border-width-calendar-line) solid var(--color-text-accent);
+  }
+
+  .label {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: 0 var(--space-2);
+    font-weight: var(--font-weight-bold);
+    white-space: nowrap;
+  }
+
+  .inside {
+    justify-content: flex-end;
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-8);
+    margin-top: var(--space-4);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-small);
+  }
+
+  .legend p {
+    margin: 0;
+  }
+
+  .legend ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-6);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .legend li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .swatch {
+    width: 1em;
+    height: 1em;
+  }
+
+  /* breakpoint-exception: from 992 px to here the days' columns are barely wider than two digits, so
+     every other number is left out (never today's). */
+  @media screen and (max-width: 1199px) {
+    .days span:nth-child(even):not([data-tone]) {
+      visibility: hidden;
+    }
+  }
+
+  /* No room for a number per day beside the titles: weeks in the head, each title over its bar. */
+  @media screen and (max-width: 991px) {
+    .head,
+    .row {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .months,
+    .days {
+      display: none;
+    }
+
+    .weeks {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      padding-bottom: var(--space-1);
+      color: var(--color-text-muted);
+    }
+
+    .track {
+      grid-column: 1;
+      padding-bottom: var(--space-3);
+    }
+
+    .name {
+      margin-bottom: var(--space-1);
+    }
+  }
+
+  @media screen and (max-width: 767px) {
+    .calendar {
+      margin-bottom: calc(-1 * var(--space-8));
+    }
+  }
+</style>

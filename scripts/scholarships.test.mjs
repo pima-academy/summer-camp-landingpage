@@ -7,7 +7,6 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseSnapshot, scholarshipList } from "../src/lib/scholarship-snapshot.ts";
-import { scholarshipGroups } from "../src/sections/hoc-bong/scholarships.ts";
 import { builtFile, builtPage, distSkip as skip } from "./built-site.mjs";
 import { linksIn, root, textOf as text } from "./test-lib.mjs";
 
@@ -162,13 +161,16 @@ test("a scholarship's call comes first, then its other announcements by date, ea
   ]);
 });
 
-test("a scholarship gives the earliest and the latest deadline its listings state", () => {
-  const [several, one, none] = scholarshipList(
-    snapshot([scholarship("A", "2026-12-20", undefined, "2026-12-05"), scholarship("B", "2026-12-10"), scholarship("C", undefined, undefined)]),
-  ).open;
-  assert.deepEqual([several.earliestDeadline, several.latestDeadline], ["2026-12-05", "2026-12-20"]);
-  assert.deepEqual([one.earliestDeadline, one.latestDeadline], ["2026-12-10", "2026-12-10"]);
-  assert.deepEqual([none.earliestDeadline, none.latestDeadline], [undefined, undefined]);
+test("a scholarship gives the distinct deadlines its listings state, earliest first, and the day of its earliest call", () => {
+  const { open } = scholarshipList(
+    snapshot([
+      scholarship("A", "2026-12-20", undefined, "2026-12-05"),
+      scholarship("B", "2026-12-10", "2026-12-10"),
+      scholarship("C", undefined, undefined),
+    ]),
+  );
+  assert.deepEqual(open.map((s) => s.deadlines), [["2026-12-05", "2026-12-20"], ["2026-12-10"], []]);
+  assert.deepEqual(scholarshipList(manySources()).open.map((s) => s.calledOn), ["2026-11-01"]);
 });
 
 /** A scholarship three sources called for ("c" first, "a" and "b" on one day) and "d" and "e" gave only results of. */
@@ -245,8 +247,8 @@ test("the fixture holds every case of spec #153", () => {
   assert.ok(listings.some((l) => l.level === "graduate"), 'level: "graduate"');
   assert.ok(listings.some((l) => l.schools?.length), "schools set");
   const several = all.filter((s) => s.listings.length > 1);
-  assert.ok(several.some((s) => s.earliestDeadline !== s.latestDeadline), "two listings with different deadlines");
-  assert.ok(several.some((s) => s.earliestDeadline === s.latestDeadline), "two listings with the same deadline");
+  assert.ok(several.some((s) => s.deadlines.length === 2), "two listings with different deadlines");
+  assert.ok(several.some((s) => s.deadlines.length === 1), "two listings with the same deadline");
   // Every call of the sources states an amount, and the fixture leaves out only what a post leaves
   // out (spec #153), so no listing of it lacks `amount`.
   assert.ok(all.some((s) => !("provider" in s)), "provider left out on a scholarship");
@@ -260,24 +262,6 @@ test("the fixture holds every case of spec #153", () => {
 test("updatedAt is generatedAt in Vietnam time, HH:mm, dd/mm/yyyy", () => {
   assert.equal(scholarshipList(snapshot([], "2026-12-01T08:30:00+07:00")).updatedAt, "08:30, 01/12/2026");
   assert.equal(scholarshipList(snapshot([], "2026-12-01T18:05:00Z")).updatedAt, "01:05, 02/12/2026");
-});
-
-// ---- The groups the page shows ----------------------------------------------------------------
-
-test('"Đang nhận hồ sơ" is always shown, and says so when no scholarship is open', () => {
-  const groups = scholarshipGroups(scholarshipList(snapshot([scholarship("Cũ", "2025-06-10")])));
-  assert.deepEqual(
-    groups.map((g) => [g.heading, titles(g.scholarships), g.empty]),
-    [
-      ["Đang nhận hồ sơ", [], "Hiện chưa có học bổng nào đang nhận hồ sơ."],
-      ["Đã hết hạn", ["Cũ"], undefined],
-    ],
-  );
-});
-
-test('"Đã hết hạn" is left out when no scholarship is closed', () => {
-  const groups = scholarshipGroups(scholarshipList(snapshot([])));
-  assert.deepEqual(groups.map((g) => g.heading), ["Đang nhận hồ sơ"]);
 });
 
 // ---- /hoc-bong/, built from the fixture -------------------------------------------------------
@@ -306,7 +290,7 @@ test("/hoc-bong/ opens with its title, the lead and when the list was last updat
 });
 
 test("/hoc-bong/ lists the fixture's scholarships by title, open ones then closed ones", { skip }, () => {
-  assert.deepEqual(page.sectionNames(), ["opening", "scholarship-list"]);
+  assert.deepEqual(page.sectionNames(), ["opening", "scholarship-calendar", "scholarship-list"]);
   assert.deepEqual(headings(page.section("scholarship-list")), [
     "h2 Đang nhận hồ sơ",
     "h3 Học bổng Đồng Hành kỳ 49, năm học 2026-2027",
@@ -333,287 +317,109 @@ test("the sitemap lists /hoc-bong/, and neither the nav nor the footer links to 
   }
 });
 
-/** The facts of `html` as [label, value] (a <dl>'s <dt>/<dd> pairs) and its announcements as { text, links } (its list items). */
-function contentOf(html) {
-  const pairs = [...html.matchAll(/<dt\b[^>]*>([\s\S]*?)<\/dt>\s*<dd\b[^>]*>([\s\S]*?)<\/dd>/g)];
-  const items = [...html.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/g)];
-  return {
-    facts: pairs.map(([, dt, dd]) => [text(dt), text(dd)]),
-    announcements: items.map(([, inner]) => ({ text: text(inner), links: linksIn(inner).map(({ href, text }) => ({ href, text })) })),
-  };
-}
+/** The inside of every <tag> of `html`, as text. */
+const texts = (html, tag) => [...html.matchAll(new RegExp(`<${tag}\\b[^>]*>([\\s\\S]*?)</${tag}>`, "g"))].map((m) => text(m[1]));
+
+/** The facts of `html`: its <dt> and <dd> pairs as "label: value". */
+const factsIn = (html) => texts(html, "dt").map((label, i) => `${label}: ${texts(html, "dd")[i]}`);
 
 /**
- * Each scholarship of the list, by its h3: its title, the facts and announcements of the card
- * itself, and those of each source's block (an h4 with the source's name starts one).
+ * Each scholarship of the list by its title (an h3 starts one): the facts its sources share, then an
+ * entry per source (an h4 starts one) with its facts, what is folded, its call and its other posts.
  */
-function scholarshipsOn(html) {
-  return html
-    .split(/(?=<h3\b)/)
-    .slice(1)
-    .map((part) => {
-      const [card, ...blocks] = part.split(/<h2\b/)[0].split(/(?=<h4\b)/);
-      return {
-        title: text(card.match(/<h3\b[^>]*>([\s\S]*?)<\/h3>/)[1]),
-        ...contentOf(card),
-        blocks: blocks.map((block) => ({ source: text(block.match(/<h4\b[^>]*>([\s\S]*?)<\/h4>/)[1]), ...contentOf(block) })),
-      };
-    });
-}
-
-/** The scholarships of /hoc-bong/ by title, those of one listing or those of several. */
-const cards = (several) =>
+const cards = () =>
   Object.fromEntries(
-    scholarshipsOn(page.section("scholarship-list"))
-      .filter((s) => s.blocks.length > 0 === several)
-      .map(({ title, ...card }) => [title, card]),
+    page
+      .section("scholarship-list")
+      .split(/(?=<h3\b)/)
+      .slice(1)
+      .map((card) => {
+        const [head, ...entries] = card.split(/<h2\b/)[0].split(/(?=<h4\b)/);
+        return [
+          texts(head, "h3")[0],
+          {
+            shared: factsIn(head),
+            entries: entries.map((entry) => {
+              const [folded = ""] = entry.match(/<details\b[\s\S]*?<\/details>/) ?? [];
+              const [call = ""] = entry.match(/<a\b[^>]*aria-label[\s\S]*?<\/time>/) ?? [];
+              return {
+                source: texts(entry, "h4")[0],
+                facts: factsIn(entry),
+                folded: folded && [texts(folded, "summary")[0], ...texts(folded, "p")],
+                call: call && [linksIn(call)[0].href, text(call)],
+                others: texts(entry, "li"),
+              };
+            }),
+          },
+        ];
+      }),
   );
 
-/** `field` of every card. */
-const each = (cards, field) => Object.fromEntries(Object.entries(cards).map(([title, card]) => [title, card[field]]));
-
-const VALLET_PROVIDER = "Tổ chức Khoa học & Giáo dục Gặp gỡ Việt Nam (Rencontres du Vietnam) và Giáo sư Odon Vallet";
-
-test("each scholarship of one source shows the facts that source gave, under their labels, and leaves out the rest", { skip }, () => {
-  assert.deepEqual(each(cards(false), "facts"), {
-    "Học bổng Đồng Hành kỳ 49, năm học 2026-2027": [
-      ["Đơn vị cấp", "Quỹ Đồng Hành"],
-      ["Hạn nộp hồ sơ", "04/12/2026"],
-      ["Giá trị", "10.000.000 VND"],
-      ["Đối tượng", "Sinh viên năm thứ nhất và năm thứ hai có hoàn cảnh gia đình khó khăn, học lực từ khá trở lên và có tư cách đạo đức tốt."],
-      ["Bậc học", "Đại học"],
-    ],
-    "Học bổng Báo Giác ngộ 2026": [
-      ["Hạn nộp hồ sơ", "11/12/2026"],
-      ["Giá trị", "5.000.000 đồng/suất"],
-      ["Đối tượng", "Sinh viên có thành tích học tập, rèn luyện <b>tốt</b> và có hoàn cảnh khó khăn."],
-    ],
-    "Học bổng Future VPBanker 2026": [
-      ["Đơn vị cấp", "VPBank"],
-      ["Giá trị", "Học bổng xuất sắc trị giá 20 triệu đồng/suất; học bổng tiềm năng trị giá 15 triệu đồng/suất."],
-      [
-        "Đối tượng",
-        "Sinh viên năm 3, năm 4 các chuyên ngành Công nghệ thông tin, Khoa học Dữ liệu và các ngành liên quan, có GPA tích lũy tối thiểu 8.0/10 hoặc 3.2/4.0, chưa nhận học bổng của VPBank trong hai năm 2024, 2025.",
-      ],
-      ["Bậc học", "Đại học"],
-    ],
-    "Học bổng Synopsys IC Design 2026": [
-      ["Đơn vị cấp", "Công ty TNHH Synopsys Việt Nam"],
-      ["Hạn nộp hồ sơ", "30/06/2026"],
-      ["Giá trị", "500 USD/suất"],
-      [
-        "Đối tượng",
-        "Sinh viên các khoa liên quan đến thiết kế vi mạch (Vật lý, Điện tử Viễn thông…). Với sinh viên năm 1–2, ưu tiên sinh viên có hoàn cảnh khó khăn và GPA trên 7.",
-      ],
-      ["Bậc học", "Đại học"],
-    ],
-    "Học bổng Sau đại học CT Group 2025": [
-      ["Đơn vị cấp", "Tập đoàn CT Group"],
-      ["Hạn nộp hồ sơ", "08/01/2026"],
-      ["Giá trị", "100% học phí cho nghiên cứu sinh (03 năm), 50% học phí cho học viên (02 năm)"],
-      [
-        "Đối tượng",
-        "Học viên năm thứ nhất ngành Công nghệ bán dẫn, Thiết kế vi mạch và nghiên cứu sinh năm thứ nhất, năm thứ hai có hướng nghiên cứu thuộc hai lĩnh vực này, tại các cơ sở đào tạo của ĐHQG-HCM.",
-      ],
-      ["Bậc học", "Sau đại học"],
-    ],
-    "Học bổng Vallet 2025 cho học viên cao học": [
-      ["Đơn vị cấp", VALLET_PROVIDER],
-      ["Hạn nộp hồ sơ", "10/06/2025"],
-      ["Giá trị", "32.000.000 đồng/học viên"],
-      [
-        "Đối tượng",
-        "Học viên cao học đang là cán bộ giảng dạy, nghiên cứu viên tại các khoa Kỹ thuật hoặc Khoa học của trường, có thành tích học tập và nghiên cứu tốt.",
-      ],
-      ["Bậc học", "Sau đại học"],
-    ],
-    "Học bổng Vallet 2025 cho sinh viên đại học": [
-      ["Đơn vị cấp", VALLET_PROVIDER],
-      ["Hạn nộp hồ sơ", "10/06/2025"],
-      ["Giá trị", "32.000.000 đồng/sinh viên"],
-      [
-        "Đối tượng",
-        "Sinh viên từ năm thứ 2 trở lên có điểm trung bình các học kỳ chính khóa từ 7,5 (thang 10) hoặc 3,0 (thang 4) trở lên, chưa nhận học bổng nào trong năm.",
-      ],
-      [
-        "Chỉ dành cho sinh viên",
-        "Trường Đại học Bách khoa; Trường Đại học Khoa học Tự nhiên; Trường Đại học Kinh tế Luật; Trường Đại học Sư phạm Kỹ thuật Thành phố Hồ Chí Minh; Trường Đại học Kinh tế Thành phố Hồ Chí Minh; Trường Đại học Sư phạm Thành phố Hồ Chí Minh; Đại học Y Dược Thành phố Hồ Chí Minh; Trường Đại học Y-Dược Cần Thơ; Đại học Cần Thơ",
-      ],
-      ["Bậc học", "Đại học"],
-    ],
-    "Chương trình Global Young Leaders 2024/25": [
-      ["Đơn vị cấp", "POSTECH và POSCO Group"],
-      ["Hạn nộp hồ sơ", "21/04/2024"],
-      ["Giá trị", "Vé máy bay khứ hồi (chi phí thực tế cho hạng phổ thông), trợ cấp lưu trú 500,000 KRW và chi phí sinh hoạt 1,000,000 KRW mỗi tháng"],
-    ],
-  });
-});
-
 const CTSV = "Phòng Công tác Sinh viên, Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM";
+const IU = "Phòng Công tác Sinh viên, Trường ĐH Quốc tế, ĐHQG-HCM";
 const NEWS = "https://ctsv.hcmus.edu.vn/news/";
 
-/** An announcement as the page should show it: kind label, title (the link), source, date. */
-const shown = (kind, title, slug, date) => ({ text: `${kind} ${title} ${CTSV} ${date}`, links: [{ href: NEWS + slug, text: title }] });
-
-const VALLET_RESULT = shown("Kết quả", "Kết quả học bổng Vallet năm 2025", "ket-qua-hoc-bong-vallet-nam-2025", "18/08/2025");
-
-test("each scholarship of one source lists its announcements, call first, each with its kind, link, source and date", { skip }, () => {
-  assert.deepEqual(each(cards(false), "announcements"), {
-    "Học bổng Đồng Hành kỳ 49, năm học 2026-2027": [
-      shown(
-        "Thông báo",
-        "THÔNG BÁO CHƯƠNG TRÌNH HỌC BỔNG ĐỒNG HÀNH KỲ 49 NĂM HỌC 2026-2027",
-        "thong-bao-chuong-trinh-hoc-bong-dong-hanh-ky-49-nam-hoc-2026-2027",
-        "13/11/2026",
-      ),
-    ],
-    "Học bổng Báo Giác ngộ 2026": [
-      shown("Thông báo", "Chương trình Học bổng Báo Giác ngộ 2026", "chuong-trinh-hoc-bong-bao-giac-ngo-2026", "30/11/2026"),
-    ],
-    "Học bổng Future VPBanker 2026": [
-      shown("Thông báo", "Chương trình học bổng Future VPBanker 2026", "chuong-trinh-hoc-bong-future-vpbanker-2026", "24/09/2026"),
-    ],
-    "Học bổng Synopsys IC Design 2026": [
-      shown(
-        "Thông báo",
-        "Thông tin về Chương trình Học bổng Synopsys IC Design Scholarship 2026",
-        "thong-tin-ve-chuong-trinh-hoc-bong-synopsys-ic-design-scholarship-2026",
-        "01/06/2026",
-      ),
-    ],
-    "Học bổng Sau đại học CT Group 2025": [
-      shown(
-        "Thông báo",
-        "Thông báo Chương trình học bổng Sau Đại học do tập đoàn CT Group tài trợ năm 2025",
-        "thong-bao-chuong-trinh-hoc-bong-sau-dai-hoc-do-tap-doan-ct-group-tai-tro-nam-2025",
-        "23/12/2025",
-      ),
-      shown(
-        "Cập nhật",
-        "Thông báo gia hạn Chương trình học bổng Sau Đại học do tập đoàn CT Group tài trợ năm 2025",
-        "thong-bao-gia-han-chuong-trinh-hoc-bong-sau-dai-hoc-do-tap-doan-ct-group-tai-tro-nam-2025",
-        "30/12/2025",
-      ),
-    ],
-    "Học bổng Vallet 2025 cho học viên cao học": [
-      shown(
-        "Thông báo",
-        "THÔNG BÁO HỌC BỔNG VALLET 2025 (Dành cho học viên Cao học)",
-        "thong-bao-hoc-bong-vallet-2025-danh-cho-hoc-vien-cao-hoc",
-        "26/05/2025",
-      ),
-      VALLET_RESULT,
-    ],
-    // The fixture lists this one's result before its call.
-    "Học bổng Vallet 2025 cho sinh viên đại học": [
-      shown(
-        "Thông báo",
-        "THÔNG BÁO HỌC BỔNG VALLET 2025 (Dành cho sinh viên Đại học)",
-        "thong-bao-hoc-bong-vallet-2025-danh-cho-sinh-vien-dai-hoc",
-        "26/05/2025",
-      ),
-      VALLET_RESULT,
-    ],
-    "Chương trình Global Young Leaders 2024/25": [
-      shown(
-        "Thông báo",
-        "[THÔNG BÁO] Chương trình Global Young Leaders 2024/25 – POSTECH và POSCO Group",
-        "thong-bao-chuong-trinh-global-young-leaders-2024-25-postech-va-posco-group",
-        "27/03/2024",
-      ),
+test("a card of one source: what is shared, the source's facts, who may apply folded, its call", { skip }, () => {
+  assert.deepEqual(cards()["Học bổng Đồng Hành kỳ 49, năm học 2026-2027"], {
+    shared: ["Đơn vị cấp: Quỹ Đồng Hành", "Hạn nộp hồ sơ: 04/12/2026", "Bậc học: Đại học"],
+    entries: [
+      {
+        source: CTSV,
+        facts: ["Giá trị: 10.000.000 VND"],
+        folded: [
+          "Đối tượng",
+          "Sinh viên năm thứ nhất và năm thứ hai có hoàn cảnh gia đình khó khăn, học lực từ khá trở lên và có tư cách đạo đức tốt.",
+        ],
+        call: [`${NEWS}thong-bao-chuong-trinh-hoc-bong-dong-hanh-ky-49-nam-hoc-2026-2027`, "Xem thông báo đăng ngày 13/11/2026"],
+        others: [],
+      },
     ],
   });
 });
 
-const IU = "Phòng Công tác Sinh viên, Trường ĐH Quốc tế, ĐHQG-HCM";
+test("a fact left out is not shown, but for the deadline, which the card says the source does not give", { skip }, () => {
+  const { [`Học bổng Báo Giác ngộ 2026`]: noProvider, [`Học bổng Future VPBanker 2026`]: noDeadline, [`Chương trình Global Young Leaders 2024/25`]: noEligibility } = cards();
+  assert.deepEqual(noProvider.shared, ["Hạn nộp hồ sơ: 11/12/2026"]);
+  assert.deepEqual(noDeadline.shared, ["Đơn vị cấp: VPBank", "Hạn nộp hồ sơ: Nguồn không ghi", "Bậc học: Đại học"]);
+  assert.equal(noEligibility.entries[0].folded, "");
+});
 
-/** A source's only announcement in its block: kind label, title (the link) and date, the source being the block's heading. */
-const call = (title, href, date) => [{ text: `Thông báo ${title} ${date}`, links: [{ href, text: title }] }];
+test("updates and results stand under their own titles, after the call", { skip }, () => {
+  const { [`Học bổng Sau đại học CT Group 2025`]: update, [`Học bổng Vallet 2025 cho sinh viên đại học`]: result } = cards();
+  assert.deepEqual(update.entries[0].others, [
+    "Cập nhật Thông báo gia hạn Chương trình học bổng Sau Đại học do tập đoàn CT Group tài trợ năm 2025 30/12/2025",
+  ]);
+  // The fixture lists this one's result before its call.
+  assert.deepEqual(result.entries[0].others, ["Kết quả Kết quả học bổng Vallet năm 2025 18/08/2025"]);
+  assert.equal(result.entries[0].call[1], "Xem thông báo đăng ngày 26/05/2025");
+});
 
-test("a scholarship of several sources shows its deadlines, then a block per source, by call date then source id", { skip }, () => {
-  assert.deepEqual(cards(true), {
-    // Both sources give the same deadline.
-    "Học bổng AmCham 2026": {
-      facts: [
-        ["Đơn vị cấp", "AmCham Việt Nam"],
-        ["Hạn nộp hồ sơ", "23/11/2026"],
-      ],
-      announcements: [],
-      blocks: [
-        {
-          source: CTSV,
-          facts: [
-            ["Hạn nộp hồ sơ", "23/11/2026"],
-            ["Giá trị", "15.000.000 VNĐ"],
-            [
-              "Đối tượng",
-              "Sinh viên năm cuối và năm cận cuối có điểm trung bình tích lũy từ 7.0/10 hoặc 3.0/4.0 trở lên, năng động trong hoạt động ngoại khóa và giao tiếp tiếng Anh tốt.",
-            ],
-            ["Bậc học", "Đại học"],
-          ],
-          announcements: call("CHƯƠNG TRÌNH HỌC BỔNG AMCHAM NĂM 2026", `${NEWS}chuong-trinh-hoc-bong-amcham-nam-2026`, "13/11/2026"),
-        },
-        {
-          source: IU,
-          facts: [
-            ["Hạn nộp hồ sơ", "23/11/2026"],
-            ["Giá trị", "15,000,000 VND/suất"],
-            [
-              "Đối tượng",
-              "Sinh viên 2 năm cuối hệ đại học chính quy văn bằng 1, niên khóa 2026 – 2027, có điểm trung bình tích lũy từ 7.0 (thang điểm 10) hoặc 3.0 (thang điểm 4.0) trở lên, hoạt động ngoại khóa tích cực, định hướng nghề nghiệp rõ ràng và giao tiếp tốt bằng tiếng Anh.",
-            ],
-            [
-              "Chỉ dành cho sinh viên",
-              "Đại học Quốc tế Miền đông; Đại học Ngoại thương Cơ Sở II; Đại học FPT TP.HCM; Đại học Ngân hàng TP.HCM; Đại học Kinh tế Tài chính TP.HCM; Đại học Luật TP.HCM; Đại học Công nghệ TP.HCM (HUTECH); Đại học Công nghệ Kỹ thuật TP.HCM; Đại học Hoa Sen; Đại học Công nghiệp TP.HCM; Đại học Tôn Đức Thắng; Đại học UEH; Đại học Tài chính – Marketing; Đại học Việt Đức; Đại học Quốc tế; Đại học Khoa học Sức khoẻ; Đại học Kinh tế – Luật; Đại học Công nghệ Thông tin; Đại học Khoa học Tự nhiên; Đại học Khoa học Xã hội và Nhân văn; Đại học Bách khoa",
-            ],
-            ["Bậc học", "Đại học"],
-          ],
-          announcements: call("THÔNG BÁO ĐĂNG KÝ HỌC BỔNG AMCHAM (ACS 26)", "https://iuoss.com/thong-bao-dang-ky-hoc-bong-amcham-acs-26/", "18/11/2026"),
-        },
-      ],
-    },
-    // The deadlines differ, and both calls are of one day.
-    "Học bổng Mitsubishi UFJ năm học 2026-2027": {
-      facts: [
-        ["Đơn vị cấp", "Mitsubishi UFJ"],
-        ["Hạn sớm nhất", "02/11/2026"],
-        ["Hạn trễ nhất", "04/11/2026"],
-      ],
-      announcements: [],
-      blocks: [
-        {
-          source: IU,
-          facts: [
-            ["Hạn nộp hồ sơ", "02/11/2026"],
-            ["Giá trị", "1.200 USD/suất"],
-            [
-              "Đối tượng",
-              "Sinh viên đại học hệ chính quy tập trung đang học năm cận cuối hoặc năm cuối, có công trình nghiên cứu khoa học công bố từ năm 2025; kết quả học tập năm học 2025-2026 từ 85, không có môn học thi lại; điểm rèn luyện từ 90. Chưa nhận học bổng của tổ chức nào trong năm học 2026-2027.",
-            ],
-            ["Bậc học", "Đại học"],
-          ],
-          announcements: call(
-            "[THÔNG BÁO] HỌC BỔNG MITSUBISHI UFJ NĂM HỌC 2026 – 2027",
-            "https://iuoss.com/thong-bao-hoc-bong-mitsubishi-ufj-nam-hoc-2026-2027/",
-            "28/10/2026",
-          ),
-        },
-        {
-          source: CTSV,
-          facts: [
-            ["Hạn nộp hồ sơ", "04/11/2026"],
-            ["Giá trị", "1.200 USD/suất"],
-            [
-              "Đối tượng",
-              "Sinh viên chính quy khóa 2023, 2024 đang học năm cận cuối hoặc năm cuối, có công trình nghiên cứu khoa học công bố từ năm 2025; điểm trung bình năm học 2025-2026 từ 8.5, không có môn thi lại; điểm rèn luyện từ 90. Chưa nhận học bổng của tổ chức nào khác trong năm học 2026-2027.",
-            ],
-            ["Bậc học", "Đại học"],
-          ],
-          announcements: call("THÔNG BÁO VỀ HỌC BỔNG MITSUBISHI UFJ NĂM HỌC 2026-2027", `${NEWS}thong-bao-ve-hoc-bong-mitsubishi-ufj-nam-hoc-2026-2027`, "28/10/2026"),
-        },
-      ],
-    },
-  });
+test("a deadline all sources give stands once; several schools are counted, and listed where who may apply is", { skip }, () => {
+  const { shared, entries } = cards()["Học bổng AmCham 2026"];
+  assert.deepEqual(shared, ["Đơn vị cấp: AmCham Việt Nam", "Hạn nộp hồ sơ: 23/11/2026", "Bậc học: Đại học"]);
+  assert.deepEqual(
+    entries.map(({ source, facts }) => [source, facts]),
+    [
+      [CTSV, ["Giá trị: 15.000.000 VNĐ"]],
+      [IU, ["Giá trị: 15,000,000 VND/suất", "Chỉ dành cho sinh viên: 21 trường"]],
+    ],
+  );
+  const [summary, eligibility, schools] = entries[1].folded;
+  assert.equal(summary, "Đối tượng và danh sách trường");
+  assert.match(eligibility, /^Đối tượng: Sinh viên 2 năm cuối/);
+  assert.match(schools, /^Danh sách trường: Đại học Quốc tế Miền đông; .*; Đại học Bách khoa$/);
+});
+
+test("deadlines that differ: the two ends on the card, and each source's own", { skip }, () => {
+  const { shared, entries } = cards()["Học bổng Mitsubishi UFJ năm học 2026-2027"];
+  assert.deepEqual(shared, ["Đơn vị cấp: Mitsubishi UFJ", "Hạn sớm nhất: 02/11/2026", "Hạn trễ nhất: 04/11/2026", "Bậc học: Đại học"]);
+  assert.deepEqual(
+    entries.map(({ source, facts }) => [source, facts[0]]),
+    [
+      [IU, "Hạn nộp hồ sơ: 02/11/2026"],
+      [CTSV, "Hạn nộp hồ sơ: 04/11/2026"],
+    ],
+  );
 });
 
 test("the markup-like string shows as text, and no element is made from it", { skip }, () => {

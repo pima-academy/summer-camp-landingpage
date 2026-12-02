@@ -1,14 +1,13 @@
 // The scholarships /hoc-bong/ shows (src/pages/hoc-bong.astro, spec #153): `loadScholarships`
-// reads the snapshot at build time and `scholarshipGroups` splits it into the page's two groups,
-// with their headings; `LEAD` is the page's lead and meta description. Plain TypeScript, so
+// reads the snapshot at build time; `LEAD` is the page's lead and meta description. Plain TypeScript, so
 // `node --test` imports it (scripts/scholarships.test.mjs, scripts/scholarships-input.test.mjs).
 // The contract itself is src/lib/scholarship-snapshot.ts.
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { parseSnapshot, scholarshipList, type ListedScholarship } from "../../lib/scholarship-snapshot.ts";
+import { parseSnapshot, scholarshipList } from "../../lib/scholarship-snapshot.ts";
 
 /** The page's view of a snapshot, as `scholarshipList` returns it. */
-export type ListedScholarships =ReturnType<typeof scholarshipList>;
+export type ListedScholarships = ReturnType<typeof scholarshipList>;
 
 /** The page's one-sentence lead (Opening), which is also its meta description. */
 export const LEAD =
@@ -57,19 +56,4 @@ export async function loadScholarships(
 function reason(e: unknown): string {
   if (!(e instanceof Error)) return String(e);
   return e.cause instanceof Error ? `${e.message}: ${e.cause.message}` : e.message;
-}
-
-export interface ScholarshipGroup {
-  heading: string;
-  scholarships: ListedScholarship[];
-  /** The line shown instead of the list when the group is empty; a group without one is left out. */
-  empty?: string;
-}
-
-/** "Đang nhận hồ sơ", always shown, then "Đã hết hạn" when a scholarship is closed. */
-export function scholarshipGroups({ open, closed }: ListedScholarships): ScholarshipGroup[] {
-  return [
-    { heading: "Đang nhận hồ sơ", scholarships: open, empty: "Hiện chưa có học bổng nào đang nhận hồ sơ." },
-    { heading: "Đã hết hạn", scholarships: closed },
-  ].filter((g) => g.scholarships.length || g.empty);
 }

@@ -6,6 +6,8 @@
 // non-empty strings, formats) live in the schema so `z.toJSONSchema` carries them; rules across
 // entries are refinements, which it drops.
 import { z } from "astro/zod";
+import { isOpen } from "./scholarship-calendar.ts";
+import { dayMonthYear, vietnamTime } from "./vietnam-date.ts";
 
 // ---- The schema -------------------------------------------------------------------------------
 
@@ -189,15 +191,18 @@ function where(json: unknown, path: PropertyKey[]): string {
 /**
  * The page's view of a snapshot: when it was made (`updatedAt`) and its scholarships in two
  * groups, as of the calendar date of `generatedAt` in Vietnam time (never the build date, so
- * one snapshot always builds the same page). A scholarship is open when its listings state no
- * deadline or the latest one they state is on or after that date.
+ * one snapshot always builds the same page; a script in the browser then closes what has ended
+ * since, src/sections/hoc-bong/ScholarshipCalendar.astro). A scholarship is open when its listings
+ * state no deadline or the latest one they state is on or after that date.
  *
+ * - `today`: that date.
  * - `updatedAt`: `generatedAt` in Vietnam time, "HH:mm, dd/mm/yyyy".
  * - `open`: nearest deadline on or after that date first, those without a deadline last.
  * - `closed`: latest deadline first.
  *
  * Ties go by title. Each scholarship has:
- * - `earliestDeadline`, `latestDeadline`: of those its listings state; undefined when none does.
+ * - `calledOn`: the date of its earliest call.
+ * - `deadlines`: the distinct ones its listings state, earliest first.
  * - `announcements`: all of them, calls first, then the others by `publishedAt` ascending.
  * - `listings`: by their call's date, then source id, each with its own source's announcements.
  * - `otherSources`: the sources with announcements but no listing, by their first announcement's
@@ -206,9 +211,8 @@ function where(json: unknown, path: PropertyKey[]): string {
  * Every `source` in it is the source's name and URL, in place of its id.
  */
 export function scholarshipList(snapshot: Snapshot) {
-  const now = vietnamTime(snapshot.generatedAt);
+  const now = vietnamTime(Date.parse(snapshot.generatedAt));
   const today = now.toISOString().slice(0, 10);
-  const isOpen = (s: Scholarship) => (latestDeadline(s) ?? today) >= today;
   const nextDeadline = (s: Scholarship) => deadlines(s).find((d) => d >= today);
   const sources = new Map(snapshot.sources.map(({ id, name, url }) => [id, { name, url }]));
   const withSource = (a: Announcement) => ({ ...a, source: sources.get(a.source)! });
@@ -227,25 +231,26 @@ export function scholarshipList(snapshot: Snapshot) {
     const others = new Set(callFirst.map((a) => a.source).filter((id) => !s.listings.some((l) => l.source === id)));
     return {
       ...s,
-      earliestDeadline: deadlines(s).at(0),
-      latestDeadline: latestDeadline(s),
+      calledOn: callFirst[0].publishedAt,
+      deadlines: deadlines(s),
       listings: s.listings.map((l) => ({ ...l, ...sourceGroup(l.source) })).sort(byFirstAnnouncement),
       otherSources: [...others].map(sourceGroup).sort(byFirstAnnouncement),
       announcements: callFirst.map(withSource),
     };
   };
   return {
+    today,
     updatedAt: `${now.toISOString().slice(11, 16)}, ${dayMonthYear(today)}`,
-    open: snapshot.scholarships.filter(isOpen).sort((a, b) => byDate(nextDeadline(a), nextDeadline(b)) || byTitle(a, b)).map(listed),
-    closed: snapshot.scholarships.filter((s) => !isOpen(s)).sort((a, b) => byDate(latestDeadline(b), latestDeadline(a)) || byTitle(a, b)).map(listed),
+    open: snapshot.scholarships.filter((s) => isOpen(deadlines(s), today)).sort((a, b) => byDate(nextDeadline(a), nextDeadline(b)) || byTitle(a, b)).map(listed),
+    closed: snapshot.scholarships.filter((s) => !isOpen(deadlines(s), today)).sort((a, b) => byDate(latestDeadline(b), latestDeadline(a)) || byTitle(a, b)).map(listed),
   };
 }
 
 /** A scholarship as `scholarshipList` hands it to the page. */
 export type ListedScholarship = ReturnType<typeof scholarshipList>["open"][number];
 
-/** The deadlines the scholarship's listings state, earliest first. */
-const deadlines = (s: Scholarship) => s.listings.flatMap((l) => l.deadline ?? []).sort();
+/** The distinct deadlines the scholarship's listings state, earliest first. */
+const deadlines = (s: Scholarship) => [...new Set(s.listings.flatMap((l) => l.deadline ?? []))].sort();
 
 /** The latest of them; undefined when no listing states one. */
 const latestDeadline = (s: Scholarship) => deadlines(s).at(-1);
@@ -259,12 +264,3 @@ function byDate(a: string | undefined, b: string | undefined): number {
 }
 
 const byTitle = (a: Scholarship, b: Scholarship) => a.title.localeCompare(b.title, "vi");
-
-/** Vietnam's offset from UTC, in milliseconds (UTC+7, no daylight saving). */
-const VIETNAM_OFFSET = 7 * 60 * 60 * 1000;
-
-/** A Date whose UTC fields read the wall-clock time in Vietnam at `dateTime`. */
-const vietnamTime = (dateTime: string) => new Date(Date.parse(dateTime) + VIETNAM_OFFSET);
-
-/** "2026-12-04" → "04/12/2026". */
-export const dayMonthYear = (date: string) => date.split("-").reverse().join("/");

@@ -8,7 +8,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { distSkip as skip, pagesInBrowser } from "./built-site.mjs";
 
-const PAGES = ["/", "/ve-chung-toi/", "/khoa-hoc/", "/trai-he-pima/", "/lien-he/", "/404.html", "/blog/", "/blog/phat-hien-gian-lan/", "/blog/plato-2/", "/blog/introduction-to-jupyter-and-python/"];
+const PAGES = ["/", "/ve-chung-toi/", "/khoa-hoc/", "/trai-he-pima/", "/lien-he/", "/hoc-bong/", "/404.html", "/blog/", "/blog/phat-hien-gian-lan/", "/blog/plato-2/", "/blog/introduction-to-jupyter-and-python/"];
 const WIDTHS = [390, 1440];
 
 const open = pagesInBrowser();
