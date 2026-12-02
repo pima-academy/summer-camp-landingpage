@@ -217,20 +217,20 @@ export function scholarshipList(snapshot: Snapshot) {
       (a, b) => Number(b.kind === "call") - Number(a.kind === "call") || a.publishedAt.localeCompare(b.publishedAt),
     );
     /** A source and its announcements of the scholarship: its call first, when it has one. */
-    const bySource = (sourceId: string) => ({
+    const sourceGroup = (sourceId: string) => ({
       sourceId,
       source: sources.get(sourceId)!,
       announcements: callFirst.filter((a) => a.source === sourceId).map(withSource),
     });
-    const byFirstPost = (a: ReturnType<typeof bySource>, b: ReturnType<typeof bySource>) =>
+    const byFirstAnnouncement = (a: ReturnType<typeof sourceGroup>, b: ReturnType<typeof sourceGroup>) =>
       a.announcements[0].publishedAt.localeCompare(b.announcements[0].publishedAt) || a.sourceId.localeCompare(b.sourceId);
     const others = new Set(callFirst.map((a) => a.source).filter((id) => !s.listings.some((l) => l.source === id)));
     return {
       ...s,
       earliestDeadline: deadlines(s).at(0),
       latestDeadline: latestDeadline(s),
-      listings: s.listings.map((l) => ({ ...l, ...bySource(l.source) })).sort(byFirstPost),
-      otherSources: [...others].map(bySource).sort(byFirstPost),
+      listings: s.listings.map((l) => ({ ...l, ...sourceGroup(l.source) })).sort(byFirstAnnouncement),
+      otherSources: [...others].map(sourceGroup).sort(byFirstAnnouncement),
       announcements: callFirst.map(withSource),
     };
   };
