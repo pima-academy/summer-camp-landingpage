@@ -1,10 +1,10 @@
 ---
 // Plates: the camp archive page's photos, as plates at the back of a book (design D of #89).
 // One plate per album: its name and photo count, "Xem cả album", and one large and four small
-// photos. A click on a photo opens the album's Lightbox at it, "Xem cả album" at its first photo;
-// the lightbox steps through every photo of the album, not only the five shown. The album's Drive
-// folder (`album` in the year's data) holds the originals and is not linked. The year's video,
-// when it has one, follows as a last plate. Renders nothing without either.
+// photos. The site holds only these five; the whole album is its Drive folder (`album` in the
+// year's data), which "Xem cả album" opens in a new tab, and the count is the folder's (`count`).
+// A click on a photo opens a Lightbox over the plate's photos at it. The year's video, when it
+// has one, follows as a last plate. Renders nothing without either.
 // Used by trai-he-pima/[year].
 import { Image } from "astro:assets";
 import Lightbox from "../../components/Lightbox.astro";
@@ -33,10 +33,10 @@ const altOf = (a: Album) => (a.name ? `${a.name}, Trại hè PiMA ${camp.year}` 
         <section class="plate">
           <div>
             {a.name && <h3 class="name">{a.name}</h3>}
-            <p class="count">{a.photos.length} ảnh</p>
-            <button type="button" class="all" data-lightbox-open={`album-${i + 1}`}>
+            <p class="count">{a.count} ảnh</p>
+            <a href={a.album} target="_blank" rel="noopener" class="all">
               Xem cả album
-            </button>
+            </a>
           </div>
           <div class="grid">
             {a.photos.slice(0, 5).map((photo, k) => (
@@ -99,21 +99,12 @@ const altOf = (a: Album) => (a.name ? `${a.name}, Trại hè PiMA ${camp.year}` 
     color: var(--color-text-muted);
     font-size: var(--font-size-small);
   }
-  /* "Xem cả album": a button set as a link. */
+  /* "Xem cả album": the Drive folder. */
   .all {
     display: inline-block;
     margin-top: var(--space-2);
-    padding: 0;
-    border: 0;
-    background: none;
-    cursor: pointer;
-    text-decoration: underline;
     font-size: var(--font-size-small);
     font-weight: var(--font-weight-bold);
-    color: var(--color-link);
-  }
-  .all:hover {
-    color: var(--color-link-hover);
   }
   .grid {
     display: grid;

@@ -133,16 +133,16 @@ const camp: CampYear = {
   ],
   // The Jekyll site's gallery sections, in its order and photo order; originals in 2017/6. Hình ảnh/.
   gallery: [
-    { name: "Khai mạc", folder: "01-khai-mac", album: folder("1sAkYVj2xLoWQcdyyTOXEPJPRVbANUPVP") },
-    { name: "Tham quan trường Đại học Quốc tế", folder: "02-tham-quan-truong", album: folder("15BWn4MkR6_nnXwpDM4xKWtdeWUnzWXE6") },
-    { name: "Bên trong lớp học", folder: "03-lop-hoc", album: folder("1aktvX0ZnTFfiPsAVDyP0X7j0Q3oSVyBJ") },
-    { name: "Buổi giao lưu với thầy Bùi Tá Long (Envim Lab)", folder: "04-giao-luu-bui-ta-long", album: folder("1PrGtqtGoiNOQYdyleGlHLHnmP6UmOjkr") },
+    { name: "Khai mạc", folder: "01-khai-mac", album: folder("1sAkYVj2xLoWQcdyyTOXEPJPRVbANUPVP"), count: 3 },
+    { name: "Tham quan trường Đại học Quốc tế", folder: "02-tham-quan-truong", album: folder("15BWn4MkR6_nnXwpDM4xKWtdeWUnzWXE6"), count: 7 },
+    { name: "Bên trong lớp học", folder: "03-lop-hoc", album: folder("1aktvX0ZnTFfiPsAVDyP0X7j0Q3oSVyBJ"), count: 23 },
+    { name: "Buổi giao lưu với thầy Bùi Tá Long (Envim Lab)", folder: "04-giao-luu-bui-ta-long", album: folder("1PrGtqtGoiNOQYdyleGlHLHnmP6UmOjkr"), count: 5 },
     // "Vietname Journal of Science" on the Jekyll site: a typo, fixed.
-    { name: "Buổi giao lưu với chị Giang Thúy Minh (Vietnam Journal of Science)", folder: "05-giao-luu-giang-thuy-minh", album: folder("1U1p8UN98_ARX1dG1gRNacUgP8g-VuRLH") },
-    { name: "Trò chơi lớn", folder: "06-tro-choi-lon", album: folder("1tl3Qq7AILVDLkfs7M0rYIOiHEh3_ymgS") },
-    { name: "Làm việc với các dự án", folder: "07-lam-du-an", album: folder("1QTX9wIWr4C5owQdrDsAoHZcmlPm6Ir-E") },
-    { name: "Buổi thuyết trình", folder: "08-thuyet-trinh", album: folder("1CeKfHCUaJTSOhJXw45-nCuOpOITZcJhp") },
-    { name: "Bế mạc chương trình", folder: "09-be-mac", album: folder("1ZA7UjI2DxXWqqdrPY1S0KyAW-44GNHlS") },
+    { name: "Buổi giao lưu với chị Giang Thúy Minh (Vietnam Journal of Science)", folder: "05-giao-luu-giang-thuy-minh", album: folder("1U1p8UN98_ARX1dG1gRNacUgP8g-VuRLH"), count: 6 },
+    { name: "Trò chơi lớn", folder: "06-tro-choi-lon", album: folder("1tl3Qq7AILVDLkfs7M0rYIOiHEh3_ymgS"), count: 6 },
+    { name: "Làm việc với các dự án", folder: "07-lam-du-an", album: folder("1QTX9wIWr4C5owQdrDsAoHZcmlPm6Ir-E"), count: 12 },
+    { name: "Buổi thuyết trình", folder: "08-thuyet-trinh", album: folder("1CeKfHCUaJTSOhJXw45-nCuOpOITZcJhp"), count: 23 },
+    { name: "Bế mạc chương trình", folder: "09-be-mac", album: folder("1ZA7UjI2DxXWqqdrPY1S0KyAW-44GNHlS"), count: 31 },
   ],
 };
 

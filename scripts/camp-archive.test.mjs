@@ -1,7 +1,7 @@
 // The camp archive page (spec #93): the counts and dates its hero shows, and the year-file
 // check. Every src/sections/camp-archive/years/<year>.ts must match the `CampYear` interface
 // (src/sections/camp-archive/camp-archive.ts), link only Drive viewer URLs, name gallery folders
-// that hold photos, give valid ISO session dates and put `campus` on groups only in a year held
+// that hold one to five photos (the plate's; the album is on Drive), give valid ISO session dates and put `campus` on groups only in a year held
 // at several campuses (spec #93, end of "Content model"). The rules live in camp-archive-lib.mjs.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -88,6 +88,8 @@ writeFileSync(join(assets, "2030/01-khai-mac/01.jpg"), "");
 mkdirSync(join(assets, "2030/02-empty"), { recursive: true });
 writeFileSync(join(assets, "2030/02-empty/notes.txt"), "");
 writeFileSync(join(assets, "2030/02-empty/01.JPG"), "");
+mkdirSync(join(assets, "2030/04-six"), { recursive: true });
+for (let k = 1; k <= 6; k++) writeFileSync(join(assets, `2030/04-six/0${k}.jpg`), "");
 
 /** An imported image, as the year-file loader stubs it. */
 const image = (path) => ({ src: join(assets, path), width: 1, height: 1, format: "jpg" });
@@ -119,7 +121,7 @@ const oneCampus = () => ({
     },
     { title: "Chỉ có tên", groups: [{ campers: [], mentors: [], files: [{ label: "PDF", url: file("1i") }] }] },
   ],
-  gallery: [{ name: "Khai mạc", folder: "01-khai-mac", album: folder("1j") }],
+  gallery: [{ name: "Khai mạc", folder: "01-khai-mac", album: folder("1j"), count: 12 }],
   video: { youtubeId: "8DKLYsikxTs" },
 });
 
@@ -207,12 +209,21 @@ test("an item with no file passes: it shows its title and authors with no link (
   assert.deepEqual(check(y), []);
 });
 
-test("every gallery folder exists and holds photos", () => {
+test("every gallery folder exists and holds one to five photos, no more than the Drive album", () => {
   const y = oneCampus();
-  y.gallery.push({ folder: "02-empty" }, { folder: "03-missing" });
+  const album = folder("1k");
+  y.gallery.push({ folder: "02-empty", album, count: 3 }, { folder: "03-missing", album, count: 3 }, { folder: "04-six", album, count: 6 });
   const problems = check(y).join("\n");
   assert.match(problems, /gallery\[1\]\.folder: .*2030\/02-empty\/ holds no photo/);
   assert.match(problems, /gallery\[2\]\.folder: .*2030\/03-missing\/ holds no photo/);
+  assert.match(problems, /gallery\[3\]\.folder: .*2030\/04-six\/ holds 6 photos, more than the plate's 5/);
+  assert.equal(check(y).length, 3);
+
+  const z = oneCampus();
+  z.gallery[0].count = 0;
+  assert.match(check(z).join("\n"), /gallery\[0\]\.count: 0, fewer than the 1 photos/);
+  delete z.gallery[0].album;
+  assert.match(check(z).join("\n"), /gallery\[0\]\.album: missing/);
 });
 
 test("sessions have valid ISO dates in the year, start and end together, start first", () => {
