@@ -143,7 +143,7 @@ Two sources and two scholarships, as of the morning of 1 December 2026 in Vietna
 | Field | Type | Meaning |
 |---|---|---|
 | `id` | string of `a-z`, `0-9` and `-`, required | The aggregator's name for the source, which listings and announcements refer to: `ctsv-hcmus`. Unique among the sources. |
-| `name` | string, required | The source's name as the page shows it under each of its announcements: "Phòng Công tác Sinh viên, Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM". |
+| `name` | string, required | The source's name as the page shows it, under each of its announcements or, for a scholarship with several listings, once at the head of the source's block: "Phòng Công tác Sinh viên, Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM". |
 | `url` | `https:` URL, required | The source's home page. |
 
 ### A scholarship
