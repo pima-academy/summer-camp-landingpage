@@ -180,6 +180,10 @@ _Avoid_: sponsor, donor, source
 The last day to apply for a scholarship through one source, in Vietnam time. It belongs to a listing, and an extension moves only that of the source that posted it. A scholarship's earliest and latest deadline are the first and the last its listings state; it is open until the latest one ends and closed after, and counts as open when no listing states one.
 _Avoid_: due date, closing date, expiry
 
+**Scholarship calendar**:
+The chart at the top of the scholarships page ("lịch học bổng") that gives every open scholarship one row over a line of days, however many sources called for it. A row's bar runs from its earliest call to its latest deadline and marks each earlier deadline on the way; a scholarship without a deadline has a row and no bar. Closed scholarships are not on it.
+_Avoid_: timeline (that is the axis of milestones in the brand guidelines), Gantt chart, schedule
+
 **Scholarship snapshot**:
 Everything the aggregator hands the website in one run: every scholarship to show at that moment, with the sources it comes from. Each snapshot replaces the previous one whole; a scholarship missing from it is gone from the website.
 _Avoid_: feed, delta, export, dump
