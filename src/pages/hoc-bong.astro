@@ -1,0 +1,16 @@
+---
+// Học bổng (spec #153, ADR 0008): the scholarships of the scholarship snapshot the build reads,
+// open ones first, then closed ones. In the sitemap, but linked from neither the nav nor the
+// footer until its real design is done. Its sections live in src/sections/hoc-bong/.
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Opening from "../sections/hoc-bong/Opening.astro";
+import ScholarshipList from "../sections/hoc-bong/ScholarshipList.astro";
+import { LEAD, loadScholarships } from "../sections/hoc-bong/scholarships";
+
+const list = await loadScholarships();
+---
+
+<BaseLayout title="Học bổng sinh viên - PiMA Academy" description={LEAD}>
+  <Opening updatedAt={list.updatedAt} />
+  <ScholarshipList list={list} />
+</BaseLayout>

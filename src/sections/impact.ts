@@ -1,6 +1,9 @@
 // Content of the `Impact` section: the cleared scale figures (the map's Notes, #118) and the
-// impact report card.
+// impact report card. The camp seasons and their span are counted from the camp archive, so a
+// new camp year updates them; the other figures are as PiMA cleared them.
 import cover from "../assets/images/impact-report-cover.jpg";
+import { seasonCount, yearSpan } from "./camp-archive/camp-archive";
+import { campYears } from "./camp-archive/camp-years";
 
 export interface Figure {
   /** The big number, Vietnamese number format ("1.000+"). */
@@ -11,14 +14,16 @@ export interface Figure {
   detail: string;
 }
 
-/** Cleared scale figures, as of October 2026. */
-export const figures: Figure[] = [
-  { value: "10", label: "mùa trại hè", detail: "2016–2026" },
+/** The camp's figures: its seasons, campers, projects and lectures (cleared as of October 2026). */
+export const campFigures: Figure[] = [
+  { value: String(seasonCount(campYears)), label: "mùa trại hè", detail: yearSpan(campYears) },
   { value: "200+", label: "trại sinh", detail: "từ 35+ tỉnh thành" },
   { value: "50+", label: "dự án nghiên cứu", detail: "của học sinh" },
   { value: "80+", label: "bài giảng", detail: "Toán cao cấp và ứng dụng" },
-  { value: "1.000+", label: "người tham gia", detail: "các hoạt động của PiMA Academy" },
 ];
+
+/** Every scale figure: the camp's, then the one that counts all of PiMA Academy. */
+export const figures: Figure[] = [...campFigures, { value: "1.000+", label: "người tham gia", detail: "các hoạt động của PiMA Academy" }];
 
 /** The figures' source line, shown beside the heading. */
 export const figuresSource = "Số liệu tháng 10/2026.";

@@ -5,7 +5,8 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { headerComment } from "./astro-file.mjs";
-import { dist, distSkip, root } from "./test-lib.mjs";
+import { builtFile, dist, distSkip } from "./built-site.mjs";
+import { root } from "./test-lib.mjs";
 
 const components = join(root, "src/components");
 const cataloguePage = join(root, "src/pages/catalogue/[...path].astro");
@@ -65,5 +66,5 @@ test("the catalogue page shows every value of every variant prop and every boole
 test("the catalogue page is not in the production build", { skip: distSkip }, () => {
   assert.ok(!existsSync(join(dist, "catalogue")), "dist/catalogue/ exists");
   const sitemaps = readdirSync(dist).filter((f) => /^sitemap.*\.xml$/.test(f));
-  for (const f of sitemaps) assert.doesNotMatch(readFileSync(join(dist, f), "utf8"), /\/catalogue\//, f);
+  for (const f of sitemaps) assert.doesNotMatch(builtFile(`/${f}`), /\/catalogue\//, f);
 });

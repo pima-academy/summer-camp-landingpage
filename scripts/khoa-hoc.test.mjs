@@ -6,10 +6,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { distSkip as skip, mainOf, readBuilt, root } from "./test-lib.mjs";
+import { builtPage, distSkip as skip } from "./built-site.mjs";
+import { root } from "./test-lib.mjs";
 
-const html = readBuilt("khoa-hoc/index.html");
-const main = mainOf(html);
+// Read only when the build is there: builtPage throws on a missing page.
+const { html, main, sectionNames } = skip ? {} : builtPage("/khoa-hoc/");
 
 test("khoa-hoc has a specific title, description and canonical", { skip }, () => {
   assert.match(html, /<title>Khóa học Toán ứng dụng - PiMA Academy<\/title>/);
@@ -26,7 +27,7 @@ test("khoa-hoc renders the opening, then the contact section", { skip }, () => {
   ].map((s) => main.indexOf(s));
   assert.ok(order.every((i) => i >= 0), `all sections present: ${order}`);
   assert.deepEqual([...order].sort((a, b) => a - b), order, "sections in order");
-  assert.equal(main.match(/data-section="/g).length, 2, "two sections");
+  assert.deepEqual(sectionNames(), ["opening", "contact-section"], "two sections");
 });
 
 test("khoa-hoc says no course is open and new ones are coming, with a way to follow", { skip }, () => {

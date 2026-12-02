@@ -1,8 +1,10 @@
 // The built camp years of the camp archive page: every `years/<year>.ts`, oldest first, each
 // with its gallery albums resolved to photos. Used by src/pages/trai-he-pima/[year].astro
-// (one page per year, and the year pager), by the overview page's Seasons (a row per
-// year) and by CampYearNav (the row of year links on a camp archive page). Vite-only (`import.meta.glob`), so year files and
-// camp-archive.ts never import it.
+// (one page per year, and the year pager), by CampYearNav (the row of year links on a camp
+// archive page), and by every section that states a fact of the camp years through
+// camp-archive.ts's functions: the overview page's Opening poster, Seasons and Selection, the
+// figures of impact.ts, the home page's ProgramsOverview and Về chúng tôi's Milestone.
+// Vite-only (`import.meta.glob`), so year files and camp-archive.ts never import it.
 import type { ImageMetadata } from "astro";
 import type { CampYear } from "./camp-archive";
 

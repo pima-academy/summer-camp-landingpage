@@ -2,32 +2,12 @@
 // ContactSection opening the page), its channels as links from site.ts, Facebook once, no
 // phone number, and no sideways scroll at any width. The shared block on every other page is
 // the pale-lime version with an h2. Needs a fresh `npm run build`; skipped when dist/ is missing.
-import { test, before, after } from "node:test";
+import { test } from "node:test";
 import assert from "node:assert/strict";
-import { chromium } from "playwright";
-import { builtHtmlFiles, distSkip as skip, mainOf, readBuilt, serveDist } from "./test-lib.mjs";
-import { readFileSync } from "node:fs";
+import { builtFile, builtPage, builtUrls, distSkip as skip, pagesInBrowser } from "./built-site.mjs";
 
-let server, base, browser;
-
-before(async () => {
-  if (skip) return;
-  server = await serveDist();
-  base = `${server.origin}/`;
-  browser = await chromium.launch();
-});
-
-after(async () => {
-  await browser?.close();
-  server?.close();
-});
-
-async function open(width, path = "lien-he/") {
-  const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: "reduce" });
-  const res = await page.goto(new URL(path, base).href);
-  assert.equal(res.status(), 200, `dist/${path}index.html exists`);
-  return page;
-}
+const openPage = pagesInBrowser();
+const open = (width) => openPage("/lien-he/", { width });
 
 test("lien-he is one dark-green contact block with the breadcrumb and the h1", { skip }, async () => {
   const page = await open(1440);
@@ -41,7 +21,7 @@ test("lien-he is one dark-green contact block with the breadcrumb and the h1", {
   assert.equal((await block.locator('[data-tone="white"] h2').innerText()).trim(), "Gửi lời nhắn cho chúng tôi");
   assert.equal(await block.locator("[data-contact-form]").count(), 1);
   assert.equal(await page.title(), "Liên hệ với PiMA Academy");
-  await page.close();
+  await page.context().close();
 });
 
 test("the channels: email, Facebook, LinkedIn and YouTube as links, the address as text", { skip }, async () => {
@@ -62,7 +42,7 @@ test("the channels: email, Facebook, LinkedIn and YouTube as links, the address 
   // Facebook once on the page body (the footer keeps its own).
   const main = await page.locator("main").innerHTML();
   assert.equal(main.split("facebook.com/pima.academy.vn").length - 1, 1);
-  await page.close();
+  await page.context().close();
 });
 
 test("the channels and the form card stay on the page at every width", { skip }, async () => {
@@ -78,7 +58,7 @@ test("the channels and the form card stay on the page at every width", { skip },
     // One column at ≤ 991 px: the card after the channels.
     if (width <= 991) assert.ok(m.cardTop >= m.rowsBottom, `${width} px: the card follows the channels`);
     else assert.ok(m.cardTop < m.rowsBottom, `${width} px: the card sits beside the channels`);
-    await page.close();
+    await page.context().close();
   }
 });
 
@@ -90,12 +70,12 @@ test("at 390 px the kicker clears the fixed nav", { skip }, async () => {
     return kicker.top - nav.bottom;
   });
   assert.ok(gap >= 16, `kicker starts ${gap} px under the nav`);
-  await page.close();
+  await page.context().close();
 });
 
 test("every other page shows the pale-lime block with an h2 and no breadcrumb", { skip }, () => {
-  for (const path of ["index.html", "ve-chung-toi/index.html", "trai-he-pima/index.html", "khoa-hoc/index.html", "blog/phat-hien-gian-lan/index.html"]) {
-    const html = mainOf(readBuilt(path));
+  for (const path of ["/", "/ve-chung-toi/", "/trai-he-pima/", "/khoa-hoc/", "/blog/phat-hien-gian-lan/"]) {
+    const html = builtPage(path).main;
     const start = html.indexOf('data-section="contact-section"');
     assert.ok(start > 0, `${path}: contact block`);
     const tag = html.slice(html.lastIndexOf("<section", start), html.indexOf(">", start));
@@ -109,8 +89,7 @@ test("every other page shows the pale-lime block with an h2 and no breadcrumb", 
 });
 
 test("no page shows a PiMA phone number", { skip }, () => {
-  for (const file of builtHtmlFiles()) {
-    const html = readFileSync(file, "utf8");
-    assert.doesNotMatch(html, /955 ?1721|tel:\+?84/, file);
+  for (const url of builtUrls()) {
+    assert.doesNotMatch(builtFile(url), /955 ?1721|tel:\+?84/, url);
   }
 });

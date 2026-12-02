@@ -2,11 +2,9 @@
 // Needs a fresh `npm run build`; skipped when dist/ is missing.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
-import { dist, distSkip as skip, readBuilt } from "./test-lib.mjs";
+import { builtFile, builtPage, distSkip as skip, isBuilt } from "./built-site.mjs";
 
-const html = readBuilt("index.html");
+const { html } = skip ? {} : builtPage("/");
 
 const meta = (attr, name) =>
   html.match(new RegExp(`<meta[^>]*${attr}="${name}"[^>]*content="([^"]*)"`))?.[1] ??
@@ -28,8 +26,7 @@ test("home page has Open Graph tags with an absolute image at most 1200 px wide"
   // 1200 px, or the source width when the hero is narrower (Astro never upscales).
   const width = Number(meta("property", "og:image:width"));
   assert.ok(width > 0 && width <= 1200, `og:image:width ${width}`);
-  const file = join(dist, new URL(image).pathname);
-  assert.ok(existsSync(file), `og:image file ${file} exists`);
+  assert.ok(isBuilt(new URL(image).pathname), `og:image file ${image} exists`);
 });
 
 test("home page loads favicon, app icon and one site stylesheet", { skip }, () => {
@@ -39,7 +36,7 @@ test("home page loads favicon, app icon and one site stylesheet", { skip }, () =
   // Astro may bundle a large component <style> (e.g. Slider's) into a sheet of its own;
   // the site's global CSS is the one sheet with the font faces.
   const sheets = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)]
-    .map((m) => readFileSync(join(dist, m[1]), "utf8"))
+    .map((m) => builtFile(m[1]))
     .filter((css) => css.includes("@font-face"));
   assert.equal(sheets.length, 1, `one site stylesheet, got ${sheets.length}`);
   const css = sheets[0];
@@ -69,7 +66,7 @@ test("home page references no third-party host", { skip }, () => {
 });
 
 test("sitemap and robots.txt exist", { skip }, () => {
-  assert.ok(existsSync(join(dist, "sitemap-index.xml")));
-  const robots = readFileSync(join(dist, "robots.txt"), "utf8");
+  assert.ok(isBuilt("/sitemap-index.xml"));
+  const robots = builtFile("/robots.txt");
   assert.match(robots, /Sitemap: https:\/\/pimavn\.com\/sitemap-index\.xml/);
 });

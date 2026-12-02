@@ -5,13 +5,12 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { blogPosts, distSkip as skip, mainOf, publishedBlogPosts, readBuilt, root, sectionOf as sectionOfPage, textOf } from "./test-lib.mjs";
+import { builtPage, distSkip as skip } from "./built-site.mjs";
+import { blogPosts, linksIn, publishedBlogPosts, root, textOf } from "./test-lib.mjs";
 
-const html = readBuilt("index.html");
-const main = mainOf(html);
-
-/** The markup of the section `name` of the home page ("" when missing). */
-const sectionOf = (name) => sectionOfPage(main, name);
+// Read only when the build is there: builtPage throws on a missing page. `sectionOf(name)` is the
+// markup of one section ("" when missing).
+const { html, main, section: sectionOf, sectionNames } = skip ? {} : builtPage("/");
 
 test("the page file is BaseLayout, its SEO data and the ordered list of its sections", () => {
   const page = readFileSync(join(root, "src/pages/index.astro"), "utf8");
@@ -36,8 +35,7 @@ test("home page has the redesign's eight sections, in order (spec #131)", { skip
     "blog-teaser",
     "contact-section",
   ];
-  const sections = [...main.matchAll(/data-section="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(sections, order);
+  assert.deepEqual(sectionNames(), order);
 });
 
 test("the removed sections and content gaps are gone from home, even in dev", { skip }, () => {
@@ -60,7 +58,7 @@ test("the in-page #programs link has a target", { skip }, () => {
 });
 
 test("press slider: 5 slides (one quote each), 5 s autoplay, infinite, one slide at a time", { skip }, () => {
-  const press = main.slice(main.indexOf('data-section="press"'), main.indexOf('data-section="contact-section"'));
+  const press = sectionOf("press");
   const slider = press.match(/<div[^>]*aria-label="Báo chí nói về PiMA"[^>]*>/)?.[0] ?? "";
   assert.match(slider, /data-slider/);
   assert.match(slider, /data-autoplay="5000"/);
@@ -87,7 +85,7 @@ test("the hero: dark-green, kicker, the h1, the lead, two buttons, and no photo"
   assert.match(textOf(hero.match(/<p\b[^>]*class="kicker[^>]*>[\s\S]*?<\/p>/)?.[0] ?? ""), /^PiMA Academy$/i);
   assert.equal(textOf(hero.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/)?.[1] ?? ""), "Khám phá những biên giới mới của toán học và ứng dụng");
   assert.match(textOf(hero), /PiMA Academy là tổ chức giáo dục toán học và ứng dụng, khởi đầu năm 2016 từ PiMA \(Projects in Mathematics and Applications\)/);
-  const links = [...hero.matchAll(/<a\b[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g)].map(([, href, inner]) => [href, textOf(inner)]);
+  const links = linksIn(hero).map(({ href, text }) => [href, text]);
   assert.deepEqual(links, [
     ["#programs", "Xem các chương trình"],
     ["/ve-chung-toi/", "Về PiMA Academy"],
@@ -123,7 +121,7 @@ test("programs: the one-line lead and two cards, each a real photo, h3, three ac
   assert.ok(textOf(programs).includes("PiMA Academy tổ chức hai chương trình chính: trại hè cho học sinh THPT và các khóa học trực tuyến."));
   const cards = [...programs.matchAll(/<article\b[\s\S]*?<\/article>/g)].map((m) => m[0]);
   const expected = [
-    ["Trại hè PiMA", "/trai-he-pima/", "Tìm hiểu về trại hè", /alt="Trại sinh và ban tổ chức tại lễ bế mạc Trại hè PiMA 2026"/],
+    ["Trại hè PiMA", "/trai-he-pima/", "Tìm hiểu về trại hè", /alt="Trại sinh và ban tổ chức Trại hè PiMA 20\d\d/],
     ["Khóa học trực tuyến", "/khoa-hoc/", "Xem các khóa học", /alt="Bảng đen với các công thức toán"/],
   ];
   assert.equal(cards.length, 2);

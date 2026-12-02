@@ -1,0 +1,268 @@
+# The scholarship snapshot
+
+This document is the contract between the **aggregator** and the scholarships page of pimavn.com (`/hoc-bong/`). The aggregator writes one file, `scholarships.json`, the **scholarship snapshot**; the website reads it at build time and shows it. It is written for the aggregator's authors and their agents, and stands on its own.
+
+The website owns the contract. Its source is a schema in the website's repository, `pima-academy/summer-camp-landingpage`, from which three files are published:
+
+| File in the website's repository | What it is |
+|---|---|
+| `docs/scholarship-snapshot.md` | This document. |
+| `docs/scholarship-snapshot.schema.json` | The JSON Schema (draft 2020-12) of the snapshot, generated from the website's schema. It checks the shape; the rules it cannot hold are listed under [Rules beyond the JSON Schema](#rules-beyond-the-json-schema). |
+| `src/data/scholarship-fixture.json` | A valid snapshot of nine scholarships, written by hand from real announcements of one source; a field is left out only where its announcement does not state the fact. It covers open and closed scholarships, one without a deadline, an update, a result shared by two scholarships, `schools`, both levels, and every optional field left out except `amount`, which every call of that source states. It is an example, never data to publish: it holds outdated rounds and one deliberate markup-like string. |
+
+The aggregator's repository keeps copies of all three (see [Copying the contract](#copying-the-contract)). The current contract is `schemaVersion` 1.
+
+## Terms
+
+**Scholarship**: one round (a year, a term) of a funding programme that learners apply for, granted by an organization outside PiMA Academy ("học bổng"), such as Học bổng Vallet 2026. Each round is a scholarship of its own: Vallet 2025 and Vallet 2026 are two scholarships, and so are two rounds of one year for different levels. A scholarship PiMA Academy grants, or one awarded without an application, is not one.
+
+**Announcement**: one post on a scholarship source about a scholarship ("bài đăng"): its **call** for applications, an **update** (an extension, a further call) or a **result** (provisional or final results, the award ceremony). Every scholarship has exactly one call. An update or a result may belong to several scholarships (one results list for two rounds). A result whose call nobody gathered belongs to none.
+
+**Provider**: the organization that grants or funds a scholarship ("đơn vị cấp học bổng"), such as AmCham Việt Nam. It is often not the scholarship source that announces it.
+
+**Deadline**: the last day to apply for a scholarship, in Vietnam time. An extension moves it. A scholarship is open until its deadline ends and closed after; it counts as open when its announcements give no deadline.
+
+**Scholarship snapshot**: everything the aggregator hands the website in one run: every scholarship to show at that moment, with the sources it comes from. Each snapshot replaces the previous one whole; a scholarship missing from it is gone from the website.
+
+**Aggregator**: the process outside the website that reads every scholarship source and hands the website all current scholarships, in the format this document sets ("bộ tổng hợp"). It decides what counts as a scholarship and merges one scholarship seen in several sources; the website shows what it hands over.
+
+**Scholarship source**: a website the aggregator reads scholarships from, such as a university's student affairs office (ctsv.hcmus.edu.vn) ("nguồn học bổng").
+
+## The file
+
+One JSON file, `scholarships.json`, encoded in UTF-8. Text values are in the language of the source (Vietnamese) and the website shows them as given; it does not translate, reformat or parse them.
+
+### Example
+
+Two sources and two scholarships, as of the morning of 1 December 2026 in Vietnam. The first is open (its deadline, moved by an extension, is after that day) and sets every optional field; the second is closed and leaves most of them out. The domains are made up.
+
+```json
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-01T08:30:00+07:00",
+  "sources": [
+    {
+      "id": "ctsv-truong-a",
+      "name": "Phòng Công tác Sinh viên, Trường Đại học A",
+      "url": "https://ctsv.truong-a.example"
+    },
+    {
+      "id": "quy-b",
+      "name": "Quỹ Học bổng B",
+      "url": "https://quy-b.example"
+    }
+  ],
+  "scholarships": [
+    {
+      "id": "quy-b-dai-hoc-2026",
+      "title": "Học bổng Quỹ B 2026 dành cho sinh viên đại học",
+      "provider": "Quỹ Học bổng B",
+      "deadline": "2026-12-15",
+      "amount": "15.000.000 VNĐ",
+      "eligibility": "Sinh viên năm hai trở lên có điểm trung bình từ 3,2/4.",
+      "schools": ["Trường Đại học A", "Trường Đại học C"],
+      "level": "undergraduate",
+      "announcements": [
+        {
+          "kind": "call",
+          "title": "Thông báo Học bổng Quỹ B năm 2026",
+          "url": "https://ctsv.truong-a.example/news/hoc-bong-quy-b-2026",
+          "source": "ctsv-truong-a",
+          "publishedAt": "2026-11-02"
+        },
+        {
+          "kind": "update",
+          "title": "Gia hạn nộp hồ sơ Học bổng Quỹ B năm 2026",
+          "url": "https://ctsv.truong-a.example/news/gia-han-hoc-bong-quy-b-2026",
+          "source": "ctsv-truong-a",
+          "publishedAt": "2026-11-25"
+        }
+      ]
+    },
+    {
+      "id": "quy-b-cao-hoc-2026",
+      "title": "Học bổng Quỹ B 2026 dành cho học viên cao học",
+      "deadline": "2026-11-20",
+      "level": "graduate",
+      "announcements": [
+        {
+          "kind": "call",
+          "title": "Học bổng Quỹ B 2026 cho học viên cao học",
+          "url": "https://quy-b.example/cao-hoc-2026",
+          "source": "quy-b",
+          "publishedAt": "2026-11-05"
+        },
+        {
+          "kind": "result",
+          "title": "Kết quả Học bổng Quỹ B năm 2026",
+          "url": "https://quy-b.example/ket-qua-2026",
+          "source": "quy-b",
+          "publishedAt": "2026-11-30"
+        }
+      ]
+    }
+  ]
+}
+```
+
+### The snapshot
+
+| Field | Type | Meaning |
+|---|---|---|
+| `schemaVersion` | the number `1` | The version of this contract the file follows. Any other value is rejected. |
+| `generatedAt` | string, required | When the aggregator made this snapshot: an ISO 8601 date-time with seconds and an offset, `2026-12-01T08:30:00+07:00` or `2026-12-01T01:30:00Z` (fractional seconds allowed). A time without an offset is rejected. The page shows it as "Cập nhật lần cuối", and its date in Vietnam time decides which scholarships are open (see [How the page reads the snapshot](#how-the-page-reads-the-snapshot)). |
+| `sources` | array of sources, required | Every scholarship source an announcement of this snapshot comes from. May be empty. |
+| `scholarships` | array of scholarships, required | Every scholarship to show. May be empty; the page then says no scholarship is open. |
+
+### A source
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | string of `a-z`, `0-9` and `-`, required | The aggregator's name for the source, which announcements refer to: `ctsv-hcmus`. Unique among the sources. |
+| `name` | string, required | The source's name as the page shows it under each of its announcements: "Phòng Công tác Sinh viên, Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM". |
+| `url` | `https:` URL, required | The source's home page. |
+
+### A scholarship
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | string of `a-z`, `0-9` and `-`, required | Names the scholarship, unique in the snapshot and stable across runs: the same round keeps its id in every snapshot. |
+| `title` | string, required | Names the round, not the programme: "Học bổng Vallet 2026", not "Học bổng Vallet". |
+| `provider` | string, optional | Who grants or funds the scholarship (the provider), when the announcements say. |
+| `deadline` | date `YYYY-MM-DD`, optional | The last day to apply, in Vietnam time; after an extension, the latest one. Left out when the announcements give none, and the scholarship then counts as open. |
+| `amount` | string, optional | What the scholarship is worth, in the source's own words: "15.000.000 VNĐ", "Toàn phần học phí". Never converted into a number. |
+| `eligibility` | string, optional | Who may apply, in one or two sentences. |
+| `schools` | array of strings, at least one, optional | The only schools whose students may apply. Left out when the source names none, that is, when students of any school may apply. |
+| `level` | `"undergraduate"` or `"graduate"`, optional | The level of study the scholarship is for. Left out when it is for both, or when the source does not say. |
+| `announcements` | array of announcements, required | Every announcement of the scholarship, exactly one of them its call (so never empty). |
+
+### An announcement
+
+| Field | Type | Meaning |
+|---|---|---|
+| `kind` | `"call"`, `"update"` or `"result"`, required | What the post is: the call for applications; an update (an extension, a further call, a change); a result (provisional or final results, the award ceremony). |
+| `title` | string, required | The post's title, as the source gives it. |
+| `url` | `https:` URL, required | The post on its source. The page links to it. |
+| `source` | string, required | The `id` of the entry of `sources` the post is on. |
+| `publishedAt` | date `YYYY-MM-DD`, required | The day the source posted it. |
+
+One post can appear under several scholarships, with the same `url`, for example one results list for two rounds.
+
+## Rules
+
+### What the JSON Schema checks
+
+Every rule of this section is in `scholarship-snapshot.schema.json`, so any JSON Schema validator (draft 2020-12) checks it:
+
+- Unknown fields are rejected at every level, so a misspelt field (`dealine`) fails instead of hiding a fact.
+- `schemaVersion` is `1`.
+- Required fields are present, and every value has its type; `kind` and `level` take only the values listed above.
+- Every string is non-empty, and `schools`, when present, has at least one entry. Leave an optional field out rather than writing `""` or `[]`.
+- Every URL, the sources' own included, starts with `https://` (lowercase) followed by a host, and holds no whitespace. `http:`, `javascript:` and relative URLs are rejected.
+- `deadline` and `publishedAt` are real calendar dates in `YYYY-MM-DD` (`2026-02-30` is rejected); `generatedAt` is a date-time as described above. These are checked by a `pattern` as well as a `format`, so a validator that ignores `format` still checks them.
+- A source's `id` and a scholarship's `id` match `^[a-z0-9-]+$`.
+
+### Rules beyond the JSON Schema
+
+The website also enforces these, which a JSON Schema cannot express. Check them in the aggregator before writing the file:
+
+1. Every scholarship has exactly one announcement of kind `call`: none, or two, is rejected.
+2. Every announcement's `source` is the `id` of an entry of `sources`.
+3. Scholarship ids are unique in the snapshot.
+4. Source ids are unique in the snapshot.
+
+The website's build is the final judge. It checks every rule above and, when the snapshot breaks any, fails with one error listing every problem, each with its path and, inside a scholarship, that scholarship's `id`:
+
+```text
+The scholarship snapshot breaks the contract (2 problems):
+- scholarships[0].announcements (scholarship "quy-b-dai-hoc-2026"): needs exactly one announcement of kind "call", has 2
+- scholarships[1].announcements[1].source (scholarship "quy-b-cao-hoc-2026"): "quy-c" is not the id of an entry of sources
+```
+
+A snapshot that breaks the contract never reaches the page: the deploy fails and the last good page stays live.
+
+## How the page reads the snapshot
+
+The aggregator does not need any of this to write a valid snapshot; it explains what readers see.
+
+- **Today** is the calendar date of `generatedAt` in Vietnam time (UTC+7), never the date of the build. `2026-12-01T18:00:00Z` is already 2 December in Vietnam.
+- A scholarship is **open** when it has no `deadline` or its deadline is on or after today, and **closed** otherwise.
+- Open scholarships come first, nearest deadline first, those without a deadline last. Closed ones follow, latest deadline first. Ties go by `title`.
+- Under each scholarship, its call comes first, then its other announcements by `publishedAt`, oldest first. Each shows its kind, its title as a link to `url`, its source's `name` and its date.
+- Each fact a scholarship has is shown under a label; a fact left out is not shown. Dates are shown as `dd/mm/yyyy`, `schools` joined with "; ", `level` as "Đại học" or "Sau đại học".
+- Every text is shown as plain text: markup in a value (`<b>tốt</b>`) appears as those characters, never as formatting. Strip markup in the aggregator.
+- The page copies no announcement's text beyond its title and the facts above; each announcement on its source is the official text.
+
+## What the aggregator owns
+
+The website checks the contract and nothing else. It does not guard against an empty snapshot or a sudden drop in the number of scholarships. The aggregator owns:
+
+- **What counts as a scholarship**: a round with a call. A post that is not about one round, such as a policy notice, is dropped, and so is a result whose call was never gathered.
+- **Merging**: one scholarship seen in several sources is one entry, with each source's announcements under it and every source in `sources`.
+- **Retention**: a closed scholarship stays in the snapshot for 180 days after its deadline, so its results can join it.
+- **Failed sources**: when reading a source fails, the snapshot keeps that source's scholarships from the previous snapshot instead of dropping them.
+- **A new `generatedAt` on every run**, even when nothing else changed.
+- **Stable ids**: a scholarship keeps its `id` from run to run.
+
+## Delivery
+
+- The snapshot lives in the public repository `pima-academy/scholarship-data`, as `scholarships.json` at its root.
+- A push to its `main` publishes. A workflow of that repository then starts the website's deploy with the pushed commit's SHA, and pimavn.com is rebuilt from exactly that commit within minutes. No pull request and no review is involved.
+- A release of the website itself builds with the snapshot on the data repository's `main` at that moment.
+- Every other branch is for trials: nothing pushed there reaches pimavn.com.
+- Every run makes a commit, since `generatedAt` changes every run. The repository's history keeps every snapshot.
+- If the snapshot breaks the contract, or the repository cannot be checked out, the deploy fails and the previous page stays live.
+
+## Preview
+
+Build the website locally with your snapshot to see it on the page, without pushing anything to `main`.
+
+One-time setup, with Node 24:
+
+```sh
+git clone https://github.com/pima-academy/summer-camp-landingpage.git
+cd summer-camp-landingpage
+npm ci
+```
+
+The environment variable `SCHOLARSHIPS` names the snapshot the build reads: a file path (relative to the website's repository root, or absolute) or an `https:` URL, fetched when the page is built. Any other URL scheme is refused. When it is unset, the build reads the fixture.
+
+- **A file of yours**:
+
+  ```sh
+  SCHOLARSHIPS=../aggregator/out/scholarships.json npm run dev
+  ```
+
+  Open `http://localhost:4321/hoc-bong/` (the page is not linked from the menu). The dev server reads the file again on every reload. When the snapshot breaks the contract, the page shows the error instead.
+
+- **A commit of the data repository**, for example one pushed to a trial branch:
+
+  ```sh
+  SCHOLARSHIPS=https://raw.githubusercontent.com/pima-academy/scholarship-data/<commit SHA>/scholarships.json npm run dev
+  ```
+
+  Use the commit's SHA, not the branch name: a raw URL by branch name is cached for about five minutes, so it can serve the previous snapshot.
+
+- **One dev server at a time**: while a dev server of the checkout is running, `npm run dev` reuses it, with the `SCHOLARSHIPS` it was started with. When it is not attached to a terminal (an agent's shell), `npm run dev` starts it in the background and returns. Stop it with `npx astro dev stop` before starting it with another `SCHOLARSHIPS`.
+
+- **A check before pushing**: `SCHOLARSHIPS=<path or URL> npm run build` builds the whole site as the deploy does. It exits non-zero and prints the error above when the snapshot breaks the contract, or names the input and the reason when it cannot be read, fetched or parsed as JSON.
+
+## Copying the contract
+
+The aggregator's repository keeps copies of this document, the JSON Schema and the fixture, so the aggregator and its agents read the contract without the website's repository at hand. Copy all three from one commit of the website's `main`, the branch pimavn.com is built from:
+
+```sh
+SITE_SHA=<commit SHA of the website's main>
+BASE=https://raw.githubusercontent.com/pima-academy/summer-camp-landingpage/$SITE_SHA
+curl -fsSLO "$BASE/docs/scholarship-snapshot.md"
+curl -fsSLO "$BASE/docs/scholarship-snapshot.schema.json"
+curl -fsSLO "$BASE/src/data/scholarship-fixture.json"
+```
+
+Head each copy with the website commit and the `schemaVersion` it was copied from:
+
+- **The document**: a first line `<!-- Copied from pima-academy/summer-camp-landingpage at <commit SHA>; schemaVersion <n>. -->`.
+- **The JSON Schema**: a first key `"$comment": "Copied from pima-academy/summer-camp-landingpage at <commit SHA>; schemaVersion <n>."`. Validators ignore `$comment`.
+- **The fixture**: a snapshot rejects unknown fields, so it cannot carry a header of its own without becoming invalid. Its `schemaVersion` field names its version, and it is always copied together with the document, whose header names the commit.
+
+Copy all three again whenever `schemaVersion` changes, from the commit that changed it. The website rejects every `schemaVersion` but its own, so a snapshot of the old version fails every deploy until the aggregator writes the new one.

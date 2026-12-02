@@ -23,7 +23,7 @@ import BrandName from "../../components/BrandName.astro";
 import CampYearNav from "../../components/CampYearNav.astro";
 import Lightbox from "../../components/Lightbox.astro";
 import Section from "../../components/Section.astro";
-import { calendarDates, countsSentence, coversOf, type CampYear, type Session } from "./camp-archive";
+import { calendarDates, countsSentence, coverAlt, coversOf, type CampYear, type Session } from "./camp-archive";
 
 interface Props {
   camp: CampYear;
@@ -45,8 +45,7 @@ const counts = countsSentence(camp);
 const ratio = covers[0].image.width / covers[0].image.height;
 /** A single cover 2:1 or wider, on top of the text on a tall desktop viewport. */
 const wide = !multi && ratio >= 2;
-const altOf = (c: (typeof covers)[number]) =>
-  c.campus ? `Trại sinh và ban tổ chức Trại hè PiMA ${camp.year} tại ${c.campus}` : `Trại sinh và ban tổ chức Trại hè PiMA ${camp.year}`;
+const altOf = (c: (typeof covers)[number]) => coverAlt(camp.year, c.campus);
 ---
 
 <Section name="cover" width="large" spacing="none">

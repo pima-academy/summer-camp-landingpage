@@ -2,10 +2,9 @@
 // stylesheet and maths font apply, inline formulas sit in their line of text, display formulas
 // are blocks of their own inside the text column, and no page scrolls sideways at 390 px (a wide
 // formula scrolls inside its own box). Needs a fresh `npm run build`; skipped when dist/ is missing.
-import { test, before, after } from "node:test";
+import { test } from "node:test";
 import assert from "node:assert/strict";
-import { chromium } from "playwright";
-import { distSkip as skip, serveDist } from "./test-lib.mjs";
+import { distSkip as skip, pagesInBrowser } from "./built-site.mjs";
 
 // The posts with formulas; perfect-strategy's display formula is wider than a phone.
 const POSTS = [
@@ -13,24 +12,11 @@ const POSTS = [
   "reinforcement-learning-1", "reinforcement-learning-2",
 ];
 
-let server, browser;
-
-before(async () => {
-  if (skip) return;
-  server = await serveDist();
-  browser = await chromium.launch();
-});
-
-after(async () => {
-  await browser?.close();
-  server?.close();
-});
+const open = pagesInBrowser();
 
 /** What the page shows of its formulas, once its fonts have loaded. */
 async function measure(slug, width) {
-  const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: "reduce" });
-  const res = await page.goto(`${server.origin}/blog/${slug}/`);
-  assert.equal(res.status(), 200, `/blog/${slug}/ exists`);
+  const page = await open(`/blog/${slug}/`, { width });
   const m = await page.evaluate(async () => {
     await document.fonts.ready;
     const prose = document.querySelector('[data-section="post-body"] .prose');
@@ -58,7 +44,7 @@ async function measure(slug, width) {
       }),
     };
   });
-  await page.close();
+  await page.context().close();
   return m;
 }
 

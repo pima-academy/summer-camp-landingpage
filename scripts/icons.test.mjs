@@ -5,7 +5,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
-import { builtHtmlFiles, dist, distSkip as skip, readBuilt, root, walk } from "./test-lib.mjs";
+import { builtFile, builtPage, builtUrls, distSkip as skip } from "./built-site.mjs";
+import { root, walk } from "./test-lib.mjs";
 
 const iconsDir = join(root, "src/assets/icons");
 const iconFiles = existsSync(iconsDir) ? readdirSync(iconsDir).filter((f) => f.endsWith(".svg")) : [];
@@ -76,8 +77,8 @@ test("no old icon file is left", () => {
   for (const old of OLD_ICONS) assert.equal(existsSync(join(root, "src/assets/images", old)), false, old);
 });
 
-/** Published pages (the dev-only gap pages are not built). */
-const pages = () => builtHtmlFiles().map((f) => relative(dist, f).split(sep).join("/"));
+/** Every built page, by URL (the dev-only gap pages are not built). */
+const pages = builtUrls;
 
 // KaTeX draws a few maths marks as SVG (the arrow of \vec, a tall bracket in a blog post): part
 // of a formula, not an icon. Such an SVG sits right inside a span of KaTeX's own classes, or, for
@@ -87,28 +88,23 @@ const KATEX_SVG_PARENT =
 
 test("every <svg> on a published page is an Icon (or part of a formula)", { skip }, () => {
   for (const page of pages()) {
-    const html = readBuilt(page);
+    const html = builtFile(page);
     for (const { 0: svg, index } of html.matchAll(/<svg\b[^>]*>/g)) {
-      if (page.startsWith("blog/") && KATEX_SVG_PARENT.test(html.slice(Math.max(0, index - 200), index))) continue;
+      if (page.startsWith("/blog/") && KATEX_SVG_PARENT.test(html.slice(Math.max(0, index - 200), index))) continue;
       assert.match(svg, /\bdata-icon="[\w-]+"/, `${page}: ${svg.slice(0, 120)}`);
     }
   }
 });
 
-/** The opening tags of the circled icons inside the first element matching `start`…`end`. */
-function circles(html, start, end) {
-  const i = html.indexOf(start);
-  const j = html.indexOf(end, i);
-  const part = i < 0 || j < 0 ? "" : html.slice(i, j);
-  return [...part.matchAll(/<span\b[^>]*\bdata-circle\b[^>]*>/g)].map((m) => m[0]);
-}
+/** The opening tags of the circled icons in a fragment. */
+const circles = (markup) => [...markup.matchAll(/<span\b[^>]*\bdata-circle\b[^>]*>/g)].map((m) => m[0]);
 
 test("contact and social icons sit in brand circles", { skip }, () => {
-  const home = readBuilt("index.html");
-  const lienHe = readBuilt("lien-he/index.html");
+  const home = builtPage("/");
+  const lienHe = builtPage("/lien-he/");
   // Footer: Facebook, email, LinkedIn, YouTube and address.
-  assert.equal(circles(home, "<footer", "</footer>").length, 5, "footer circles");
+  assert.equal(circles(home.footer).length, 5, "footer circles");
   // ContactSection: email, Facebook, LinkedIn, YouTube and address, on both of its uses.
-  assert.equal(circles(home, 'data-section="contact-section"', "</section>").length, 5, "ContactSection circles (home)");
-  assert.equal(circles(lienHe, 'data-section="contact-section"', "</section>").length, 5, "ContactSection circles (lien-he)");
+  assert.equal(circles(home.section("contact-section")).length, 5, "ContactSection circles (home)");
+  assert.equal(circles(lienHe.section("contact-section")).length, 5, "ContactSection circles (lien-he)");
 });

@@ -138,9 +138,12 @@ export type Session = { campus?: Campus; venue?: string } & ({ start: string; en
  * The cover photo: one `cover`, or for a year held at several campuses one cover per campus
  * (`covers`, in the order of `sessions`), which the hero shows side by side. Covers live in
  * src/assets/camp-archive/<year>/ (`cover.jpg`, or `cover-<campus>.jpg`), made by
- * `scripts/camp-photos.mjs cover`.
+ * `scripts/camp-photos.mjs cover`. A campus cover's `focus` is where its group sits, as a CSS
+ * `object-position` ("50% 72%"), for a frame that crops it (the home page's programs card).
  */
-export type Cover = { cover: ImageMetadata; covers?: never } | { covers: { image: ImageMetadata; campus: Campus }[]; cover?: never };
+export type Cover =
+  | { cover: ImageMetadata; covers?: never }
+  | { covers: { image: ImageMetadata; campus: Campus; focus?: string }[]; cover?: never };
 
 /** One past camp. The page shows its blocks in this order; a missing block is not rendered. */
 export type CampYear = Cover & {
@@ -181,9 +184,47 @@ export function campuses(y: Pick<CampYear, "sessions">): Campus[] {
 /** A year held at more than one campus (2025): groups show their campus, covers alternate. */
 export const isMultiCampus = (y: Pick<CampYear, "sessions">): boolean => campuses(y).length > 1;
 
+/** A cover photo of a year: its campus in a multi-campus year, where its group sits. */
+export type CoverPhoto = { image: ImageMetadata; campus?: Campus; focus?: string };
+
 /** The cover photos of a year, first one first, each with its campus in a multi-campus year. */
-export function coversOf(y: Cover): { image: ImageMetadata; campus?: Campus }[] {
+export function coversOf(y: Cover): CoverPhoto[] {
   return y.covers ?? [{ image: y.cover }];
+}
+
+/** A cover photo's alt text: who is in it, which camp year, and the campus when there are several. */
+export const coverAlt = (year: number, campus?: Campus): string =>
+  campus ? `Trại sinh và ban tổ chức Trại hè PiMA ${year} tại ${campus}` : `Trại sinh và ban tổ chức Trại hè PiMA ${year}`;
+
+// ---- Facts of the whole camp archive: every camp year, in any order ------------------------
+
+const newestFirst = <T extends Pick<CampYear, "year">>(years: T[]): T[] => [...years].sort((a, b) => b.year - a.year);
+
+/**
+ * The number of camp seasons: one per campus of each camp year (2025 held two), and one for a
+ * year whose sessions name no campus.
+ */
+export const seasonCount = (years: Pick<CampYear, "sessions">[]): number =>
+  years.reduce((n, y) => n + Math.max(1, campuses(y).length), 0);
+
+/** The span of the camp years, first to last with an en dash: "2016–2026". */
+export function yearSpan(years: Pick<CampYear, "year">[]): string {
+  const all = years.map((y) => y.year);
+  if (!all.length) throw new Error("yearSpan: no camp year");
+  return `${Math.min(...all)}–${Math.max(...all)}`;
+}
+
+/** The newest `n` cover photos across camp years, newest year first, each with its alt text. */
+export const newestCovers = (years: (Cover & Pick<CampYear, "year">)[], n: number): (CoverPhoto & { alt: string })[] =>
+  newestFirst(years)
+    .flatMap((y) => coversOf(y).map((c) => ({ ...c, alt: coverAlt(y.year, c.campus) })))
+    .slice(0, n);
+
+/** The call-for-applicants poster of the newest camp year that has one, with its alt text. */
+export function latestPoster(years: Pick<CampYear, "year" | "topic" | "poster">[]): { image: ImageMetadata; alt: string } {
+  const y = newestFirst(years).find((c) => c.poster);
+  if (!y?.poster) throw new Error("latestPoster: no camp year has a poster");
+  return { image: y.poster, alt: `Poster tuyển sinh Trại hè PiMA ${y.year}, chủ đề ${y.topic.vi}` };
 }
 
 /**

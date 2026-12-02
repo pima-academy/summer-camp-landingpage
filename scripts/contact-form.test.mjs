@@ -1,80 +1,51 @@
 // Drives ContactForm in headless Chromium against a MOCKED endpoint.
-// Every request is answered by Playwright route interception: pages and assets
-// from dist/, the endpoint by the mock, anything else aborted. Nothing reaches
-// the network, so no real Apps Script is ever called.
+// Pages and assets come from the local server on dist/ (built-site.mjs, offline: anything else
+// is aborted), the endpoint is answered by a Playwright route. Nothing reaches the network, so
+// no real Apps Script is ever called.
 // Runs on the Liên hệ page and home (the block's two uses); every page with the form has the
 // one version.
 // Needs a fresh `npm run build`; skipped when no built page has the form.
-import { after, before, describe, test } from "node:test";
+import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, statSync } from "node:fs";
-import { join, normalize, sep } from "node:path";
-import { chromium } from "playwright";
-import { buildSkip, builtHtmlFiles, dist } from "./test-lib.mjs";
+import { builtFile, builtUrls, distSkip, pagesInBrowser } from "./built-site.mjs";
+import { buildSkip } from "./test-lib.mjs";
 
-const ORIGIN = "http://127.0.0.1:9"; // never contacted: every request is routed
 const ENDPOINT = "https://contact-endpoint.test/exec"; // reserved .test TLD, mocked
 
-/** The built pages with the form; every one must be the same single version (a multi-line message). */
-function formFiles() {
-  const files = new Map();
-  for (const file of builtHtmlFiles()) {
-    const html = readFileSync(file, "utf8");
-    if (!html.includes("data-contact-form")) continue;
-    const rel = file.slice(dist.length).split(sep).join("/");
-    files.set("/" + rel.replace(/(^|\/)index\.html$/, "$1"), html);
-  }
-  return files;
-}
-
-const files = formFiles();
+/** The built pages with the form, by URL; every one must be the same single version (a multi-line message). */
+const files = new Map(
+  builtUrls()
+    .map((url) => [url, builtFile(url)])
+    .filter(([, html]) => html.includes("data-contact-form")),
+);
 // Both uses of the block: the Liên hệ page (dark-green) and the band on every other page.
 const pages = ["/lien-he/", "/"].filter((p) => files.has(p));
 
-function distFile(pathname) {
-  let path = decodeURIComponent(pathname);
-  if (path.endsWith("/")) path += "index.html";
-  const file = normalize(join(dist, path));
-  if (!file.startsWith(dist)) return null;
-  return existsSync(file) && statSync(file).isFile() ? file : null;
-}
+const skip = distSkip || buildSkip(pages.length > 0, "no built page has ContactForm: run `npm run build` first");
 
-const skip = buildSkip(pages.length > 0, "no built page has ContactForm: run `npm run build` first");
-
-let browser;
-before(async () => {
-  if (!skip) browser = await chromium.launch();
-});
-after(async () => {
-  await browser?.close();
-});
+const openPage = pagesInBrowser();
 
 /**
  * Opens `path` with the endpoint set to ENDPOINT (or removed when `endpoint` is "").
- * `respond(route)` answers endpoint requests; `requests` records them.
+ * `respond(route)` answers endpoint requests (else they are aborted); `requests` records them.
  */
 async function open(path, { respond, endpoint = ENDPOINT } = {}) {
-  const context = await browser.newContext();
-  const page = await context.newPage();
   const requests = [];
-  await context.route("**/*", async (route) => {
-    const request = route.request();
-    const url = new URL(request.url());
-    if (url.origin === ORIGIN && request.method() === "GET") {
-      const file = distFile(url.pathname);
-      return file ? route.fulfill({ path: file }) : route.fulfill({ status: 404, body: "" });
-    }
-    if (request.url() === ENDPOINT) {
-      requests.push({
-        method: request.method(),
-        headers: await request.allHeaders(),
-        body: new URLSearchParams(request.postData() ?? ""),
-      });
-      if (respond) return respond(route);
-    }
-    return route.abort();
+  const page = await openPage(path, {
+    width: 1280,
+    height: 720,
+    setup: (p) =>
+      p.route(ENDPOINT, async (route) => {
+        const request = route.request();
+        requests.push({
+          method: request.method(),
+          headers: await request.allHeaders(),
+          body: new URLSearchParams(request.postData() ?? ""),
+        });
+        return respond ? respond(route) : route.abort();
+      }),
   });
-  await page.goto(ORIGIN + path);
+  const context = page.context();
   await page.evaluate((endpoint) => {
     const form = document.querySelector("[data-contact-form] form");
     if (endpoint) form.setAttribute("action", endpoint);

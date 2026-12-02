@@ -5,19 +5,21 @@
 // Needs a fresh `npm run build`; skipped when dist/ is missing.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { distSkip as skip, mainOf, readBuilt, sectionOf as sectionOfPage, textOf as text } from "./test-lib.mjs";
+import { builtPage, distSkip as skip } from "./built-site.mjs";
+import { textOf as text } from "./test-lib.mjs";
 
-const PAGES = ["index.html", "trai-he-pima/index.html"];
+const PAGES = ["/", "/trai-he-pima/"];
 
 /** The markup of one section of a built page. */
-const sectionOf = (page, name) => sectionOfPage(mainOf(readBuilt(page)), name);
+const sectionOf = (url, name) => builtPage(url).section(name);
 
-test(`Impact shows the five cleared figures and their source line`, { skip }, () => {
-  const impact = sectionOf("index.html", "impact");
+test(`Impact shows the camp seasons, the four cleared figures and their source line`, { skip }, () => {
+  const impact = sectionOf("/", "impact");
   assert.ok(impact, "impact section present");
   const figures = [...impact.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/g)].map((m) => text(m[1]));
+  // The camp seasons and their span are counted from the camp archive, so they grow each year.
+  assert.match(figures.shift(), /^\d+ mùa trại hè 2016–20\d\d$/);
   assert.deepEqual(figures, [
-    "10 mùa trại hè 2016–2026",
     "200+ trại sinh từ 35+ tỉnh thành",
     "50+ dự án nghiên cứu của học sinh",
     "80+ bài giảng Toán cao cấp và ứng dụng",
@@ -28,7 +30,7 @@ test(`Impact shows the five cleared figures and their source line`, { skip }, ()
 });
 
 test(`Impact's report card is HTML text beside the real cover, linking Issuu`, { skip }, () => {
-  const impact = sectionOf("index.html", "impact");
+  const impact = sectionOf("/", "impact");
   const card = impact.match(/<a\b[^>]*href="https:\/\/issuu\.com\/pimavn\/[^"]*"[^>]*>([\s\S]*?)<\/a>/)?.[1] ?? "";
   assert.ok(card, "a link to the report on Issuu");
   assert.match(text(card), /Báo cáo tác động 2016–2024/);

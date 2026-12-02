@@ -159,3 +159,31 @@ _Avoid_: email form, registration form, sign-up form
 **Submission**:
 One message a visitor sends through the contact form.
 _Avoid_: lead, response, entry
+
+**Scholarship**:
+One round (a year, a term) of a funding programme that learners apply for, granted by an organization outside PiMA Academy ("học bổng"), such as Học bổng Vallet 2026. PiMA Academy only gathers scholarships for its readers; the scholarship's call is the source of truth. A scholarship PiMA Academy grants, or one awarded without an application, is not one of them.
+_Avoid_: grant, funding, opportunity, programme (all its rounds together), học bổng PiMA
+
+**Announcement**:
+One post on a scholarship source about a scholarship ("bài đăng"): its call for applications, an update (an extension, a further call) or a result (provisional or final results, the award ceremony). Every scholarship has exactly one call; an update or a result may belong to several scholarships (one results list for two rounds), and a result whose call nobody gathered belongs to none.
+_Avoid_: post, news, notice, article (that is a blog post)
+
+**Provider**:
+The organization that grants or funds a scholarship ("đơn vị cấp học bổng"), such as AmCham Việt Nam; often not the scholarship source that announces it.
+_Avoid_: sponsor, donor, source
+
+**Deadline**:
+The last day to apply for a scholarship, in Vietnam time; an extension moves it. A scholarship is open until its deadline ends and closed after, and counts as open when its announcements give none.
+_Avoid_: due date, closing date, expiry
+
+**Scholarship snapshot**:
+Everything the aggregator hands the website in one run: every scholarship to show at that moment, with the sources it comes from. Each snapshot replaces the previous one whole; a scholarship missing from it is gone from the website.
+_Avoid_: feed, delta, export, dump
+
+**Aggregator**:
+The process outside the website that reads every scholarship source and hands the website all current scholarships, in the format the website sets ("bộ tổng hợp"). It decides what counts as a scholarship and merges one scholarship seen in several sources; the website shows what it hands over.
+_Avoid_: component (that is an Astro component), crawler, scraper, sync
+
+**Scholarship source**:
+A website the aggregator reads scholarships from, such as a university's student affairs office (ctsv.hcmus.edu.vn) ("nguồn học bổng").
+_Avoid_: provider (who grants the scholarship), feed, origin

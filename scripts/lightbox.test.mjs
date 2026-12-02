@@ -3,32 +3,16 @@
 // album, not only the five shown; Esc closes and focus returns to the photo; the cover opens its
 // own set (two photos in a multi-campus year, no arrows for one); in a blog post, an image opens
 // the post's set at it, captioned; the open lightbox's text and control icons pass WCAG AA. Needs a fresh `npm run build`; skipped when dist/ is missing.
-import { test, before, after } from "node:test";
+import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
-import { distSkip as skip, serveDist } from "./test-lib.mjs";
+import { distSkip as skip, pagesInBrowser } from "./built-site.mjs";
 
 const axeSource = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 
-let server, browser;
-
-before(async () => {
-  if (skip) return;
-  server = await serveDist();
-  const { chromium } = await import("playwright");
-  browser = await chromium.launch();
-});
-after(async () => {
-  await browser?.close();
-  server?.close();
-});
-
-async function open(path, width = 1440) {
-  const page = await browser.newPage({ viewport: { width, height: 900 } });
-  await page.goto(server.origin + path, { waitUntil: "load" });
-  return page;
-}
+const openPage = pagesInBrowser();
+const open = (path, width = 1440) => openPage(path, { width });
 
 const shown = (page) =>
   page.evaluate(() => {
@@ -59,7 +43,7 @@ test("a plate's photo opens its whole album at that photo; Esc closes and return
 
   await plate.getByRole("button", { name: "Xem cả album" }).click();
   assert.equal((await shown(page)).count, `1 / ${total}`);
-  await page.close();
+  await page.context().close();
 });
 
 test("the photo fits the screen whole and a click around it closes the lightbox", { skip }, async () => {
@@ -76,7 +60,7 @@ test("the photo fits the screen whole and a click around it closes the lightbox"
     const [x, y] = box.x - stage.x > 10 ? [stage.x + 2, stage.y + stage.height / 2] : [stage.x + stage.width / 2, stage.y + stage.height - 2];
     await page.mouse.click(x, y);
     assert.equal(await shown(page), null, `${width} px: closed`);
-    await page.close();
+    await page.context().close();
   }
 });
 
@@ -89,13 +73,13 @@ test("the cover opens its own set: both campuses in 2025, one photo without arro
   await page.keyboard.press("ArrowRight");
   assert.equal((await shown(page)).count, "1 / 2");
   assert.equal(await label(), "Trại hè PiMA 2025 tại TP.HCM");
-  await page.close();
+  await page.context().close();
 
   page = await open("/trai-he-pima/2016/");
   await page.locator("[data-section=cover] [data-lightbox-open]").click();
   assert.equal((await shown(page)).count, "1 / 1");
   assert.equal(await page.locator("dialog[open] .arrow").count(), 0);
-  await page.close();
+  await page.context().close();
 });
 
 test("a blog post's image opens the post's images at it; Esc closes and returns focus", { skip }, async () => {
@@ -118,7 +102,7 @@ test("a blog post's image opens the post's images at it; Esc closes and returns 
   await page.keyboard.press("Escape");
   assert.equal(await shown(page), null);
   assert.ok(await second.evaluate((el) => el === document.activeElement), "focus is back on the image");
-  await page.close();
+  await page.context().close();
 });
 
 test("the open lightbox's text and control icons pass WCAG AA", { skip }, async () => {
@@ -142,6 +126,6 @@ test("the open lightbox's text and control icons pass WCAG AA", { skip }, async 
     });
     assert.equal(ratios.length, 3);
     for (const r of ratios) assert.ok(r >= 3, `${width} px: icon contrast ${r.toFixed(2)}:1`);
-    await page.close();
+    await page.context().close();
   }
 });

@@ -1,28 +1,11 @@
 // Drives the built home page in headless Chromium to check the Footer's layout and hover
 // states. Needs a fresh `npm run build`; skipped when dist/ is missing.
-import { test, before, after } from "node:test";
+import { test } from "node:test";
 import assert from "node:assert/strict";
-import { chromium } from "playwright";
-import { distSkip as skip, serveDist } from "./test-lib.mjs";
+import { distSkip as skip, pagesInBrowser } from "./built-site.mjs";
 
-let server, browser;
-
-before(async () => {
-  if (skip) return;
-  server = await serveDist();
-  browser = await chromium.launch();
-});
-
-after(async () => {
-  await browser?.close();
-  server?.close();
-});
-
-async function open(width) {
-  const page = await browser.newPage({ viewport: { width, height: 900 } });
-  await page.goto(`${server.origin}/`);
-  return page;
-}
+const openPage = pagesInBrowser();
+const open = (width) => openPage("/", { width });
 
 // The brand cell is the logo link's grid item: the first child of the footer's top grid.
 const brandCell = (page) =>
@@ -38,7 +21,7 @@ for (const width of [390, 600, 768, 991, 1440]) {
     const { cell, row } = await brandCell(page);
     if (width <= 991) assert.ok(Math.abs(cell - row) <= 1, `cell ${cell} px, row ${row} px`);
     else assert.ok(cell < row / 2, `beside the link columns: cell ${cell} px, row ${row} px`);
-    await page.close();
+    await page.context().close();
   });
 }
 
@@ -62,5 +45,5 @@ test("in the footer only links change colour on hover", { skip }, async () => {
   assert.equal(await hovered(address), false, "the address text");
   assert.equal(await hovered(footer.locator('a[href^="mailto:"]')), true, "the email link");
   assert.equal(await hovered(footer.locator("ul a").first()), true, "a column link");
-  await page.close();
+  await page.context().close();
 });

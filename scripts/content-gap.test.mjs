@@ -4,7 +4,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, extname, join, relative, sep } from "node:path";
-import { dist, distSkip as skip, root, walk } from "./test-lib.mjs";
+import { builtFile, dist, distSkip as skip, isBuilt } from "./built-site.mjs";
+import { root, walk } from "./test-lib.mjs";
 
 const gapPages = join(root, "src/gap-pages");
 
@@ -24,9 +25,9 @@ test("no built file carries a content gap marker", { skip }, () => {
 
 test("no gap page is built or listed in the sitemap", { skip }, () => {
   const sitemaps = readdirSync(dist).filter((f) => /^sitemap.*\.xml$/.test(f));
-  const xml = sitemaps.map((f) => readFileSync(join(dist, f), "utf8")).join("\n");
+  const xml = sitemaps.map((f) => builtFile(`/${f}`)).join("\n");
   for (const slug of gapSlugs) {
-    assert.ok(!existsSync(join(dist, slug, "index.html")), `gap page /${slug}/ was built`);
+    assert.equal(isBuilt(`/${slug}/`), false, `gap page /${slug}/ was built`);
     assert.ok(!xml.includes(`https://pimavn.com/${slug}/`), `sitemap lists gap page /${slug}/`);
   }
 });

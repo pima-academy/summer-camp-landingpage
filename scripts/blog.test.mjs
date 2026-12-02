@@ -5,9 +5,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join } from "node:path";
 import { postDate, summaryOf } from "../src/sections/post-text.ts";
-import { blogPosts, builtHtmlFiles, dist, distSkip as skip, mainOf, publishedBlogPosts, readBuilt, root, sectionOf, textOf as text } from "./test-lib.mjs";
+import { builtFile, builtPage, builtUrls, distSkip as skip, isBuilt } from "./built-site.mjs";
+import { blogPosts, linksIn, publishedBlogPosts, root, textOf as text } from "./test-lib.mjs";
 
 // ---- Card summary and date ------------------------------------------------------------------
 
@@ -42,19 +43,10 @@ test("a post's date reads dd/mm/yyyy", () => {
   assert.equal(postDate(new Date("2019-07-01")), "01/07/2019");
 });
 
-const between = (page, start, end) => {
-  const i = page.indexOf(start);
-  const j = page.indexOf(end, i);
-  return i < 0 || j < 0 ? "" : page.slice(i, j + end.length);
-};
-const anchors = (s) => [...s.matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/g)];
-const href = (tag) => tag.match(/href="([^"]*)"/)?.[1];
-
 test("the main nav shows Blog, linking to /blog/", { skip }, () => {
-  const nav = between(readBuilt("index.html"), "<header", "</header>");
-  const blog = anchors(nav).find(([, inner]) => text(inner) === "Blog");
+  const blog = linksIn(builtPage("/").header).find((l) => l.text === "Blog");
   assert.ok(blog, "a nav link reads Blog");
-  assert.equal(href(blog[0]), "/blog/");
+  assert.equal(blog.href, "/blog/");
 });
 
 const REMOVED = ["su-kien-blog", "detail-blog-event"];
@@ -67,10 +59,10 @@ test("the gap pages /su-kien-blog/ and /detail-blog-event/ are gone, even in dev
 });
 
 test("no built page links to /su-kien-blog/ or /detail-blog-event/", { skip }, () => {
-  for (const file of builtHtmlFiles()) {
-    const html = readFileSync(file, "utf8");
+  for (const url of builtUrls()) {
+    const html = builtFile(url);
     for (const slug of REMOVED) {
-      assert.doesNotMatch(html, new RegExp(`href="/${slug}/?"`), `${relative(dist, file)} links to /${slug}/`);
+      assert.doesNotMatch(html, new RegExp(`href="/${slug}/?"`), `${url} links to /${slug}/`);
     }
   }
 });
@@ -90,8 +82,8 @@ test("the content folder holds at least the 7 text-only Jekyll site posts and a 
 /** The post links of /blog/, in page order, each once. */
 const listed = () => [
   ...new Set(
-    anchors(mainOf(readBuilt("blog/index.html")))
-      .map(([a]) => href(a))
+    linksIn(builtPage("/blog/").main)
+      .map((l) => l.href)
       .filter((h) => /^\/blog\/[^/]+\/$/.test(h)),
   ),
 ];
@@ -101,7 +93,7 @@ test("/blog/ lists exactly the non-draft posts, newest first, each linking to /b
 });
 
 test("the /blog/ header counts the listed posts and the years they span", { skip }, () => {
-  const header = text(sectionOf(readBuilt("blog/index.html"), "blog-header"));
+  const header = text(builtPage("/blog/").section("blog-header"));
   const years = published.map((p) => p.date.slice(0, 4)).sort();
   assert.match(header, new RegExp(`${published.length} bài viết, ${years[0]}–${years.at(-1)}`));
 });
@@ -109,7 +101,7 @@ test("the /blog/ header counts the listed posts and the years they span", { skip
 const ddmmyyyy = (iso) => iso.split("-").reverse().join("/");
 
 test("each /blog/ card shows a cover or the pale-lime logo block, the date, the title and a summary", { skip }, () => {
-  const grid = sectionOf(readBuilt("blog/index.html"), "post-grid");
+  const grid = builtPage("/blog/").section("post-grid");
   const cards = [...grid.matchAll(/<a href="(\/blog\/[^"]+\/)"[^>]*>([\s\S]*?)<\/a>/g)];
   assert.equal(cards.length, published.length);
   for (const [, link, card] of cards) {
@@ -123,7 +115,7 @@ test("each /blog/ card shows a cover or the pale-lime logo block, the date, the 
 });
 
 test("a card's summary is the text before <!--more--> when the post has no description", { skip }, () => {
-  const grid = sectionOf(readBuilt("blog/index.html"), "post-grid");
+  const grid = builtPage("/blog/").section("post-grid");
   const card = grid.match(/<a href="\/blog\/chuyen-xe-thien-vi\/"[^>]*>([\s\S]*?)<\/a>/)?.[1] ?? "";
   // The text before <!--more--> is 382 characters: cut after "đều" (177), as " cách" would end at 182.
   assert.equal(
@@ -134,15 +126,15 @@ test("a card's summary is the text before <!--more--> when the post has no descr
 
 test("a post page: one h1 (its title), its date, author when known, cover when present, a link back to /blog/ and the contact section", { skip }, () => {
   for (const post of published) {
-    const html = readBuilt(`blog/${post.slug}/index.html`);
-    const header = sectionOf(html, "post-header");
+    const { html, section } = builtPage(`/blog/${post.slug}/`);
+    const header = section("post-header");
     const h1s = [...html.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/g)].map((m) => text(m[1]));
     assert.deepEqual(h1s, [post.title], `${post.slug}: h1`);
     assert.match(header, new RegExp(`>${ddmmyyyy(post.date)}</time>`), `${post.slug}: date`);
     if (post.author) assert.ok(text(header).includes(post.author), `${post.slug}: author`);
     assert.equal(/<img\b/.test(header), Boolean(post.cover), `${post.slug}: cover`);
-    assert.match(sectionOf(html, "post-body"), /<a href="\/blog\/"/, `${post.slug}: link back to /blog/`);
-    assert.ok(sectionOf(html, "contact-section"), `${post.slug}: contact section`);
+    assert.match(section("post-body"), /<a href="\/blog\/"/, `${post.slug}: link back to /blog/`);
+    assert.ok(section("contact-section"), `${post.slug}: contact section`);
   }
 });
 
@@ -177,13 +169,13 @@ const JEKYLL_POSTS = [
 
 for (const [slug, date, author, title, sentence] of JEKYLL_POSTS) {
   test(`the Jekyll site post ${slug} is at /blog/${slug}/ with its title, date${author ? ", author" : ""} and text`, { skip }, () => {
-    const html = readBuilt(`blog/${slug}/index.html`);
-    const header = text(sectionOf(html, "post-header"));
+    const { section } = builtPage(`/blog/${slug}/`);
+    const header = text(section("post-header"));
     assert.ok(header.includes(title), "title");
     assert.ok(header.includes(date), "date");
     if (author) assert.ok(header.includes(author), "author");
     // KaTeX's own layout spans hold a zero-width space (Safari needs one there); the text, none.
-    const body = text(sectionOf(html, "post-body").replaceAll('<span class="vlist-s">​</span>', ""));
+    const body = text(section("post-body").replaceAll('<span class="vlist-s">​</span>', ""));
     assert.ok(body.includes(sentence), "last sentence");
     assert.doesNotMatch(body, /​/, "no zero-width space");
   });
@@ -217,7 +209,7 @@ function formulas(body) {
 
 for (const [slug, expected] of Object.entries(FORMULAS)) {
   test(`${slug}'s formulas are typeset by KaTeX at build time, display ones on their own line`, { skip }, () => {
-    const body = sectionOf(readBuilt(`blog/${slug}/index.html`), "post-body");
+    const body = builtPage(`/blog/${slug}/`).section("post-body");
     assert.deepEqual(formulas(body), expected);
     // A display formula is a block of its own, never inside a paragraph.
     assert.doesNotMatch(body, /<p>(?:(?!<\/p>)[\s\S])*class="katex-display"/, "display formula inside a <p>");
@@ -228,18 +220,18 @@ test("no post page shows a raw $ delimiter or a KaTeX error; a lone dollar sign 
   for (const { slug } of published) {
     // The Lightbox's script and code blocks aside: code shows its source as written ("$ jupyter
     // notebook", a Markdown example with its formulas).
-    const body = sectionOf(readBuilt(`blog/${slug}/index.html`), "post-body").replace(/<(script|pre)\b[\s\S]*?<\/\1>/g, "");
+    const body = builtPage(`/blog/${slug}/`).section("post-body").replace(/<(script|pre)\b[\s\S]*?<\/\1>/g, "");
     // A dollar sign before an amount ("$10 million") is not a delimiter.
     assert.ok(!text(body).replace(/\$(?=\d)/g, "").includes("$"), `${slug}: raw $`);
     assert.doesNotMatch(body, /katex-error/, `${slug}: KaTeX error`);
   }
-  const plane = text(sectionOf(readBuilt("blog/toan-ung-dung-hang-khong/index.html"), "post-body"));
+  const plane = text(builtPage("/blog/toan-ung-dung-hang-khong/").section("post-body"));
   assert.ok(plane.includes("could cost American $10 million, analyst estimates"), "the lone $ of toan-ung-dung-hang-khong");
 });
 
 test("a post page with formulas loads nothing from a third-party host (no KaTeX CDN)", { skip }, () => {
   // Every src/href but links out (<a>) and the absolute canonical / og URLs is on the site.
-  const html = readBuilt("blog/softmax/index.html");
+  const { html } = builtPage("/blog/softmax/");
   const hosts = [...html.matchAll(/<(?!a\s)(\w+)[^>]*\s(?:src|href)="(https?:)?\/\/([^/"]+)/g)].map((m) => m[3]);
   assert.deepEqual(hosts.filter((h) => h !== "pimavn.com"), []);
   assert.match(html, /<link rel="stylesheet" href="\/_astro\/[^"]+\.css"/);
@@ -270,7 +262,7 @@ test("the 5 Jekyll site posts with images keep their images, each with non-empty
 test("every body image is a figure with non-empty alt; a Markdown title is its figcaption, not a title attribute", { skip }, () => {
   for (const { slug } of published) {
     const images = markdownImages(postFile(slug));
-    const body = sectionOf(readBuilt(`blog/${slug}/index.html`), "post-body").split("<dialog")[0]; // the Lightbox's own img aside
+    const body = builtPage(`/blog/${slug}/`).section("post-body").split("<dialog")[0]; // the Lightbox's own img aside
     const figures = [...body.matchAll(/<figure\b[^>]*>([\s\S]*?)<\/figure>/g)].map(([, inner]) => inner);
     assert.equal(figures.length, images.length, `${slug}: one figure per image`);
     assert.equal([...body.matchAll(/<img\b/g)].length, images.length, `${slug}: no image outside a figure`);
@@ -301,7 +293,7 @@ const codeText = (pre) =>
     .replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&quot;", '"').replaceAll("&amp;", "&");
 
 test("the Jupyter introduction shows its notebook inline: each code cell as Python, then its text outputs, in order", { skip }, () => {
-  const body = sectionOf(readBuilt(`blog/${JUPYTER}/index.html`), "post-body");
+  const body = builtPage(`/blog/${JUPYTER}/`).section("post-body");
   assert.doesNotMatch(body, /<iframe\b/, "no iframe");
   assert.doesNotMatch(body.replace(/<script\b[^>]*type="module"[\s\S]*?<\/script>/g, ""), /<script\b/, "no Jekyll script");
   const blocks = [...body.matchAll(/<pre\b[^>]*data-language="(\w+)"[^>]*>([\s\S]*?)<\/pre>/g)].map(([, lang, inner]) => ({ lang, text: codeText(inner) }));
@@ -320,24 +312,24 @@ test("the Jupyter introduction shows its notebook inline: each code cell as Pyth
 });
 
 test("the Jupyter introduction's Download link serves the notebook", { skip }, () => {
-  const body = sectionOf(readBuilt(`blog/${JUPYTER}/index.html`), "post-body");
-  const link = anchors(body).find(([, inner]) => text(inner) === "Download");
+  const body = builtPage(`/blog/${JUPYTER}/`).section("post-body");
+  const link = linksIn(body).find((l) => l.text === "Download");
   assert.ok(link, "a Download link");
-  assert.equal(href(link[0]), `/blog/${JUPYTER}/introduction.ipynb`);
-  assert.deepEqual(readFileSync(join(dist, "blog", JUPYTER, "introduction.ipynb")), readFileSync(notebookFile));
+  assert.equal(link.href, `/blog/${JUPYTER}/introduction.ipynb`);
+  assert.equal(builtFile(link.href), readFileSync(notebookFile, "utf8"));
 });
 
 test("the sitemap lists /blog/ and every non-draft post, and no draft", { skip }, () => {
-  const sitemap = readBuilt("sitemap-0.xml");
+  const sitemap = builtFile("/sitemap-0.xml");
   assert.match(sitemap, /<loc>https:\/\/pimavn\.com\/blog\/<\/loc>/);
   for (const { slug } of published) assert.match(sitemap, new RegExp(`<loc>https://pimavn\\.com/blog/${slug}/</loc>`));
   for (const { slug } of drafts) assert.doesNotMatch(sitemap, new RegExp(`/blog/${slug}/`));
 });
 
 test("every non-draft post has a page, a draft none", { skip }, () => {
-  for (const { slug } of published) assert.ok(readBuilt(`blog/${slug}/index.html`), `/blog/${slug}/ built`);
+  for (const { slug } of published) assert.ok(isBuilt(`/blog/${slug}/`), `/blog/${slug}/ built`);
   for (const { slug } of drafts) {
-    assert.equal(readBuilt(`blog/${slug}/index.html`), "", `draft /blog/${slug}/ built`);
+    assert.equal(isBuilt(`/blog/${slug}/`), false, `draft /blog/${slug}/ built`);
     assert.ok(!listed().includes(`/blog/${slug}/`), `draft ${slug} listed`);
   }
 });

@@ -2,33 +2,33 @@
 // Needs a fresh `npm run build`; skipped when dist/ is missing.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { distSkip as skip, mainOf, readBuilt, sectionOf, textOf as text } from "./test-lib.mjs";
+import { builtPage, distSkip as skip, isBuilt } from "./built-site.mjs";
+import { textOf as text } from "./test-lib.mjs";
 
-const html = readBuilt("trai-he-pima/index.html");
-const section = (name) => sectionOf(html, name);
+// Read only when the build is there: builtPage throws on a missing page.
+const { html, main, section, sectionNames } = skip ? {} : builtPage("/trai-he-pima/");
 
 const LEAD =
   "Trại hè PiMA là chương trình trại hè học thuật về Toán học và ứng dụng, tổ chức trong 8–10 ngày dưới hình thức học tập và sinh hoạt tập trung, dành cho học sinh THPT trên toàn quốc.";
 
 test("camp overview page is built with its own title, description and canonical URL", { skip }, () => {
-  assert.ok(html, "dist/trai-he-pima/index.html exists");
   assert.match(html, /<title>Trại hè Toán học và Ứng dụng PiMA - PiMA Academy<\/title>/);
   assert.ok(html.includes(`<meta name="description" content="${LEAD}"`), "the description is the lead");
   assert.match(html, /<link rel="canonical" href="https:\/\/pimavn\.com\/trai-he-pima\/">/);
 });
 
 test("camp overview page has the eight sections of spec #140, in order", { skip }, () => {
-  const found = [...html.matchAll(/data-section="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(found, ["opening", "goals", "activities", "selection", "seasons", "testimonials", "partners", "contact-section"]);
+  assert.deepEqual(sectionNames(), ["opening", "goals", "activities", "selection", "seasons", "testimonials", "partners", "contact-section"]);
 });
 
 test("the opening is the page's one dark-green band: h1, the lead once, the camp's four figures", { skip }, () => {
   const opening = section("opening");
   assert.match(opening, /<h1\b[^>]*>Trại hè Toán học và Ứng dụng PiMA<\/h1>/);
-  assert.equal(text(mainOf(html)).split(LEAD).length - 1, 1, "the lead appears once on the page");
+  assert.equal(text(main).split(LEAD).length - 1, 1, "the lead appears once on the page");
   const figures = [...opening.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/g)].map((m) => text(m[1]));
+  // The camp seasons and their span are counted from the camp archive, so they grow each year.
+  assert.match(figures.shift(), /^\d+ mùa trại hè 2016–20\d\d$/);
   assert.deepEqual(figures, [
-    "10 mùa trại hè 2016–2026",
     "200+ trại sinh từ 35+ tỉnh thành",
     "50+ dự án nghiên cứu của học sinh",
     "80+ bài giảng Toán cao cấp và ứng dụng",
@@ -70,7 +70,7 @@ test("seasons list every camp year, 2026 first, each row linking its built camp 
   for (const [i, r] of rows.entries()) {
     const href = r.match(/<h3\b[^>]*>\s*<a\b[^>]*href="([^"]*)"/)?.[1];
     assert.equal(href, `/trai-he-pima/${years[i]}/`, years[i]);
-    assert.ok(readBuilt(`trai-he-pima/${years[i]}/index.html`), `${href} is built`);
+    assert.ok(isBuilt(href), `${href} is built`);
   }
   assert.match(text(rows[0]), /Toán học trong Trí tuệ Nhân tạo Mathematics in Artificial Intelligence/);
   assert.match(text(rows[1]), /TP\.HCM và Hà Nội/);
@@ -94,7 +94,6 @@ test('the camp overview page praises no one as "hàng đầu", in text or meta (
 });
 
 test("camp overview page markup carries no Webflow or utility class and no w-node id", { skip }, () => {
-  const main = mainOf(html);
   assert.doesNotMatch(main, /id="w-node-/);
   const classes = new Set([...main.matchAll(/class="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/)));
   const webflow = [...classes].filter((c) =>

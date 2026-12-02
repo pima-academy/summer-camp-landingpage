@@ -6,7 +6,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { basename, join, relative } from "node:path";
 import { parseCss } from "./guardrail-lib.mjs";
-import { builtHtmlFiles, dist, distSkip as skip, walk } from "./test-lib.mjs";
+import { builtFile, builtUrls, dist, distSkip as skip } from "./built-site.mjs";
+import { walk } from "./test-lib.mjs";
 
 /** The @font-face rules of a stylesheet as { family, urls }. */
 function fontFaces(css) {
@@ -51,9 +52,8 @@ test("every font file in the build is Nunito Sans's or KaTeX's", { skip }, () =>
 const linkedSheets = (html) => [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map((m) => join(dist, m[1]));
 
 test("only blog post pages load KaTeX's stylesheet, and a post with formulas does", { skip }, () => {
-  for (const file of builtHtmlFiles()) {
-    const page = `/${relative(dist, file)}`.replace(/index\.html$/, "");
-    const katex = linkedSheets(readFileSync(file, "utf8")).some(hasKatexFaces);
+  for (const page of builtUrls()) {
+    const katex = linkedSheets(builtFile(page)).some(hasKatexFaces);
     if (katex) assert.match(page, /^\/blog\/[^/]+\/$/, `${page} loads KaTeX's stylesheet`);
     if (page === "/blog/softmax/") assert.ok(katex, "/blog/softmax/ loads KaTeX's stylesheet");
   }
