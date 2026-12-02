@@ -65,17 +65,38 @@ const scholarshipSchema = z.strictObject({
   title: text,
   provider: text.optional(),
   /** One per source that called for the scholarship. */
-  listings: z.array(listingSchema),
+  listings: z.array(listingSchema).min(1),
   announcements: z.array(announcementSchema),
 }).superRefine((scholarship, ctx) => {
-  const calls = scholarship.announcements.filter((a) => a.kind === "call").length;
-  if (calls !== 1) {
+  // Listings and calls pair up by source, and an update needs the listing it changes.
+  const listed = new Set<string>();
+  scholarship.listings.forEach(({ source }, i) => {
+    if (listed.has(source)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["listings", i, "source"],
+        message: `"${source}" is the source of an earlier listing; a scholarship has one listing per source`,
+      });
+      return;
+    }
+    listed.add(source);
+    const calls = scholarship.announcements.filter((a) => a.kind === "call" && a.source === source).length;
+    if (calls !== 1) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["listings", i],
+        message: `needs exactly one announcement of kind "call" from "${source}", has ${calls}`,
+      });
+    }
+  });
+  scholarship.announcements.forEach(({ kind, source }, i) => {
+    if (kind === "result" || listed.has(source)) return;
     ctx.addIssue({
       code: "custom",
-      path: ["announcements"],
-      message: `needs exactly one announcement of kind "call", has ${calls}`,
+      path: ["announcements", i, "source"],
+      message: `"${source}" has no listing; the source of a call or an update needs one`,
     });
-  }
+  });
 });
 
 /** Everything the aggregator hands the website in one run. */
@@ -106,15 +127,17 @@ export const snapshotSchema = z.strictObject({
       if (id !== undefined && scholarshipIds.has(id)) duplicate(["scholarships", i, "id"], id);
       if (id !== undefined) scholarshipIds.add(id);
       if (!Array.isArray(sources)) return;
-      entries(field(scholarship, "announcements")).forEach((announcement, j) => {
-        const source = stringField(announcement, "source");
-        if (source === undefined || sourceIds.has(source)) return;
-        ctx.addIssue({
-          code: "custom",
-          path: ["scholarships", i, "announcements", j, "source"],
-          message: `"${source}" is not the id of an entry of sources`,
+      for (const list of ["listings", "announcements"]) {
+        entries(field(scholarship, list)).forEach((entry, j) => {
+          const source = stringField(entry, "source");
+          if (source === undefined || sourceIds.has(source)) return;
+          ctx.addIssue({
+            code: "custom",
+            path: ["scholarships", i, list, j, "source"],
+            message: `"${source}" is not the id of an entry of sources`,
+          });
         });
-      });
+      }
     });
   },
   { when: () => true },

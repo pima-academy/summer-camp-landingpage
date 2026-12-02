@@ -61,6 +61,18 @@ function broken(edit) {
   return snapshot;
 }
 
+/** Has `quy-b` call for the first scholarship too, with its own deadline. */
+function addSecondCall({ scholarships: [scholarship] }) {
+  scholarship.listings.push({ source: "quy-b", deadline: "2026-12-10" });
+  scholarship.announcements.push({
+    kind: "call",
+    title: "Học bổng B",
+    url: "https://b.org.vn/dai-hoc",
+    source: "quy-b",
+    publishedAt: "2026-10-30",
+  });
+}
+
 /** Asserts `parseSnapshot` throws one error whose message holds every one of `parts`. */
 function rejects(snapshot, ...parts) {
   assert.throws(
@@ -108,22 +120,58 @@ test("a javascript: URL is rejected", () => {
   );
 });
 
-test("a scholarship without a call is rejected", () => {
+test("a scholarship two sources called for is valid, with a listing and a call each", () => {
+  assert.doesNotThrow(() => parseSnapshot(broken(addSecondCall)));
+});
+
+test("a listing whose source has no call is rejected", () => {
   rejects(
-    broken((s) => (s.scholarships[1].announcements[0].kind = "update")),
-    "scholarships[1].announcements",
-    '"hoc-bong-cao-hoc"',
-    "exactly one",
+    broken((s) => {
+      addSecondCall(s);
+      s.scholarships[0].announcements.pop();
+    }),
+    "(1 problem)",
+    "scholarships[0].listings[1] (",
+    '"hoc-bong-dai-hoc"',
+    'exactly one announcement of kind "call" from "quy-b", has 0',
   );
 });
 
-test("a scholarship with two calls is rejected", () => {
+test("a listing whose source has two calls is rejected", () => {
   rejects(
-    broken((s) => (s.scholarships[0].announcements[1].kind = "call")),
-    "scholarships[0].announcements",
+    broken((s) => {
+      addSecondCall(s);
+      s.scholarships[0].announcements.at(-1).source = "truong-a";
+      s.scholarships[0].listings.pop();
+    }),
+    "(1 problem)",
+    "scholarships[0].listings[0] (",
     '"hoc-bong-dai-hoc"',
-    "exactly one",
+    'exactly one announcement of kind "call" from "truong-a", has 2',
   );
+});
+
+test("a scholarship without a listing is rejected", () => {
+  rejects(broken((s) => (s.scholarships[1].listings = [])), "scholarships[1].listings (", '"hoc-bong-cao-hoc"');
+  rejects(broken((s) => delete s.scholarships[1].listings), "scholarships[1].listings (", '"hoc-bong-cao-hoc"');
+});
+
+test("two listings of one source are rejected", () => {
+  rejects(
+    broken((s) => s.scholarships[0].listings.push({ source: "truong-a", deadline: "2026-12-20" })),
+    "(1 problem)",
+    "scholarships[0].listings[1].source",
+    '"hoc-bong-dai-hoc"',
+    '"truong-a"',
+  );
+});
+
+test("a call or an update from a source without a listing is rejected, a result is not", () => {
+  const withKind = (kind) => broken((s) => (s.scholarships[0].announcements[1].kind = kind));
+  for (const kind of ["call", "update"]) {
+    rejects(withKind(kind), "(1 problem)", "scholarships[0].announcements[1].source", '"hoc-bong-dai-hoc"', '"quy-b"');
+  }
+  assert.doesNotThrow(() => parseSnapshot(withKind("result")));
 });
 
 test("an announcement whose source is not in sources is rejected", () => {
@@ -132,6 +180,18 @@ test("an announcement whose source is not in sources is rejected", () => {
     "scholarships[1].announcements[1].source",
     '"hoc-bong-cao-hoc"',
     '"truong-c"',
+  );
+});
+
+test("a listing whose source is not in sources is rejected", () => {
+  rejects(
+    broken((s) => {
+      s.scholarships[1].listings[0].source = "truong-c";
+      s.scholarships[1].announcements[0].source = "truong-c";
+    }),
+    "scholarships[1].listings[0].source",
+    '"hoc-bong-cao-hoc"',
+    '"truong-c" is not the id of an entry of sources',
   );
 });
 
@@ -246,5 +306,6 @@ test("a snapshot that is not an object, or whose lists are not lists, is rejecte
   rejects(broken((s) => (s.sources = "truong-a")), "sources");
   rejects(broken((s) => (s.scholarships = {})), "scholarships");
   rejects(broken((s) => (s.scholarships[0] = "hoc-bong")), "scholarships[0]");
+  rejects(broken((s) => (s.scholarships[1].listings = null)), "scholarships[1].listings", '"hoc-bong-cao-hoc"');
   rejects(broken((s) => (s.scholarships[1].announcements = null)), "scholarships[1].announcements", '"hoc-bong-cao-hoc"');
 });
