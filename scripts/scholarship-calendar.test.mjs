@@ -209,24 +209,94 @@ test("a clock before the snapshot's date changes nothing", { skip }, async () =>
   await page.context().close();
 });
 
-test("without JavaScript the page is as built", { skip }, async () => {
+test("without JavaScript the page is as built, and the list shows both groups, each under its name", { skip }, async () => {
   const page = await openPage("/hoc-bong/", { width: 1440, javaScript: false });
   assert.equal(await page.locator(".row").count(), 3);
   assert.equal(await page.locator("[data-group=open] h3").count(), 3);
+  assert.equal(await page.locator(LIST).getByRole("tablist").isVisible(), false, "no tabs that cannot switch");
+  for (const [group, name] of [["open", "Đang nhận hồ sơ"], ["closed", "Đã hết hạn"]]) {
+    const panel = page.locator(`[data-panel=${group}]`);
+    assert.equal(await panel.locator("h3").first().isVisible(), true, group);
+    assert.equal(await panel.getByText(name, { exact: true }).isVisible(), true, name);
+  }
   await page.context().close();
 });
 
-test("a row leads to its card, and the address of a closed scholarship unfolds its group", { skip }, async () => {
+/** The scholarship list, and its row for the scholarship of a title. */
+const LIST = "[data-section=scholarship-list]";
+const listRow = (page, title) => page.locator(`${LIST} .rows > li`, { hasText: title });
+
+/** The list as shown: each tab as its name and number, and the rows in view as [title, deadline cell]. */
+const listed = (page) =>
+  page.evaluate((list) => {
+    const text = (el) => el.textContent.replace(/\s+/g, " ").trim();
+    return {
+      tabs: [...document.querySelectorAll(`${list} [role=tab]`)].map(text),
+      rows: [...document.querySelectorAll(`${list} .rows > li`)].filter((li) => li.checkVisibility()).map((li) => [text(li.querySelector("h3")), text(li.querySelector(".due"))]),
+    };
+  }, LIST);
+
+test("a row leads to its row in the list, unfolded, and the address of a closed scholarship shows its tab", { skip }, async () => {
   const page = await openAt("2026-12-01T09:00:00+07:00");
   await page.locator(".row", { hasText: GIAC_NGO }).click();
-  assert.equal(await page.locator(".card:target h3").textContent(), GIAC_NGO);
-  assert.equal(await page.locator("[data-group=closed]").getAttribute("open"), null, "closed ones stay folded");
-  const id = await page.locator(".card", { hasText: "Học bổng AmCham 2026" }).getAttribute("id");
+  await page.locator(`${LIST} li:target details[open]`).waitFor();
+  assert.equal(await page.locator(`${LIST} li:target h3`).textContent(), GIAC_NGO);
+  assert.equal(await page.locator("[data-panel=closed]").isVisible(), false, "the closed ones stay behind their tab");
+  const id = await listRow(page, "Học bổng AmCham 2026").getAttribute("id");
   await page.context().close();
   const direct = await openAt("2026-12-01T09:00:00+07:00", { hash: `#${id}` });
-  assert.equal(await direct.locator(".card:target h3").isVisible(), true);
-  assert.equal(await direct.locator(".card:target").evaluate((c) => c.getBoundingClientRect().top < innerHeight), true, "in view");
+  assert.equal(await direct.locator(`${LIST} li:target h3`).isVisible(), true);
+  assert.equal(await direct.locator(`${LIST} li:target`).evaluate((row) => row.getBoundingClientRect().top < innerHeight), true, "in view");
+  assert.equal(await direct.getByRole("tab", { selected: true }).textContent().then((t) => t.replace(/\s+/g, " ").trim()), "Đã hết hạn 7");
   await direct.context().close();
+});
+
+test("the list's tabs show one group each, by a click or the arrow keys", { skip }, async () => {
+  const page = await openAt("2026-12-01T09:00:00+07:00");
+  const { tabs, rows } = await listed(page);
+  assert.deepEqual(tabs, ["Đang nhận hồ sơ 3", "Đã hết hạn 7"]);
+  assert.deepEqual(rows, [
+    [DONG_HANH, "04/12/2026 Còn 3 ngày"],
+    [GIAC_NGO, "11/12/2026 còn 10 ngày"],
+    [VPBANKER, "Nguồn không ghi"],
+  ]);
+  await page.getByRole("tab", { name: "Đã hết hạn" }).click();
+  const closed = (await listed(page)).rows;
+  assert.deepEqual([closed.length, closed[0]], [7, ["Học bổng AmCham 2026", "23/11/2026"]]);
+  await page.keyboard.press("ArrowLeft");
+  assert.equal(await page.getByRole("tab", { name: "Đang nhận hồ sơ" }).evaluate((tab) => tab === document.activeElement), true);
+  assert.equal((await listed(page)).rows.length, 3);
+  await page.context().close();
+});
+
+test("days later the list counts down from the real date, and what ended stands under the closed tab with its call as a link", { skip }, async () => {
+  // Still 4/12 in UTC, already 5/12 in Vietnam.
+  const page = await openAt("2026-12-04T17:30:00Z");
+  const { tabs, rows } = await listed(page);
+  assert.deepEqual(tabs, ["Đang nhận hồ sơ 2", "Đã hết hạn 8"]);
+  assert.deepEqual(rows, [
+    [GIAC_NGO, "11/12/2026 còn 6 ngày"],
+    [VPBANKER, "Nguồn không ghi"],
+  ]);
+  await page.getByRole("tab", { name: "Đã hết hạn" }).click();
+  assert.deepEqual((await listed(page)).rows[0], [DONG_HANH, "04/12/2026"]);
+  const ended = listRow(page, DONG_HANH);
+  await ended.locator("summary").click();
+  const calls = ended.getByRole("link", { name: /^Xem thông báo/ });
+  assert.equal(await calls.count(), 1, "one call in view");
+  assert.equal(await calls.evaluate((a) => a.matches("[data-variant]")), false, "a link, not a button");
+  await page.context().close();
+});
+
+test("the list's filter keeps the rows of one level, those that state none among them, and the tabs count what is left", { skip }, async () => {
+  const page = await openAt("2026-12-01T09:00:00+07:00");
+  await page.getByRole("button", { name: "Sau đại học", exact: true }).click();
+  const { tabs, rows } = await listed(page);
+  assert.deepEqual(tabs, ["Đang nhận hồ sơ 1", "Đã hết hạn 3"]);
+  assert.deepEqual(rows.map(([title]) => title), [GIAC_NGO]);
+  await page.getByRole("button", { name: "Tất cả" }).click();
+  assert.deepEqual((await listed(page)).tabs, ["Đang nhận hồ sơ 3", "Đã hết hạn 7"]);
+  await page.context().close();
 });
 
 test("the days scroll sideways inside the calendar, a week at a time by its arrows", { skip }, async () => {
@@ -354,16 +424,17 @@ test("a white strip lies over each side of the days and the rows, where days und
   await page.context().close();
 });
 
-test("the page itself never scrolls sideways, and who may apply is folded until asked for", { skip }, async () => {
+test("the page itself never scrolls sideways, and who may apply shows once its row is unfolded", { skip }, async () => {
   for (const width of [390, 768, 1000, 1440]) {
     const page = await openAt("2026-12-01T09:00:00+07:00", { width });
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, `${width} px`);
     assert.equal(await page.locator("[data-scroller]").evaluate((s) => s.scrollWidth > s.clientWidth), true, `${width} px: the days scroll`);
-    const card = page.locator(".card", { hasText: DONG_HANH });
-    const eligibility = card.getByText("Sinh viên năm thứ nhất và năm thứ hai");
+    const row = listRow(page, DONG_HANH);
+    const eligibility = row.getByText("Sinh viên năm thứ nhất và năm thứ hai");
     assert.equal(await eligibility.isVisible(), false);
-    await card.getByText("Đối tượng").click();
+    await row.locator("summary").click();
     assert.equal(await eligibility.isVisible(), true);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, `${width} px, a row unfolded`);
     await page.context().close();
   }
 });

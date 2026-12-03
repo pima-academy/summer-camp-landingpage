@@ -1,20 +1,29 @@
 ---
-// ScholarshipList: every scholarship of /hoc-bong/ (src/pages/hoc-bong.astro) as a surface card,
-// below the calendar, in two groups: h2 "Đang nhận hồ sơ", with a line saying none is open when it
-// is empty, then h2 "Đã hết hạn", folded, and hidden when it is empty.
+// ScholarshipList: every scholarship of /hoc-bong/ (src/pages/hoc-bong.astro) as a row of one
+// table, below the calendar: its title and provider, amount, level and deadline in columns under a
+// Dark Green head. Two tabs stand for its two groups, "Đang nhận hồ sơ" and "Đã hết hạn", each with
+// its number of rows; a filter by level shows only when the snapshot has both levels. At 991 px and
+// below the head is gone and every fact stands after its label.
 //
-// A card is the target of its calendar row (its id is the scholarship's). It holds the title as an
-// h3 and what all its sources share (sharedFacts: provider, deadline, level), then an entry per
-// source (entriesOf) under the source's name as an h4: the facts that source gave, its call as
-// "Xem thông báo" with its date, its updates and results under their own titles, and, folded, the
-// two long facts: who may apply and, when they are several, the schools. Every value is snapshot
-// text, rendered as plain text (never set:html).
+// A row is the target of its calendar row (its id is the scholarship's). It gives what a reader
+// compares: the first source's amount, with the other sources' wordings under it; every level its
+// sources state; the next deadline with the calendar's countdown, then the other sources'
+// (dueOf). Unfolded, it gives a line per source (entriesOf) on the table's own columns: the
+// source's name and its call as "Xem thông báo" with its date under the title, and beside them the
+// facts that source gave where they differ between sources, who may apply, its schools, and its
+// updates and results under their own titles. Every value is snapshot text, rendered as plain text
+// (never set:html).
 //
-// The calendar's script moves a card to the closed group once its last deadline is over
-// (ScholarshipCalendar; `data-group`, `data-empty`). The script here unfolds that group when the
-// address names one of its cards. Used by hoc-bong only.
+// The calendar's script moves a row to the closed group once its last deadline is over
+// (ScholarshipCalendar; `data-group`, `data-empty`, the group's first `ul`), so what a closed row
+// looks like hangs on its group, never on where the build put it. The script here brings the
+// countdowns and the tabs' numbers to the real date after it, switches the tabs, filters, and goes
+// to the row the address names. Without JavaScript both groups show, one under the other. Used by
+// hoc-bong only.
+import Button from "../../components/Button.astro";
 import Icon from "../../components/Icon.astro";
 import Section from "../../components/Section.astro";
+import { dueOf } from "../../lib/scholarship-calendar";
 import type { ListedScholarship } from "../../lib/scholarship-snapshot";
 import { dayMonthYear } from "../../lib/vietnam-date";
 import type { ListedScholarships } from "./scholarships";
@@ -24,364 +33,910 @@ interface Props {
   list: ListedScholarships;
 }
 
-const { open, closed } = Astro.props.list;
+const { open, closed, today } = Astro.props.list;
 
 type Listing = ListedScholarship["listings"][number];
+type Level = NonNullable<Listing["level"]>;
 
-const LEVELS = { undergraduate: "Đại học", graduate: "Sau đại học" };
+const LEVELS: Record<Level, string> = { undergraduate: "Đại học", graduate: "Sau đại học" };
+const LEVEL_KEYS = Object.keys(LEVELS) as Level[];
 const KINDS = { call: "Thông báo", update: "Cập nhật", result: "Kết quả" };
+
+/** What a cell says when no source states its fact. */
+const NOT_STATED = "Nguồn không ghi";
 
 /** A fact as [label, value, date?]; without a value it is left out. */
 type Fact = [label: string, value: string | undefined, date?: string];
 const stated = (facts: Fact[]) => facts.filter(([, value]) => value);
 
-/** A deadline, or that the source gives none: the one fact whose absence is said. */
-const deadlineFact = (label: string, date?: string): Fact => [label, date ? dayMonthYear(date) : "Nguồn không ghi", date];
-const levelFact = (level: Listing["level"]): Fact => ["Bậc học", level && LEVELS[level]];
-
 /** Whether every listing gives the same `fact`, or none gives it. */
-const same = (s: ListedScholarship, fact: "deadline" | "level") => new Set(s.listings.map((l) => l[fact])).size === 1;
+const same = (s: ListedScholarship, fact: "deadline" | "level" | "amount") => new Set(s.listings.map((l) => l[fact])).size === 1;
 
-/** The facts of the whole card: those its listings share, and the two ends of deadlines that differ. */
-const sharedFacts = (s: ListedScholarship) =>
-  stated([
-    ["Đơn vị cấp", s.provider],
-    ...(same(s, "deadline") ? [deadlineFact("Hạn nộp hồ sơ", s.deadlines[0])] : []),
-    ...(s.deadlines.length > 1 ? [deadlineFact("Hạn sớm nhất", s.deadlines[0]), deadlineFact("Hạn trễ nhất", s.deadlines.at(-1))] : []),
-    ...(same(s, "level") ? [levelFact(s.listings[0].level)] : []),
-  ]);
-
-/** A card's entries: one per listing, then one per source with announcements only. */
+/** A row's entries: one per listing, with the facts that differ between listings, then one per source with announcements only. */
 const entriesOf = (s: ListedScholarship) => [
   ...s.listings.map((l) => {
     const [call, ...others] = l.announcements;
-    const severalSchools = l.schools && l.schools.length > 1;
     return {
       source: l.source.name,
-      call,
+      call: call as typeof call | undefined,
       others,
       facts: stated([
-        ...(same(s, "deadline") ? [] : [deadlineFact("Hạn nộp hồ sơ", l.deadline)]),
-        ["Giá trị", l.amount],
-        ["Chỉ dành cho sinh viên", severalSchools ? `${l.schools!.length} trường` : l.schools?.[0]],
-        ...(same(s, "level") ? [] : [levelFact(l.level)]),
-      ]),
-      folded: stated([
+        ...(same(s, "deadline") ? [] : [["Hạn nộp", l.deadline ? dayMonthYear(l.deadline) : NOT_STATED, l.deadline] as Fact]),
+        ...(same(s, "amount") ? [] : [["Giá trị", l.amount] as Fact]),
+        ...(same(s, "level") ? [] : [["Bậc học", l.level && LEVELS[l.level]] as Fact]),
         ["Đối tượng", l.eligibility],
-        ["Danh sách trường", severalSchools ? l.schools!.join("; ") : undefined],
       ]),
+      schools: l.schools ?? [],
     };
   }),
-  ...s.otherSources.map((o) => ({ source: o.source.name, call: undefined, others: o.announcements, facts: [], folded: [] })),
+  ...s.otherSources.map((o) => ({ source: o.source.name, call: undefined, others: o.announcements, facts: [] as Fact[], schools: [] as string[] })),
 ];
 
+/** One row: what its listings say together, then its entries. */
+const rowOf = (s: ListedScholarship) => {
+  const [amount, ...otherAmounts] = [...new Set(s.listings.flatMap((l) => l.amount ?? []))];
+  const levels = LEVEL_KEYS.filter((key) => s.listings.some((l) => l.level === key));
+  return {
+    id: s.id,
+    // A span of years ("2026-2027") never breaks at its hyphen, as in the calendar.
+    words: s.title.split(/(\d[\d-]*-\d+)/),
+    provider: s.provider,
+    deadlines: s.deadlines,
+    due: dueOf(s.deadlines, today),
+    /** The first listing's amount, then the other listings' wordings. */
+    amount,
+    otherAmounts,
+    /** Every level its listings state. */
+    levels,
+    /** The levels the filter shows it for: both when a listing states none. */
+    filterLevels: s.listings.every((l) => l.level) ? levels : LEVEL_KEYS,
+    entries: entriesOf(s),
+  };
+};
+
 const groups = [
-  { name: "open", heading: "Đang nhận hồ sơ", scholarships: open },
-  { name: "closed", heading: "Đã hết hạn", scholarships: closed },
+  { name: "open", heading: "Đang nhận hồ sơ", empty: "Hiện chưa có học bổng nào đang nhận hồ sơ.", rows: open.map(rowOf) },
+  { name: "closed", heading: "Đã hết hạn", empty: "Chưa có học bổng nào hết hạn.", rows: closed.map(rowOf) },
 ];
+
+/** The filter is worth its room only when there is something to tell apart. */
+const filterable = new Set(groups.flatMap((g) => g.rows.flatMap((r) => r.levels))).size > 1;
 ---
 
 <Section name="scholarship-list" width="large" spacing="medium">
-  {
-    groups.map(({ name, heading, scholarships }) => {
-      const cards = (
-        <ul role="list" class="cards">
-          {scholarships.map((s) => (
-            <li class="card" id={s.id} data-tone="surface">
-              <h3>{s.title}</h3>
-              <dl class="shared">
-                {sharedFacts(s).map(([label, value, date]) => (
-                  <div>
-                    <dt>{label}</dt>
-                    <dd>{date ? <time datetime={date}>{value}</time> : value}</dd>
-                  </div>
-                ))}
-              </dl>
-              {entriesOf(s).map(({ source, call, others, facts, folded }) => (
-                <div class="entry">
-                  <h4>{source}</h4>
-                  <div class="told">
-                    {facts.length > 0 && (
-                      <dl>
-                        {facts.map(([label, value, date]) => (
-                          <div>
-                            <dt>{label}</dt>
-                            <dd>{date ? <time datetime={date}>{value}</time> : value}</dd>
-                          </div>
-                        ))}
-                      </dl>
-                    )}
-                    {others.length > 0 && (
-                      <ul role="list" class="others">
-                        {others.map((a) => (
-                          <li>
-                            <span class="kind">{KINDS[a.kind]}</span>
-                            <a href={a.url} target="_blank" rel="noopener">
-                              {a.title}
-                            </a>
-                            <time datetime={a.publishedAt}>{dayMonthYear(a.publishedAt)}</time>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                    {folded.length > 0 && (
-                      <details class="more">
-                        <summary>
-                          {folded.map(([label], i) => (i ? label.toLowerCase() : label)).join(" và ")}
-                          <Icon name="chevron-down" size="16" />
-                        </summary>
-                        {folded.map(([label, value]) => (
-                          <p>
-                            {folded.length > 1 && <strong>{label}: </strong>}
-                            {value}
-                          </p>
-                        ))}
-                      </details>
-                    )}
-                  </div>
-                  {call && (
-                    <p class="call">
-                      <a href={call.url} target="_blank" rel="noopener" aria-label={`Xem thông báo: ${call.title}`}>
-                        Xem thông báo
-                      </a>
-                      <span class="posted">
-                        đăng ngày <time datetime={call.publishedAt}>{dayMonthYear(call.publishedAt)}</time>
-                      </span>
-                    </p>
-                  )}
-                </div>
-              ))}
-            </li>
+  <h2>Danh sách học bổng</h2>
+  <p class="lead">Chọn một học bổng để xem đối tượng, trường áp dụng và thông báo của từng nguồn.</p>
+
+  <div class="bar">
+    <div class="tabs" role="tablist" aria-label="Nhóm học bổng" data-tabs>
+      {
+        groups.map(({ name, heading, rows }, i) => (
+          <button
+            type="button"
+            role="tab"
+            id={`tab-${name}`}
+            aria-controls={`panel-${name}`}
+            aria-selected={String(i === 0)}
+            tabindex={i === 0 ? 0 : -1}
+            data-tab={name}
+          >
+            {heading}{" "}
+            <span class="count" data-count data-tone={i === 0 ? "pale-lime" : "surface"}>
+              {rows.length}
+            </span>
+          </button>
+        ))
+      }
+    </div>
+    {
+      filterable && (
+        <div class="filter" role="group" aria-label="Lọc theo bậc học">
+          <span class="filter-label" aria-hidden="true">
+            Bậc học
+          </span>
+          <button type="button" aria-pressed="true" data-level="" data-tone="dark-green">
+            Tất cả
+          </button>
+          {LEVEL_KEYS.map((key) => (
+            <button type="button" aria-pressed="false" data-level={key} data-level-name={LEVELS[key].toLowerCase()}>
+              {LEVELS[key]}
+            </button>
           ))}
-        </ul>
-      );
-      return name === "open" ? (
-        <div data-group="open">
-          <h2>{heading}</h2>
-          <p class="empty" data-empty hidden={scholarships.length > 0}>
-            Hiện chưa có học bổng nào đang nhận hồ sơ.
-          </p>
-          {cards}
         </div>
-      ) : (
-        <details class="closed" data-group="closed" hidden={!scholarships.length}>
-          <summary>
-            <h2>{heading}</h2>
-            <Icon name="chevron-down" size="32" />
-          </summary>
-          {cards}
-        </details>
-      );
-    })
-  }
+      )
+    }
+  </div>
+
+  <div class="table" data-today={today}>
+    <div class="head" aria-hidden="true">
+      <span>Học bổng</span>
+      <span>Giá trị</span>
+      <span>Bậc học</span>
+      <span>Hạn nộp</span>
+    </div>
+    {
+      groups.map(({ name, heading, empty, rows }, i) => (
+        <div class="panel" role="tabpanel" id={`panel-${name}`} aria-labelledby={`tab-${name}`} data-panel={name} hidden={i > 0}>
+          <p class="group" data-tone="pale-lime">
+            {heading}
+          </p>
+          <div data-group={name}>
+            <p class="empty" data-empty hidden={rows.length > 0}>
+              {empty}
+            </p>
+            <ul role="list" class="rows">
+              {rows.map((s) => (
+                <li id={s.id} data-deadlines={s.deadlines.join(" ")} data-state={s.due?.state} data-levels={s.filterLevels.join(" ")}>
+                  <details>
+                    <summary class="summary">
+                      <span class="name">
+                        <h3>{s.words.map((w, k) => (k % 2 ? <span class="unbroken">{w}</span> : w))}</h3>{" "}
+                        {s.provider && <span class="provider">{s.provider}</span>}
+                      </span>{" "}
+                      <span class="facts">
+                        <span class:list={["fact", { absent: !s.amount }]}>
+                          <span class="label">Giá trị</span>{" "}
+                          <span class="value">
+                            {s.amount ?? (
+                              <>
+                                <span class="none" aria-hidden="true">
+                                  –
+                                </span>{" "}
+                                <span class="unseen">{NOT_STATED}</span>
+                              </>
+                            )}
+                            {s.otherAmounts.map((other) => (
+                              <>
+                                {" "}
+                                <span class="other">Nguồn khác: {other}</span>
+                              </>
+                            ))}
+                          </span>
+                        </span>{" "}
+                        <span class:list={["fact", { absent: !s.levels.length }]}>
+                          <span class="label">Bậc học</span>{" "}
+                          <span class="value">
+                            {s.levels.length ? (
+                              s.levels.map((key) => LEVELS[key]).join(", ")
+                            ) : (
+                              <>
+                                <span class="none" aria-hidden="true">
+                                  –
+                                </span>{" "}
+                                <span class="unseen">{NOT_STATED}</span>
+                              </>
+                            )}
+                          </span>
+                        </span>{" "}
+                        <span class="fact">
+                          <span class="label">Hạn nộp</span>{" "}
+                          <span class="value due">
+                            {s.due ? (
+                              <>
+                                <b>
+                                  <time datetime={s.due.date} data-due>
+                                    {dayMonthYear(s.due.date)}
+                                  </time>
+                                </b>{" "}
+                                <span class="countdown" data-countdown>
+                                  {s.due.countdown}
+                                </span>{" "}
+                                <span class="other" data-others>
+                                  {s.due.others}
+                                </span>
+                              </>
+                            ) : (
+                              <span class="none">{NOT_STATED}</span>
+                            )}
+                          </span>
+                        </span>
+                      </span>
+                      <Icon name="chevron-down" size="24" class="chevron" />
+                    </summary>
+                    <div class="detail">
+                      {s.entries.map(({ source, call, others, facts, schools }) => (
+                        <div class="entry">
+                          <h4>{source}</h4>
+                          <dl>
+                            {facts.map(([label, value, date]) => (
+                              <div>
+                                <dt>{label}</dt>
+                                <dd>{date ? <time datetime={date}>{value}</time> : value}</dd>
+                              </div>
+                            ))}
+                            {schools.length > 0 && (
+                              <div>
+                                <dt>Trường</dt>
+                                <dd>
+                                  {schools.length > 1 ? `Chỉ dành cho sinh viên của ${schools.length} trường:` : `Chỉ dành cho sinh viên ${schools[0]}`}
+                                  {schools.length > 1 && (
+                                    <ul role="list" class="schools">
+                                      {schools.map((school) => (
+                                        <li>{school}</li>
+                                      ))}
+                                    </ul>
+                                  )}
+                                </dd>
+                              </div>
+                            )}
+                            {others.map((a) => (
+                              <div>
+                                <dt>{KINDS[a.kind]}</dt>
+                                <dd>
+                                  <a href={a.url} target="_blank" rel="noopener">
+                                    {a.title}
+                                  </a>{" "}
+                                  <time class="posted" datetime={a.publishedAt}>
+                                    {dayMonthYear(a.publishedAt)}
+                                  </time>
+                                </dd>
+                              </div>
+                            ))}
+                          </dl>
+                          {call && (
+                            <p class="call">
+                              {/* Both are in the page; the row's group shows one (see the styles). */}
+                              <Button class="while-open" href={call.url} target="_blank" rel="noopener" aria-label={`Xem thông báo: ${call.title}`}>
+                                Xem thông báo
+                              </Button>{" "}
+                              <a class="while-closed" href={call.url} target="_blank" rel="noopener" aria-label={`Xem thông báo: ${call.title}`}>
+                                Xem thông báo
+                              </a>{" "}
+                              <span class="posted">
+                                đăng ngày <time datetime={call.publishedAt}>{dayMonthYear(call.publishedAt)}</time>
+                              </span>
+                            </p>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </details>
+                </li>
+              ))}
+            </ul>
+            <p class="empty" data-filtered hidden>
+              Không có học bổng bậc <span data-filtered-level /> trong nhóm này.{" "}
+              <button type="button" class="reset" data-level-reset>
+                Xem tất cả bậc học
+              </button>
+            </p>
+          </div>
+        </div>
+      ))
+    }
+  </div>
 </Section>
 
 <script>
-  /** Unfolds the closed group when the address names one of its cards, then goes to the card. */
-  function showTarget() {
-    const card = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
-    const group = card && card.closest<HTMLDetailsElement>("details[data-group]:not([open])");
-    if (!group) return;
-    group.open = true;
-    card.scrollIntoView();
+  import { dueOf } from "../../lib/scholarship-calendar";
+  import { dayMonthYear, vietnamDate } from "../../lib/vietnam-date";
+
+  const section = document.querySelector<HTMLElement>("[data-section=scholarship-list]");
+  const table = section?.querySelector<HTMLElement>("[data-today]");
+
+  if (section && table) {
+    const tabs = [...section.querySelectorAll<HTMLElement>("[data-tab]")];
+    const panels = [...section.querySelectorAll<HTMLElement>("[data-panel]")];
+    const levels = [...section.querySelectorAll<HTMLElement>("[data-level]")];
+    const rowsOf = (panel: HTMLElement) => [...panel.querySelectorAll<HTMLElement>("li[data-deadlines]")];
+    let level = "";
+
+    /** Shows one group's panel; its tab takes the keyboard's place in the tab list. */
+    const show = (name: string, focus = false) => {
+      for (const tab of tabs) {
+        const chosen = tab.dataset.tab === name;
+        tab.setAttribute("aria-selected", String(chosen));
+        tab.tabIndex = chosen ? 0 : -1;
+        tab.querySelector<HTMLElement>("[data-count]")!.dataset.tone = chosen ? "pale-lime" : "surface";
+        if (chosen && focus) tab.focus();
+      }
+      for (const panel of panels) panel.hidden = panel.dataset.panel !== name;
+    };
+
+    /** Hides the rows that are not for the chosen level, and counts what is left in each tab. */
+    const filter = (chosen = level) => {
+      level = chosen;
+      const name = levels.find((button) => button.dataset.level === level)?.dataset.levelName ?? "";
+      for (const button of levels) {
+        const pressed = button.dataset.level === level;
+        button.setAttribute("aria-pressed", String(pressed));
+        if (pressed) button.dataset.tone = "dark-green";
+        else delete button.dataset.tone;
+      }
+      for (const panel of panels) {
+        const rows = rowsOf(panel);
+        for (const row of rows) row.hidden = level !== "" && !row.dataset.levels!.split(" ").includes(level);
+        const left = rows.filter((row) => !row.hidden).length;
+        const none = panel.querySelector<HTMLElement>("[data-filtered]")!;
+        none.hidden = left > 0 || rows.length === 0;
+        none.querySelector("[data-filtered-level]")!.textContent = name;
+        panel.querySelector<HTMLElement>("[data-empty]")!.hidden = rows.length > 0;
+        tabs.find((tab) => tab.dataset.tab === panel.dataset.panel)!.querySelector("[data-count]")!.textContent = String(left);
+      }
+    };
+
+    /** Brings every row's deadline, countdown and colour to `today`. */
+    const bringTo = (today: string) => {
+      for (const row of rowsOf(section)) {
+        const due = dueOf(row.dataset.deadlines!.split(" ").filter(Boolean), today);
+        if (!due) continue;
+        row.dataset.state = due.state;
+        const date = row.querySelector<HTMLTimeElement>("[data-due]")!;
+        date.dateTime = due.date;
+        date.textContent = dayMonthYear(due.date);
+        row.querySelector("[data-countdown]")!.textContent = due.countdown;
+        row.querySelector("[data-others]")!.textContent = due.others;
+      }
+    };
+
+    /** Goes to the row the address names: its tab, unfolded. */
+    const showTarget = () => {
+      const row = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+      const panel = row && row.closest<HTMLElement>("[data-panel]");
+      if (!panel || !section.contains(panel)) return;
+      filter("");
+      show(panel.dataset.panel!);
+      row.querySelector("details")!.open = true;
+      row.scrollIntoView();
+    };
+
+    for (const tab of tabs) tab.addEventListener("click", () => show(tab.dataset.tab!));
+    // Arrow keys move between the tabs, as on any tab list.
+    section.querySelector("[data-tabs]")!.addEventListener("keydown", (event) => {
+      const at = tabs.findIndex((tab) => tab.getAttribute("aria-selected") === "true");
+      const to = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: tabs.length - 1 }[(event as KeyboardEvent).key];
+      if (to === undefined) return;
+      event.preventDefault();
+      show(tabs[(to + tabs.length) % tabs.length].dataset.tab!, true);
+    });
+    for (const button of levels) button.addEventListener("click", () => filter(button.dataset.level!));
+    for (const button of section.querySelectorAll("[data-level-reset]")) button.addEventListener("click", () => filter(""));
+
+    // After the calendar's script, which moves the rows that ended since the snapshot to the closed
+    // group. Never before the snapshot's date: a clock set wrong must not reopen what the build closed.
+    window.addEventListener("load", () => {
+      const now = vietnamDate(Date.now());
+      if (now > table.dataset.today!) bringTo(now);
+      filter();
+      showTarget();
+    });
+    window.addEventListener("hashchange", showTarget);
   }
-  // After the calendar's script, which may have moved the card.
-  window.addEventListener("load", showTarget);
-  window.addEventListener("hashchange", showTarget);
 </script>
 
 <style>
-  h2 {
+  h2,
+  h3,
+  h4,
+  p,
+  dl,
+  dd {
     margin: 0;
   }
 
-  .closed {
-    margin-top: var(--space-16);
+  .lead {
+    margin-top: var(--space-2);
+    color: var(--color-text-muted);
   }
 
-  summary {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    width: fit-content;
-    list-style: none;
+  button {
+    padding: 0;
+    border: 0;
+    font: inherit;
     cursor: pointer;
   }
 
-  summary::-webkit-details-marker {
-    display: none;
+  /* A button with a tone keeps the tone's fill and text colour. */
+  button:not([data-tone]) {
+    background: none;
+    color: inherit;
   }
 
-  summary svg {
-    color: var(--color-icon-control);
+  /* The ring stands on the section's white, whatever tone the button itself takes. */
+  button:focus-visible,
+  .summary:focus-visible {
+    outline: 0.125rem solid var(--color-focus-ring-on-light);
+    outline-offset: 0.125rem;
   }
 
-  details[open] > summary svg {
-    transform: rotate(180deg);
+  time,
+  .count {
+    font-variant-numeric: tabular-nums;
   }
 
-  .cards {
+  /* ---- Above the table: the two groups as tabs, and the filter ---- */
+
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: start;
+    gap: var(--space-3) var(--space-8);
+    margin: var(--space-8) 0 var(--space-4);
+  }
+
+  .tabs {
+    display: flex;
+    gap: var(--space-8);
+  }
+
+  /* The chosen tab stands on the brand's accent rule. */
+  [role="tab"] {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding-bottom: var(--space-2);
+    border-bottom: var(--border-width-rule-accent) solid transparent;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-h3);
+    font-weight: var(--font-weight-extrabold);
+    line-height: var(--line-height-h3);
+  }
+
+  [role="tab"]:hover {
+    color: var(--color-text);
+  }
+
+  [role="tab"][aria-selected="true"] {
+    border-bottom-color: var(--color-border-rule-accent);
+    color: var(--color-text-heading);
+  }
+
+  /* A tag: its tone says which tab is chosen (data-tone). */
+  .count {
+    min-width: var(--space-6);
+    padding: 0 var(--space-2);
+    border-radius: var(--radius);
+    font-size: var(--font-size-small);
+    font-weight: var(--font-weight-bold);
+    line-height: var(--line-height-body);
+    text-align: center;
+  }
+
+  .filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .filter-label {
+    margin-right: var(--space-1);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-small);
+  }
+
+  /* The pressed one takes the dark-green tone (data-tone), which fills it to its border. */
+  .filter button {
+    padding: var(--space-1) var(--space-3);
+    border: 1px solid var(--color-border-field);
+    border-radius: var(--radius);
+    font-size: var(--font-size-small);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .filter button:hover {
+    border-color: var(--color-border-field-focus);
+  }
+
+  .filter button[aria-pressed="true"] {
+    border-color: transparent;
+  }
+
+  /* ---- The table: every row lays its cells on the same columns ---- */
+
+  .table {
+    --label: var(--size-scholarship-label);
+    --pad: var(--space-6);
+    --gap: var(--space-6);
+    --columns: minmax(0, 5fr) minmax(0, 4fr) var(--size-scholarship-level) var(--size-scholarship-due) var(--size-scholarship-toggle);
+  }
+
+  .head,
+  .summary,
+  .entry {
     display: grid;
-    row-gap: var(--space-4);
-    margin: var(--space-6) 0 0;
+    grid-template-columns: var(--columns);
+    column-gap: var(--gap);
+  }
+
+  .head {
+    padding: var(--space-3) var(--pad);
+    /* As wide as the rows under it, which stand inside the table's hairline. */
+    border: 1px solid transparent;
+    border-top-left-radius: var(--radius);
+    border-top-right-radius: var(--radius);
+    background-color: var(--color-background-table-header);
+    color: var(--color-text-table-header);
+    font-weight: var(--font-weight-bold);
+  }
+
+  .panel {
+    overflow: clip;
+    border: 1px solid var(--color-border);
+    border-top: 0;
+    border-bottom-right-radius: var(--radius);
+    border-bottom-left-radius: var(--radius);
+  }
+
+  /* A group's name as a row of the table: only where the tabs cannot say it (see the end). */
+  .group {
+    display: none;
+    padding: var(--space-2) var(--pad);
+    font-weight: var(--font-weight-bold);
+  }
+
+  .rows {
+    margin: 0;
     padding: 0;
     list-style: none;
   }
 
-  .card {
-    padding: var(--space-6) var(--space-8);
-    border-radius: var(--radius);
+  /* A row lands a little below the site nav (base.css keeps anchors clear of it). */
+  .rows > li {
+    position: relative;
+    scroll-margin-top: var(--space-4);
   }
 
-  /* The card a calendar row or a shared link leads to. */
-  .card:target {
-    outline: var(--border-width-rule-accent) solid var(--color-border-rule-accent);
+  /* A rule above every row but the first one in view (the filter hides rows). */
+  .rows > li:not([hidden]) ~ li:not([hidden]) {
+    border-top: 1px solid var(--color-border);
   }
 
+  /* An unfolded row keeps the brand's accent rule down its side, as far as it reaches. */
+  .rows > li:has(> details[open])::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    border-left: var(--border-width-rule-accent) solid var(--color-border-rule-accent);
+  }
+
+  .summary {
+    align-items: start;
+    padding: var(--space-4) var(--pad);
+    list-style: none;
+    cursor: pointer;
+  }
+
+  .summary::-webkit-details-marker {
+    display: none;
+  }
+
+  /* As a row of the calendar does. */
+  .summary:hover h3 {
+    text-decoration: underline;
+  }
+
+  .summary:focus-visible {
+    outline-offset: calc(-1 * 0.125rem);
+  }
+
+  .name,
+  .value {
+    display: grid;
+    align-content: start;
+    justify-items: start;
+  }
+
+  /* A row's title is a cell of the table, not a heading to the eye. */
   h3 {
-    margin: 0;
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
+    text-wrap: pretty;
   }
 
-  dl,
-  dd {
-    margin: 0;
+  .unbroken,
+  .due b {
+    white-space: nowrap;
+  }
+
+  .provider,
+  .other {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-small);
+  }
+
+  .other:empty {
+    display: none;
+  }
+
+  /* What no source states. */
+  .none {
+    color: var(--color-text-muted);
+  }
+
+  /* On the table's columns the three facts are cells of the row itself. */
+  .facts,
+  .fact {
+    display: contents;
+  }
+
+  /* The head names the columns to the eye; each cell keeps its name for a screen reader. */
+  .label,
+  .unseen {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .value {
+    row-gap: var(--space-1);
+  }
+
+  .due b {
+    font-weight: var(--font-weight-extrabold);
+  }
+
+  /* The countdown reads as the calendar's: plain while the deadline is far, its orange tag once close. */
+  .countdown {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-small);
+  }
+
+  li[data-state="soon"] .countdown {
+    padding: 0 var(--space-3);
+    border-radius: var(--radius);
+    background-color: var(--color-background-calendar-soon);
+    color: var(--color-text);
+    font-size: var(--font-size-calendar-note);
+    font-weight: var(--font-weight-bold);
+  }
+
+  .countdown:empty {
+    display: none;
+  }
+
+  .chevron {
+    color: var(--color-icon-control);
+  }
+
+  details[open] > .summary .chevron {
+    transform: rotate(180deg);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .chevron {
+      transition: transform 0.2s;
+    }
+  }
+
+  /* ---- An unfolded row: a line per source, on the table's columns ---- */
+
+  .detail {
+    padding: 0 var(--pad) var(--space-2);
+  }
+
+  /* The source and its call stand under the title; what it says, under the facts. */
+  .entry {
+    grid-template-rows: auto 1fr;
+    row-gap: var(--space-3);
+    align-items: start;
+    padding: var(--space-5) 0;
+    border-top: 1px solid var(--color-border);
+  }
+
+  /* A source's name is a name (docs/brand.md, Typography). */
+  h4 {
+    grid-area: 1 / 1;
+    color: var(--color-text-accent);
+    font-size: var(--font-size-body);
+    font-weight: var(--font-weight-extrabold);
+    line-height: var(--line-height-body);
+    letter-spacing: normal;
+    text-wrap: pretty;
+  }
+
+  .call {
+    display: flex;
+    flex-wrap: wrap;
+    grid-area: 2 / 1;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+  }
+
+  /* An open scholarship's call is a button; a closed one's, a link. */
+  .call .while-closed,
+  [data-group="closed"] .call .while-open {
+    display: none;
+  }
+
+  [data-group="closed"] .call .while-closed {
+    display: inline;
+    font-weight: var(--font-weight-bold);
+  }
+
+  dl {
+    display: grid;
+    grid-area: 1 / 2 / span 2 / span 3;
+    row-gap: var(--space-3);
+  }
+
+  dl > div {
+    display: grid;
+    grid-template-columns: var(--label) minmax(0, 1fr);
+    column-gap: var(--space-4);
   }
 
   dt {
     color: var(--color-text-muted);
   }
 
-  .shared {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1) var(--space-8);
-    margin-top: var(--space-2);
+  dd {
+    text-wrap: pretty;
   }
 
-  .shared > div {
-    display: flex;
-    gap: var(--space-2);
-  }
-
-  .shared dt {
-    flex: none;
-  }
-
-  .shared dd {
-    font-weight: var(--font-weight-bold);
-  }
-
-  /* One source's entry: its name, what it says, its call. */
-  .entry {
-    display: grid;
-    grid-template-columns: minmax(0, 3fr) minmax(0, 6fr) max-content;
-    column-gap: var(--space-8);
-    margin-top: var(--space-4);
-    padding-top: var(--space-4);
-    border-top: 1px solid var(--color-border);
-  }
-
-  /* A source's name is a name (docs/brand.md, Typography). */
-  h4 {
-    margin: 0;
-    color: var(--color-text-accent);
-    font-size: var(--font-size-body);
-    font-weight: var(--font-weight-extrabold);
-    line-height: var(--line-height-body);
-    letter-spacing: normal;
-  }
-
-  .told {
-    display: grid;
-    row-gap: var(--space-2);
-    align-content: start;
-  }
-
-  .told dt,
-  .told dd {
-    display: inline;
-  }
-
-  .told dt {
-    margin-right: var(--space-1);
-  }
-
-  .told dt::after {
-    content: ":";
-  }
-
-  .others {
-    margin: 0;
+  /* Many schools: a list to look one's own up in, in columns. */
+  .schools {
+    column-gap: var(--space-6);
+    columns: 2 var(--size-scholarship-schools);
+    margin: var(--space-2) 0 0;
     padding: 0;
+    font-size: var(--font-size-small);
     list-style: none;
   }
 
-  .kind {
-    margin-right: var(--space-2);
-    color: var(--color-text-accent);
-    font-weight: var(--font-weight-bold);
+  .schools li {
+    break-inside: avoid;
+    padding-bottom: var(--space-1);
   }
 
-  .others time {
-    margin-left: var(--space-2);
-  }
-
-  .others time,
   .posted {
     color: var(--color-text-muted);
     font-size: var(--font-size-small);
-  }
-
-  .more summary {
-    color: var(--color-link);
-    font-weight: var(--font-weight-semibold);
-  }
-
-  .more summary:hover {
-    color: var(--color-link-hover);
-  }
-
-  .more p {
-    margin: var(--space-2) 0 0;
-  }
-
-  .call {
-    margin: 0;
-  }
-
-  .call a {
-    display: block;
-    font-weight: var(--font-weight-bold);
-  }
-
-  time {
-    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
 
   .empty {
-    margin: var(--space-6) 0 0;
+    padding: var(--space-8) var(--pad);
     color: var(--color-text-muted);
   }
 
+  .reset {
+    color: var(--color-link);
+    font-weight: var(--font-weight-bold);
+    text-decoration: underline;
+  }
+
+  .reset:hover {
+    color: var(--color-link-hover);
+  }
+
+  /* breakpoint-exception: from 992 px to here the level and the deadline columns are narrower, as the calendar's fixed columns are. */
+  @media screen and (max-width: 1199px) {
+    .table {
+      --gap: var(--space-5);
+      --columns: minmax(0, 5fr) minmax(0, 4fr) var(--size-scholarship-level-narrow) var(--size-scholarship-due-narrow) var(--size-scholarship-toggle);
+    }
+  }
+
   @media screen and (max-width: 991px) {
-    .entry {
-      grid-template-columns: minmax(0, 1fr);
+    /* No head: a row is its title beside its facts, each fact after its label. */
+    .table {
+      --label: var(--size-scholarship-label-narrow);
+      --pad: var(--space-5);
+      --columns: minmax(0, 1fr) minmax(0, 1fr) var(--size-scholarship-toggle);
+    }
+
+    .head {
+      display: none;
+    }
+
+    .panel {
+      border-top: 1px solid var(--color-border);
+      border-top-left-radius: var(--radius);
+      border-top-right-radius: var(--radius);
+    }
+
+    .facts {
+      display: grid;
       row-gap: var(--space-2);
     }
 
-    .call a {
-      display: inline;
-      margin-right: var(--space-2);
+    .fact {
+      display: grid;
+      grid-template-columns: var(--label) minmax(0, 1fr);
+      column-gap: var(--space-4);
+    }
+
+    .fact.absent {
+      display: none;
+    }
+
+    .label {
+      position: static;
+      width: auto;
+      height: auto;
+      clip-path: none;
+      color: var(--color-text-muted);
+    }
+
+    /* The countdown has room beside its date here, as in the calendar. */
+    .due {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-1) var(--space-2);
+    }
+
+    .due .other {
+      flex-basis: 100%;
+    }
+
+    /* What a source says, in one column: the source, its facts, then its call. */
+    .entry {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: none;
+    }
+
+    h4,
+    dl,
+    .call {
+      grid-area: auto;
     }
   }
 
   @media screen and (max-width: 767px) {
-    .closed {
-      margin-top: var(--space-12);
+    .table {
+      --columns: minmax(0, 1fr) var(--size-scholarship-toggle);
+      --gap: var(--space-4);
     }
 
-    .card {
-      padding: var(--space-5);
+    .bar {
+      margin-top: var(--space-6);
+    }
+
+    .tabs {
+      gap: var(--space-5);
+    }
+
+    [role="tab"] {
+      font-size: var(--font-size-body);
+    }
+
+    .filter button {
+      padding-block: var(--space-2);
+    }
+
+    .summary {
+      row-gap: var(--space-3);
+    }
+
+    .facts {
+      grid-area: 2 / 1 / auto / -1;
+    }
+
+    dl > div {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  /* breakpoint-exception: without JavaScript the tabs cannot switch and nothing filters, so both groups show, each under its name as a group row of the table. */
+  @media (scripting: none) {
+    .bar {
+      display: none;
+    }
+
+    .panel[hidden],
+    .group {
+      display: block;
+    }
+
+    .table {
+      margin-top: var(--space-8);
+    }
+
+    .panel:not(:last-child) {
+      border-bottom: 0;
+      border-bottom-right-radius: 0;
+      border-bottom-left-radius: 0;
+    }
+
+    .panel ~ .panel {
+      border-top-left-radius: 0;
+      border-top-right-radius: 0;
     }
   }
 </style>

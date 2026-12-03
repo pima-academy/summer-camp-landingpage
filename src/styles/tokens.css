@@ -67,7 +67,8 @@
   /* Captions, form fields, tags, pagination, the footer credit. */
   --font-size-small: 14px;
   --font-size-kicker: 14px;
-  /* The scholarship calendar: the weekday over a day's number; a row's second line and its countdown tag. */
+  /* The scholarship calendar: the weekday over a day's number; a row's second line and its
+     countdown tag, which the scholarship list shows too. */
   --font-size-calendar-day: 12px;
   --font-size-calendar-note: 13px;
   --font-size-big-number: 2.6rem;
@@ -176,7 +177,20 @@
   --size-calendar-due-narrow: 12.75rem;
   --size-calendar-arrow: 2.25rem;
   --size-calendar-days: 3.25rem;
-  /* The accent rule down the left of a block (a camp archive cover date, a project solution). */
+  /* The scholarship list (ScholarshipList), a table: its level and deadline columns, narrower
+     below 1200 px, and the chevron's. -label: the column of labels beside the facts, in an
+     unfolded row and, at ≤ 991 px, where the table has no head, on every row. -schools: a column
+     of a long list of schools, at least. */
+  --size-scholarship-level: 7rem;
+  --size-scholarship-level-narrow: 6rem;
+  --size-scholarship-due: 11rem;
+  --size-scholarship-due-narrow: 8.5rem;
+  --size-scholarship-toggle: 1.5rem;
+  --size-scholarship-label: 6rem;
+  --size-scholarship-label-narrow: 5rem;
+  --size-scholarship-schools: 14rem;
+  /* The accent rule down the left of a block (a camp archive cover date, a project solution, an
+     unfolded row of the scholarship list) and under the chosen tab of that list. */
   --border-width-rule-accent: 4px;
 
   /*

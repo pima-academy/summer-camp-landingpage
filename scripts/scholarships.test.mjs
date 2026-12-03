@@ -289,14 +289,14 @@ test("/hoc-bong/ opens with its title, the lead and when the list was last updat
   assert.ok(opening.includes("Cập nhật lần cuối: 08:30, 01/12/2026"), opening);
 });
 
-test("/hoc-bong/ lists the fixture's scholarships by title, open ones then closed ones", { skip }, () => {
+test("/hoc-bong/ lists the fixture's scholarships by title in one table, open ones under one tab and closed ones under the other", { skip }, () => {
   assert.deepEqual(page.sectionNames(), ["opening", "scholarship-calendar", "scholarship-list"]);
-  assert.deepEqual(headings(page.section("scholarship-list")), [
-    "h2 Đang nhận hồ sơ",
+  const list = page.section("scholarship-list");
+  assert.deepEqual(headings(list), [
+    "h2 Danh sách học bổng",
     "h3 Học bổng Đồng Hành kỳ 49, năm học 2026-2027",
     "h3 Học bổng Báo Giác ngộ 2026",
     "h3 Học bổng Future VPBanker 2026",
-    "h2 Đã hết hạn",
     "h3 Học bổng AmCham 2026",
     "h3 Học bổng Mitsubishi UFJ năm học 2026-2027",
     "h3 Học bổng Synopsys IC Design 2026",
@@ -305,6 +305,11 @@ test("/hoc-bong/ lists the fixture's scholarships by title, open ones then close
     "h3 Học bổng Vallet 2025 cho sinh viên đại học",
     "h3 Chương trình Global Young Leaders 2024/25",
   ]);
+  // Each tab with its number of rows; the closed group starts where its panel does.
+  assert.deepEqual(texts(list, "button").slice(0, 2), ["Đang nhận hồ sơ 3", "Đã hết hạn 7"]);
+  const [open, closed] = list.split(/<div\b[^>]*role="tabpanel"/).slice(1);
+  assert.deepEqual([texts(open, "h3").length, texts(closed, "h3").length], [3, 7]);
+  assert.deepEqual(texts(list.split(/<div\b[^>]*role="tabpanel"/)[0].split(/class="head"/)[1], "span"), ["Học bổng", "Giá trị", "Bậc học", "Hạn nộp"]);
 });
 
 test("the sitemap lists /hoc-bong/, and neither the nav nor the footer links to it", { skip }, () => {
@@ -324,30 +329,32 @@ const texts = (html, tag) => [...html.matchAll(new RegExp(`<${tag}\\b[^>]*>([\\s
 const factsIn = (html) => texts(html, "dt").map((label, i) => `${label}: ${texts(html, "dd")[i]}`);
 
 /**
- * Each scholarship of the list by its title (an h3 starts one): the facts its sources share, then an
- * entry per source (an h4 starts one) with its facts, what is folded, its call and its other posts.
+ * Each scholarship of the list by its title (an h3 starts one): its provider, the cells of its row,
+ * each after its label, then an entry per source (an h4 starts one) with its facts (its updates and
+ * results among them) and its call: where it leads, and the words of the button, of the link that
+ * stands for it once the scholarship is closed, and of its date.
  */
-const cards = () =>
+const rows = () =>
   Object.fromEntries(
     page
       .section("scholarship-list")
-      .split(/(?=<h3\b)/)
+      .split(/(?=<li\b[^>]*\bid=)/)
       .slice(1)
-      .map((card) => {
-        const [head, ...entries] = card.split(/<h2\b/)[0].split(/(?=<h4\b)/);
+      .map((row) => {
+        const [summary] = row.match(/<summary\b[\s\S]*?<\/summary>/);
+        const [name, ...cells] = summary.split(/(?=<span\b[^>]*class="label")/);
+        const [, ...entries] = row.split(/(?=<h4\b)/);
         return [
-          texts(head, "h3")[0],
+          texts(name, "h3")[0],
           {
-            shared: factsIn(head),
+            provider: text(name.split("</h3>")[1]),
+            cells: cells.map(text),
             entries: entries.map((entry) => {
-              const [folded = ""] = entry.match(/<details\b[\s\S]*?<\/details>/) ?? [];
-              const [call = ""] = entry.match(/<a\b[^>]*aria-label[\s\S]*?<\/time>/) ?? [];
+              const [call = ""] = entry.match(/<p\b[^>]*class="call"[\s\S]*?<\/p>/) ?? [];
               return {
                 source: texts(entry, "h4")[0],
                 facts: factsIn(entry),
-                folded: folded && [texts(folded, "summary")[0], ...texts(folded, "p")],
-                call: call && [linksIn(call)[0].href, text(call)],
-                others: texts(entry, "li"),
+                call: call && [[...new Set(linksIn(call).map((l) => l.href))].join(" "), text(call)],
               };
             }),
           },
@@ -359,65 +366,71 @@ const CTSV = "Phòng Công tác Sinh viên, Trường ĐH Khoa học Tự nhiên
 const IU = "Phòng Công tác Sinh viên, Trường ĐH Quốc tế, ĐHQG-HCM";
 const NEWS = "https://ctsv.hcmus.edu.vn/news/";
 
-test("a card of one source: what is shared, the source's facts, who may apply folded, its call", { skip }, () => {
-  assert.deepEqual(cards()["Học bổng Đồng Hành kỳ 49, năm học 2026-2027"], {
-    shared: ["Đơn vị cấp: Quỹ Đồng Hành", "Hạn nộp hồ sơ: 04/12/2026", "Bậc học: Đại học"],
+test("a row of one source: its provider and cells, then the source with who may apply and its call", { skip }, () => {
+  assert.deepEqual(rows()["Học bổng Đồng Hành kỳ 49, năm học 2026-2027"], {
+    provider: "Quỹ Đồng Hành",
+    cells: ["Giá trị 10.000.000 VND", "Bậc học Đại học", "Hạn nộp 04/12/2026 Còn 3 ngày"],
     entries: [
       {
         source: CTSV,
-        facts: ["Giá trị: 10.000.000 VND"],
-        folded: [
-          "Đối tượng",
-          "Sinh viên năm thứ nhất và năm thứ hai có hoàn cảnh gia đình khó khăn, học lực từ khá trở lên và có tư cách đạo đức tốt.",
+        facts: [
+          "Đối tượng: Sinh viên năm thứ nhất và năm thứ hai có hoàn cảnh gia đình khó khăn, học lực từ khá trở lên và có tư cách đạo đức tốt.",
         ],
-        call: [`${NEWS}thong-bao-chuong-trinh-hoc-bong-dong-hanh-ky-49-nam-hoc-2026-2027`, "Xem thông báo đăng ngày 13/11/2026"],
-        others: [],
+        call: [`${NEWS}thong-bao-chuong-trinh-hoc-bong-dong-hanh-ky-49-nam-hoc-2026-2027`, "Xem thông báo Xem thông báo đăng ngày 13/11/2026"],
       },
     ],
   });
 });
 
-test("a fact left out is not shown, but for the deadline, which the card says the source does not give", { skip }, () => {
-  const { [`Học bổng Báo Giác ngộ 2026`]: noProvider, [`Học bổng Future VPBanker 2026`]: noDeadline, [`Chương trình Global Young Leaders 2024/25`]: noEligibility } = cards();
-  assert.deepEqual(noProvider.shared, ["Hạn nộp hồ sơ: 11/12/2026"]);
-  assert.deepEqual(noDeadline.shared, ["Đơn vị cấp: VPBank", "Hạn nộp hồ sơ: Nguồn không ghi", "Bậc học: Đại học"]);
-  assert.equal(noEligibility.entries[0].folded, "");
+test("a fact no source states: no provider line, a dash for the level, and the deadline cell says so", { skip }, () => {
+  const { [`Học bổng Báo Giác ngộ 2026`]: noProvider, [`Học bổng Future VPBanker 2026`]: noDeadline, [`Chương trình Global Young Leaders 2024/25`]: noEligibility } = rows();
+  assert.equal(noProvider.provider, "");
+  assert.deepEqual(noProvider.cells, ["Giá trị 5.000.000 đồng/suất", "Bậc học – Nguồn không ghi", "Hạn nộp 11/12/2026 còn 10 ngày"]);
+  assert.equal(noDeadline.cells[2], "Hạn nộp Nguồn không ghi");
+  assert.deepEqual(noEligibility.entries[0].facts, []);
 });
 
-test("updates and results stand under their own titles, after the call", { skip }, () => {
-  const { [`Học bổng Sau đại học CT Group 2025`]: update, [`Học bổng Vallet 2025 cho sinh viên đại học`]: result } = cards();
-  assert.deepEqual(update.entries[0].others, [
-    "Cập nhật Thông báo gia hạn Chương trình học bổng Sau Đại học do tập đoàn CT Group tài trợ năm 2025 30/12/2025",
-  ]);
-  // The fixture lists this one's result before its call.
-  assert.deepEqual(result.entries[0].others, ["Kết quả Kết quả học bổng Vallet năm 2025 18/08/2025"]);
-  assert.equal(result.entries[0].call[1], "Xem thông báo đăng ngày 26/05/2025");
+test("a closed scholarship's row gives its latest deadline without a countdown", { skip }, () => {
+  assert.equal(rows()["Học bổng Synopsys IC Design 2026"].cells[2], "Hạn nộp 30/06/2026");
 });
 
-test("a deadline all sources give stands once; several schools are counted, and listed where who may apply is", { skip }, () => {
-  const { shared, entries } = cards()["Học bổng AmCham 2026"];
-  assert.deepEqual(shared, ["Đơn vị cấp: AmCham Việt Nam", "Hạn nộp hồ sơ: 23/11/2026", "Bậc học: Đại học"]);
-  assert.deepEqual(
-    entries.map(({ source, facts }) => [source, facts]),
-    [
-      [CTSV, ["Giá trị: 15.000.000 VNĐ"]],
-      [IU, ["Giá trị: 15,000,000 VND/suất", "Chỉ dành cho sinh viên: 21 trường"]],
-    ],
+test("updates and results stand under their own titles among the source's facts", { skip }, () => {
+  const { [`Học bổng Sau đại học CT Group 2025`]: update, [`Học bổng Vallet 2025 cho sinh viên đại học`]: result } = rows();
+  assert.equal(
+    update.entries[0].facts.at(-1),
+    "Cập nhật: Thông báo gia hạn Chương trình học bổng Sau Đại học do tập đoàn CT Group tài trợ năm 2025 30/12/2025",
   );
-  const [summary, eligibility, schools] = entries[1].folded;
-  assert.equal(summary, "Đối tượng và danh sách trường");
-  assert.match(eligibility, /^Đối tượng: Sinh viên 2 năm cuối/);
-  assert.match(schools, /^Danh sách trường: Đại học Quốc tế Miền đông; .*; Đại học Bách khoa$/);
+  // The fixture lists this one's result before its call.
+  assert.equal(result.entries[0].facts.at(-1), "Kết quả: Kết quả học bổng Vallet năm 2025 18/08/2025");
+  assert.equal(result.entries[0].call[1], "Xem thông báo Xem thông báo đăng ngày 26/05/2025");
 });
 
-test("deadlines that differ: the two ends on the card, and each source's own", { skip }, () => {
-  const { shared, entries } = cards()["Học bổng Mitsubishi UFJ năm học 2026-2027"];
-  assert.deepEqual(shared, ["Đơn vị cấp: Mitsubishi UFJ", "Hạn sớm nhất: 02/11/2026", "Hạn trễ nhất: 04/11/2026", "Bậc học: Đại học"]);
+test("amounts worded differently: the first source's in the row with the other under it, and each source's own; several schools are counted and listed", { skip }, () => {
+  const { cells, entries } = rows()["Học bổng AmCham 2026"];
+  assert.deepEqual(cells, ["Giá trị 15.000.000 VNĐ Nguồn khác: 15,000,000 VND/suất", "Bậc học Đại học", "Hạn nộp 23/11/2026"]);
   assert.deepEqual(
     entries.map(({ source, facts }) => [source, facts[0]]),
     [
-      [IU, "Hạn nộp hồ sơ: 02/11/2026"],
-      [CTSV, "Hạn nộp hồ sơ: 04/11/2026"],
+      [CTSV, "Giá trị: 15.000.000 VNĐ"],
+      [IU, "Giá trị: 15,000,000 VND/suất"],
+    ],
+  );
+  assert.deepEqual(
+    entries[0].facts.map((fact) => fact.split(":")[0]),
+    ["Giá trị", "Đối tượng"],
+    "no school where the source names none",
+  );
+  assert.match(entries[1].facts[2], /^Trường: Chỉ dành cho sinh viên của 21 trường: Đại học Quốc tế Miền đông .* Đại học Bách khoa$/);
+});
+
+test("deadlines that differ: the latest in a closed row with the other under it, and each source's own", { skip }, () => {
+  const { cells, entries } = rows()["Học bổng Mitsubishi UFJ năm học 2026-2027"];
+  assert.equal(cells[2], "Hạn nộp 04/11/2026 Nguồn khác: 02/11/2026");
+  assert.deepEqual(
+    entries.map(({ source, facts }) => [source, facts[0]]),
+    [
+      [IU, "Hạn nộp: 02/11/2026"],
+      [CTSV, "Hạn nộp: 04/11/2026"],
     ],
   );
 });
