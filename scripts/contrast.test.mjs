@@ -1,7 +1,7 @@
 // Text contrast (spec #56, "Readability beats the guidelines"): axe-core's `color-contrast` rule
 // (WCAG AA: 4.5:1, 3:1 for large text) over every brand-aligned published page, at 390 and
 // 1440 px, plus the open "Chương trình" nav dropdown, which is hidden on page load, and 3:1 for
-// every icon that is a control's only label (hamburger, caret, slider arrows). No known
+// every icon that is a control's only label (hamburger, caret, slider and calendar arrows). No known
 // failures are allowed.
 //
 // Text axe cannot decide (over an image, a gradient or a pseudo-element: its "incomplete"
@@ -28,10 +28,14 @@ const openPage = pagesInBrowser();
 
 /**
  * Opens `path` at `width` with motion reduced (so no section is caught half-faded in), offline
- * apart from the local server, scrolled through once so lazy images load, with axe loaded.
+ * apart from the local server, scrolled through once so lazy images load, every <details> unfolded, with axe loaded.
  */
 async function open(path, width) {
-  const page = await openPage(path, { width, loadImages: true });
+  // The scholarships page follows the real date: the fixture's own, so its open ones stay open.
+  const setup = path === "/hoc-bong/" ? (page) => page.clock.setFixedTime(new Date("2026-12-01T09:00:00+07:00")) : undefined;
+  const page = await openPage(path, { width, loadImages: true, setup });
+  // Folded text is text too.
+  await page.evaluate(() => document.querySelectorAll("main details").forEach((d) => (d.open = true)));
   await page.addScriptTag({ content: axeSource });
   return page;
 }
@@ -83,6 +87,9 @@ const CONTROL_ICONS = [
   ["/", 390, '[aria-controls="nav-menu"] svg'],
   ["/", 1440, '[aria-controls^="nav-dropdown-list-"] svg'],
   ["/", 1440, "[data-slider] [role=button] svg"],
+  // A paging arrow of the scholarship calendar; the one that has nothing to page to is inactive (exempt).
+  ["/hoc-bong/", 1440, '[data-section=scholarship-calendar] button:not([aria-disabled="true"]) svg'],
+  ["/hoc-bong/", 390, '[data-section=scholarship-calendar] button:not([aria-disabled="true"]) svg'],
 ];
 
 test("every icon that is a control's only label has 3:1 against its background", { skip }, async () => {

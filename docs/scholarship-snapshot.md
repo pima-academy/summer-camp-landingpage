@@ -8,7 +8,7 @@ The website owns the contract. Its source is a schema in the website's repositor
 |---|---|
 | `docs/scholarship-snapshot.md` | This document. |
 | `docs/scholarship-snapshot.schema.json` | The JSON Schema (draft 2020-12) of the snapshot, generated from the website's schema. It checks the shape; the rules it cannot hold are listed under [Rules beyond the JSON Schema](#rules-beyond-the-json-schema). |
-| `src/data/scholarship-fixture.json` | A valid snapshot of nine scholarships, written by hand from real announcements of one source; a field is left out only where its announcement does not state the fact. It covers open and closed scholarships, one without a deadline, an update, a result shared by two scholarships, `schools`, both levels, and every optional field left out except `amount`, which every call of that source states. It is an example, never data to publish: it holds outdated rounds and one deliberate markup-like string. |
+| `src/data/scholarship-fixture.json` | A valid snapshot of ten scholarships, written by hand from real announcements of two sources; a field is left out only where its announcement does not state the fact. One date is corrected: the ctsv-hcmus call for Mitsubishi UFJ 2026-2027, posted on 28/10/2026, gives its deadline as 04/11/2025, and the fixture has 2026. It covers open and closed scholarships, one without a deadline, two that both sources called for (one with different deadlines, one with the same), an update, a result shared by two scholarships, `schools`, both levels, and every optional field left out except `amount`, which every call of those sources states. It is an example, never data to publish: it holds outdated rounds and one deliberate markup-like string. |
 
 The aggregator's repository keeps copies of all three (see [Copying the contract](#copying-the-contract)). The current contract is `schemaVersion` 1.
 
@@ -16,15 +16,17 @@ The aggregator's repository keeps copies of all three (see [Copying the contract
 
 **Scholarship**: one round (a year, a term) of a funding programme that learners apply for, granted by an organization outside PiMA Academy ("học bổng"), such as Học bổng Vallet 2026. Each round is a scholarship of its own: Vallet 2025 and Vallet 2026 are two scholarships, and so are two rounds of one year for different levels. A scholarship PiMA Academy grants, or one awarded without an application, is not one.
 
-**Announcement**: one post on a scholarship source about a scholarship ("bài đăng"): its **call** for applications, an **update** (an extension, a further call) or a **result** (provisional or final results, the award ceremony). Every scholarship has exactly one call. An update or a result may belong to several scholarships (one results list for two rounds). A result whose call nobody gathered belongs to none.
+**Announcement**: one post on a scholarship source about a scholarship ("bài đăng"): its **call** for applications, an **update** (an extension, a further call) or a **result** (provisional or final results, the award ceremony). Each source that called for a scholarship has exactly one call for it; its later posts about the round are updates or results. An update or a result may belong to several scholarships (one results list for two rounds). A result may come from a source that never called for the scholarship; a result whose call nobody gathered, from any source, belongs to none.
+
+**Listing**: one scholarship as one scholarship source gives it: the deadline, amount, eligibility, schools and level that source states, opened by that source's call. A scholarship has one listing per source that called for it. Only its title and provider are shared; nothing is merged between listings, and an update changes the facts of its own source's listing only.
 
 **Provider**: the organization that grants or funds a scholarship ("đơn vị cấp học bổng"), such as AmCham Việt Nam. It is often not the scholarship source that announces it.
 
-**Deadline**: the last day to apply for a scholarship, in Vietnam time. An extension moves it. A scholarship is open until its deadline ends and closed after; it counts as open when its announcements give no deadline.
+**Deadline**: the last day to apply for a scholarship through one source, in Vietnam time. It belongs to a listing: schools that post the same round each keep their own, and an extension moves only that of the source that posted it. A scholarship's **earliest** and **latest deadline** are the first and the last its listings state; they are derived from the listings, never stored in the snapshot. A scholarship is open until its latest deadline ends and closed after; it counts as open when no listing states a deadline.
 
 **Scholarship snapshot**: everything the aggregator hands the website in one run: every scholarship to show at that moment, with the sources it comes from. Each snapshot replaces the previous one whole; a scholarship missing from it is gone from the website.
 
-**Aggregator**: the process outside the website that reads every scholarship source and hands the website all current scholarships, in the format this document sets ("bộ tổng hợp"). It decides what counts as a scholarship and merges one scholarship seen in several sources; the website shows what it hands over.
+**Aggregator**: the process outside the website that reads every scholarship source and hands the website all current scholarships, in the format this document sets ("bộ tổng hợp"). It decides what counts as a scholarship and gathers one round seen in several sources under one scholarship, with a listing for each; the website shows what it hands over.
 
 **Scholarship source**: a website the aggregator reads scholarships from, such as a university's student affairs office (ctsv.hcmus.edu.vn) ("nguồn học bổng").
 
@@ -34,7 +36,7 @@ One JSON file, `scholarships.json`, encoded in UTF-8. Text values are in the lan
 
 ### Example
 
-Two sources and two scholarships, as of the morning of 1 December 2026 in Vietnam. The first is open (its deadline, moved by an extension, is after that day) and sets every optional field; the second is closed and leaves most of them out. The domains are made up.
+Two sources and two scholarships, as of the morning of 1 December 2026 in Vietnam. The first is open and has two listings, one per source that called for it, each with its own deadline; the first listing sets every optional field, and an extension its source posted moved its deadline. The second scholarship is closed, has one listing and leaves most optional fields out. The domains are made up.
 
 ```json
 {
@@ -57,11 +59,21 @@ Two sources and two scholarships, as of the morning of 1 December 2026 in Vietna
       "id": "quy-b-dai-hoc-2026",
       "title": "Học bổng Quỹ B 2026 dành cho sinh viên đại học",
       "provider": "Quỹ Học bổng B",
-      "deadline": "2026-12-15",
-      "amount": "15.000.000 VNĐ",
-      "eligibility": "Sinh viên năm hai trở lên có điểm trung bình từ 3,2/4.",
-      "schools": ["Trường Đại học A", "Trường Đại học C"],
-      "level": "undergraduate",
+      "listings": [
+        {
+          "source": "ctsv-truong-a",
+          "deadline": "2026-12-15",
+          "amount": "15.000.000 VNĐ",
+          "eligibility": "Sinh viên năm hai trở lên có điểm trung bình từ 3,2/4.",
+          "schools": ["Trường Đại học A", "Trường Đại học C"],
+          "level": "undergraduate"
+        },
+        {
+          "source": "quy-b",
+          "deadline": "2026-12-20",
+          "amount": "15.000.000 VNĐ"
+        }
+      ],
       "announcements": [
         {
           "kind": "call",
@@ -76,14 +88,26 @@ Two sources and two scholarships, as of the morning of 1 December 2026 in Vietna
           "url": "https://ctsv.truong-a.example/news/gia-han-hoc-bong-quy-b-2026",
           "source": "ctsv-truong-a",
           "publishedAt": "2026-11-25"
+        },
+        {
+          "kind": "call",
+          "title": "Học bổng Quỹ B 2026 cho sinh viên đại học",
+          "url": "https://quy-b.example/dai-hoc-2026",
+          "source": "quy-b",
+          "publishedAt": "2026-11-05"
         }
       ]
     },
     {
       "id": "quy-b-cao-hoc-2026",
       "title": "Học bổng Quỹ B 2026 dành cho học viên cao học",
-      "deadline": "2026-11-20",
-      "level": "graduate",
+      "listings": [
+        {
+          "source": "quy-b",
+          "deadline": "2026-11-20",
+          "level": "graduate"
+        }
+      ],
       "announcements": [
         {
           "kind": "call",
@@ -110,16 +134,16 @@ Two sources and two scholarships, as of the morning of 1 December 2026 in Vietna
 | Field | Type | Meaning |
 |---|---|---|
 | `schemaVersion` | the number `1` | The version of this contract the file follows. Any other value is rejected. |
-| `generatedAt` | string, required | When the aggregator made this snapshot: an ISO 8601 date-time with seconds and an offset, `2026-12-01T08:30:00+07:00` or `2026-12-01T01:30:00Z` (fractional seconds allowed). A time without an offset is rejected. The page shows it as "Cập nhật lần cuối", and its date in Vietnam time decides which scholarships are open (see [How the page reads the snapshot](#how-the-page-reads-the-snapshot)). |
-| `sources` | array of sources, required | Every scholarship source an announcement of this snapshot comes from. May be empty. |
+| `generatedAt` | string, required | When the aggregator made this snapshot: an ISO 8601 date-time with seconds and an offset, `2026-12-01T08:30:00+07:00` or `2026-12-01T01:30:00Z` (fractional seconds allowed). A time without an offset is rejected. The page shows it as "Cập nhật lần cuối", and its date in Vietnam time decides which scholarships are open when the page is built (see [How the page reads the snapshot](#how-the-page-reads-the-snapshot)). |
+| `sources` | array of sources, required | Every scholarship source a listing or an announcement of this snapshot comes from. May be empty. |
 | `scholarships` | array of scholarships, required | Every scholarship to show. May be empty; the page then says no scholarship is open. |
 
 ### A source
 
 | Field | Type | Meaning |
 |---|---|---|
-| `id` | string of `a-z`, `0-9` and `-`, required | The aggregator's name for the source, which announcements refer to: `ctsv-hcmus`. Unique among the sources. |
-| `name` | string, required | The source's name as the page shows it under each of its announcements: "Phòng Công tác Sinh viên, Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM". |
+| `id` | string of `a-z`, `0-9` and `-`, required | The aggregator's name for the source, which listings and announcements refer to: `ctsv-hcmus`. Unique among the sources. |
+| `name` | string, required | The source's name as the page shows it, at the head of the source's entry in a scholarship's unfolded row: "Phòng Công tác Sinh viên, Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM". |
 | `url` | `https:` URL, required | The source's home page. |
 
 ### A scholarship
@@ -129,12 +153,23 @@ Two sources and two scholarships, as of the morning of 1 December 2026 in Vietna
 | `id` | string of `a-z`, `0-9` and `-`, required | Names the scholarship, unique in the snapshot and stable across runs: the same round keeps its id in every snapshot. |
 | `title` | string, required | Names the round, not the programme: "Học bổng Vallet 2026", not "Học bổng Vallet". |
 | `provider` | string, optional | Who grants or funds the scholarship (the provider), when the announcements say. |
-| `deadline` | date `YYYY-MM-DD`, optional | The last day to apply, in Vietnam time; after an extension, the latest one. Left out when the announcements give none, and the scholarship then counts as open. |
+| `listings` | array of listings, at least one, required | One per source that called for the scholarship. |
+| `announcements` | array of announcements, required | Every announcement of the scholarship, from every source; exactly one call per listing (so never empty). |
+
+Every other fact is in a listing: a `deadline`, `amount`, `eligibility`, `schools` or `level` on the scholarship itself is rejected.
+
+### A listing
+
+Each fact is as this source's own announcements state it, never taken from another source's.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `source` | string, required | The `id` of the entry of `sources` that states these facts. Unique among the scholarship's listings. |
+| `deadline` | date `YYYY-MM-DD`, optional | The last day to apply, in Vietnam time; after an extension by this source, the latest one. Left out when this source gives none. |
 | `amount` | string, optional | What the scholarship is worth, in the source's own words: "15.000.000 VNĐ", "Toàn phần học phí". Never converted into a number. |
 | `eligibility` | string, optional | Who may apply, in one or two sentences. |
 | `schools` | array of strings, at least one, optional | The only schools whose students may apply. Left out when the source names none, that is, when students of any school may apply. |
 | `level` | `"undergraduate"` or `"graduate"`, optional | The level of study the scholarship is for. Left out when it is for both, or when the source does not say. |
-| `announcements` | array of announcements, required | Every announcement of the scholarship, exactly one of them its call (so never empty). |
 
 ### An announcement
 
@@ -157,7 +192,7 @@ Every rule of this section is in `scholarship-snapshot.schema.json`, so any JSON
 - Unknown fields are rejected at every level, so a misspelt field (`dealine`) fails instead of hiding a fact.
 - `schemaVersion` is `1`.
 - Required fields are present, and every value has its type; `kind` and `level` take only the values listed above.
-- Every string is non-empty, and `schools`, when present, has at least one entry. Leave an optional field out rather than writing `""` or `[]`.
+- Every string is non-empty. `listings` has at least one entry, and so does `schools` when present. Leave an optional field out rather than writing `""` or `[]`.
 - Every URL, the sources' own included, starts with `https://` (lowercase) followed by a host, and holds no whitespace. `http:`, `javascript:` and relative URLs are rejected.
 - `deadline` and `publishedAt` are real calendar dates in `YYYY-MM-DD` (`2026-02-30` is rejected); `generatedAt` is a date-time as described above. These are checked by a `pattern` as well as a `format`, so a validator that ignores `format` still checks them.
 - A source's `id` and a scholarship's `id` match `^[a-z0-9-]+$`.
@@ -166,16 +201,18 @@ Every rule of this section is in `scholarship-snapshot.schema.json`, so any JSON
 
 The website also enforces these, which a JSON Schema cannot express. Check them in the aggregator before writing the file:
 
-1. Every scholarship has exactly one announcement of kind `call`: none, or two, is rejected.
-2. Every announcement's `source` is the `id` of an entry of `sources`.
-3. Scholarship ids are unique in the snapshot.
-4. Source ids are unique in the snapshot.
+1. A scholarship has at most one listing per source.
+2. Every listing's `source` has exactly one announcement of kind `call` under the scholarship: none, or two, is rejected.
+3. The `source` of every announcement of kind `call` or `update` has a listing in the scholarship. A `result` may come from a source without one.
+4. Every listing's and every announcement's `source` is the `id` of an entry of `sources`.
+5. Scholarship ids are unique in the snapshot.
+6. Source ids are unique in the snapshot.
 
 The website's build is the final judge. It checks every rule above and, when the snapshot breaks any, fails with one error listing every problem, each with its path and, inside a scholarship, that scholarship's `id`:
 
 ```text
 The scholarship snapshot breaks the contract (2 problems):
-- scholarships[0].announcements (scholarship "quy-b-dai-hoc-2026"): needs exactly one announcement of kind "call", has 2
+- scholarships[0].listings[0] (scholarship "quy-b-dai-hoc-2026"): needs exactly one announcement of kind "call" from "ctsv-truong-a", has 2
 - scholarships[1].announcements[1].source (scholarship "quy-b-cao-hoc-2026"): "quy-c" is not the id of an entry of sources
 ```
 
@@ -185,11 +222,18 @@ A snapshot that breaks the contract never reaches the page: the deploy fails and
 
 The aggregator does not need any of this to write a valid snapshot; it explains what readers see.
 
-- **Today** is the calendar date of `generatedAt` in Vietnam time (UTC+7), never the date of the build. `2026-12-01T18:00:00Z` is already 2 December in Vietnam.
-- A scholarship is **open** when it has no `deadline` or its deadline is on or after today, and **closed** otherwise.
-- Open scholarships come first, nearest deadline first, those without a deadline last. Closed ones follow, latest deadline first. Ties go by `title`.
-- Under each scholarship, its call comes first, then its other announcements by `publishedAt`, oldest first. Each shows its kind, its title as a link to `url`, its source's `name` and its date.
-- Each fact a scholarship has is shown under a label; a fact left out is not shown. Dates are shown as `dd/mm/yyyy`, `schools` joined with "; ", `level` as "Đại học" or "Sau đại học".
+- **Today** is the calendar date of `generatedAt` in Vietnam time (UTC+7), never the date of the build. `2026-12-01T18:00:00Z` is already 2 December in Vietnam. When a reader opens the page later than that, a script takes the real date in Vietnam: it closes the scholarships that ended since and moves the calendar's line of today, its countdowns and its colours and the list's countdowns, and shows the week of that day. The order below stays that of the snapshot's date.
+- A scholarship is **open** when no listing states a `deadline` or the latest one stated is on or after today, and **closed** otherwise. A listing without a deadline is ignored when another states one.
+- Open scholarships come first, by the nearest of their deadlines that is on or after today, those without a deadline last. Closed ones follow by their latest deadline, latest first. Ties go by `title`.
+- The **calendar** at the top covers whole weeks from the Monday of today's week through the week of the latest deadline, five at least and eight at most, with one row per open scholarship, however many listings it has. Its days scroll sideways between the titles and a column of deadlines. A row's bar runs from the `publishedAt` of its earliest call to its latest deadline, lighter over the days already past, with a dot at the end of each deadline's day; the stretch up to a deadline three days away or less is orange. A deadline after the calendar's last day has no dot: the bar runs to the last day. The deadline column gives the next deadline with the days left ("còn 8 ngày", "Hạn cuối hôm nay"), then the later ones, each another listing's, as "Nguồn khác: 09/12, 16/12"; a deadline after the last day is written with its year. A scholarship without a deadline has a row that says "Nguồn không ghi hạn nộp" and no bar. A line over the calendar counts the open scholarships and names the nearest deadline. Each row leads to the scholarship's row in the list below, `/hoc-bong/#<id>`, an address that works as long as the `id` is stable.
+- Below the calendar, the **list** is one table with a row per scholarship, under two tabs, "Đang nhận hồ sơ" and "Đã hết hạn", each with its number of scholarships. When the snapshot holds both levels the list can be filtered by level; a scholarship with a listing that states no level stays under either.
+- A **row** gives the title with the provider under it, then three facts to compare:
+  - "Giá trị": the amount of the first listing that states one; when the listings word it differently, the other wordings follow as "Nguồn khác: …". Amounts are never compared as numbers, so two wordings of one sum are two amounts.
+  - "Bậc học": every level the listings state.
+  - "Hạn nộp": the next deadline in full with the calendar's countdown, then the later ones, each another listing's, as "Nguồn khác: 09/12/2026"; "Nguồn không ghi" when no listing gives one. A closed scholarship's row gives its latest deadline, then the earlier ones, without a countdown.
+- Unfolded, the row has an entry per listing, under its source's `name`: its own deadline, amount and level where the listings differ, its eligibility, its schools (the name of a single one; the number of several, then their names), and its call as "Xem thông báo" with the date. That source's updates and results follow under their own titles, by `publishedAt`.
+- The entries are ordered by the date of their call, then by source `id`. Sources with announcements but no listing follow, each under its `name`, by the date of their first announcement, then by `id`.
+- Updates are labelled "Cập nhật" and results "Kết quả". An amount or a level no listing states is a dash in its cell, and a fact a listing leaves out is not in its entry, but for a deadline where the listings differ. Dates are shown as `dd/mm/yyyy` (`dd/mm` in the calendar), `level` as "Đại học" or "Sau đại học".
 - Every text is shown as plain text: markup in a value (`<b>tốt</b>`) appears as those characters, never as formatting. Strip markup in the aggregator.
 - The page copies no announcement's text beyond its title and the facts above; each announcement on its source is the official text.
 
@@ -198,9 +242,9 @@ The aggregator does not need any of this to write a valid snapshot; it explains 
 The website checks the contract and nothing else. It does not guard against an empty snapshot or a sudden drop in the number of scholarships. The aggregator owns:
 
 - **What counts as a scholarship**: a round with a call. A post that is not about one round, such as a policy notice, is dropped, and so is a result whose call was never gathered.
-- **Merging**: one scholarship seen in several sources is one entry, with each source's announcements under it and every source in `sources`.
-- **Retention**: a closed scholarship stays in the snapshot for 180 days after its deadline, so its results can join it.
-- **Failed sources**: when reading a source fails, the snapshot keeps that source's scholarships from the previous snapshot instead of dropping them.
+- **Listings, not merged facts**: one round seen in several sources is one scholarship, with a listing for each source that called for it, every source's announcements under it and every source in `sources`. Each listing holds what its own source states; facts are never merged or corrected across listings.
+- **Retention**: a scholarship stays in the snapshot for 14 days after its latest deadline or, when no listing states a deadline, for 60 days after its newest call.
+- **Failed sources**: when reading a source fails, the snapshot keeps that source's listings and announcements from the previous snapshot instead of dropping them. The other sources' listings, of the same scholarships too, are rebuilt as usual.
 - **A new `generatedAt` on every run**, even when nothing else changed.
 - **Stable ids**: a scholarship keeps its `id` from run to run.
 
@@ -265,4 +309,4 @@ Head each copy with the website commit and the `schemaVersion` it was copied fro
 - **The JSON Schema**: a first key `"$comment": "Copied from pima-academy/summer-camp-landingpage at <commit SHA>; schemaVersion <n>."`. Validators ignore `$comment`.
 - **The fixture**: a snapshot rejects unknown fields, so it cannot carry a header of its own without becoming invalid. Its `schemaVersion` field names its version, and it is always copied together with the document, whose header names the commit.
 
-Copy all three again whenever `schemaVersion` changes, from the commit that changed it. The website rejects every `schemaVersion` but its own, so a snapshot of the old version fails every deploy until the aggregator writes the new one.
+Copy all three again whenever the contract changes, from the commit that changed it. Not every change raises `schemaVersion`: the move of the facts into listings left it at 1, since only snapshots with no scholarships had been published, and those stay valid. The website rejects every `schemaVersion` but its own, so a snapshot of the old version fails every deploy until the aggregator writes the new one.

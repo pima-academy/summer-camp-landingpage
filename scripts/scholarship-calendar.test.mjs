@@ -1,0 +1,440 @@
+// The scholarship calendar (ADR 0008): its arithmetic (src/lib/scholarship-calendar.ts, imported
+// directly), and /hoc-bong/ as built from the fixture (snapshot of 1/12/2026), opened in Chromium on
+// later dates. The browser tests need a fresh `npm run build`; skipped when dist/ is missing.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { barOf, calendarDays, calendarStart, dayOf, deadlineState, dueOf, isOpen, summaryOf, wordsOf } from "../src/lib/scholarship-calendar.ts";
+import { vietnamDate } from "../src/lib/vietnam-date.ts";
+import { distSkip as skip, pagesInBrowser } from "./built-site.mjs";
+
+// ---- The arithmetic ----------------------------------------------------------------------------
+
+/** A Monday; five weeks from it end on Sunday 3/1/2027. */
+const START = "2026-11-30";
+const DAYS = 35;
+
+test("the calendar starts on the Monday of the week", () => {
+  assert.equal(calendarStart("2026-11-30"), START);
+  assert.equal(calendarStart("2026-12-02"), START);
+  assert.equal(calendarStart("2026-12-06"), START);
+  assert.equal(calendarStart("2026-12-07"), "2026-12-07");
+});
+
+test("the calendar covers whole weeks through the latest deadline, five to eight of them", () => {
+  assert.equal(calendarDays(START), 35, "no deadline");
+  assert.equal(calendarDays(START, "2026-12-11"), 35);
+  assert.equal(calendarDays(START, "2027-01-03"), 35, "the Sunday of the fifth week");
+  assert.equal(calendarDays(START, "2027-01-04"), 42, "the Monday after");
+  assert.equal(calendarDays(START, "2027-01-15"), 49);
+  assert.equal(calendarDays(START, "2027-06-30"), 56, "no more than eight weeks");
+});
+
+test("today is the date in Vietnam: 17:00 UTC is already the next day", () => {
+  assert.equal(vietnamDate(Date.parse("2026-12-01T16:59:59Z")), "2026-12-01");
+  assert.equal(vietnamDate(Date.parse("2026-12-01T17:00:00Z")), "2026-12-02");
+});
+
+test("a scholarship is open through its latest deadline, and always when none is stated", () => {
+  assert.equal(isOpen(["2026-12-01", "2026-12-04"], "2026-12-04"), true);
+  assert.equal(isOpen(["2026-12-01", "2026-12-04"], "2026-12-05"), false);
+  assert.equal(isOpen([], "2030-01-01"), true);
+});
+
+test("a date has a place only among the calendar's days", () => {
+  assert.deepEqual(
+    ["2026-11-29", "2026-11-30", "2027-01-03", "2027-01-04"].map((d) => dayOf(d, START, DAYS)),
+    [undefined, 0, 34, undefined],
+  );
+});
+
+test("a bar runs from the call through the end of the deadline's day", () => {
+  assert.deepEqual(barOf("2026-12-01", ["2026-12-04"], START, DAYS), {
+    segments: [{ from: 1, to: 5, deadline: "2026-12-04", capped: true }],
+    rounded: true,
+  });
+});
+
+test("a bar is cut at both ends of the calendar, and has no cap past the last day", () => {
+  assert.deepEqual(barOf("2026-08-11", ["2027-03-01"], START, DAYS), {
+    segments: [{ from: 0, to: 35, deadline: "2027-03-01", capped: false }],
+    rounded: false,
+  });
+  assert.equal(barOf("2026-08-11", ["2027-01-03"], START, DAYS).segments[0].capped, true, "the last day is in it");
+});
+
+test("with several deadlines the bar has a segment for each", () => {
+  const segments = (calledOn, ...deadlines) => barOf(calledOn, deadlines, START, DAYS).segments.map((s) => [s.from, s.to, s.capped]);
+  assert.deepEqual(segments("2026-11-01", "2026-12-04", "2026-12-08", "2026-12-10"), [[0, 5, true], [5, 9, true], [9, 11, true]]);
+  assert.deepEqual(segments("2026-11-01", "2026-11-20", "2026-12-04"), [[0, 5, true]], "one over before the calendar starts is left out");
+  assert.deepEqual(segments("2026-12-01", "2026-12-04", "2027-02-01", "2027-03-01"), [[1, 5, true], [5, 35, false]], "one past the last day ends the bar");
+  assert.deepEqual(segments("2026-12-09", "2026-12-04"), [[4, 5, true]], "a call dated after the deadline still gets its day");
+});
+
+test("without a deadline there is no bar", () => {
+  assert.equal(barOf("2026-12-01", [], START, DAYS), undefined);
+});
+
+test("a deadline is close from three days before it, and over the day after", () => {
+  const states = ["2026-12-01", "2026-12-02", "2026-12-05", "2026-12-06"].map((today) => deadlineState("2026-12-05", today));
+  assert.deepEqual(states, ["ahead", "soon", "soon", "over"]);
+});
+
+test("a row gives its next deadline and counts the days to it", () => {
+  const words = (today, ...deadlines) => Object.values(wordsOf(deadlines, today, START, DAYS) ?? {});
+  assert.deepEqual(words("2026-12-01", "2026-12-05"), ["05/12", "còn 4 ngày", false, ""]);
+  assert.deepEqual(words("2026-12-02", "2026-12-05"), ["05/12", "Còn 3 ngày", true, ""]);
+  assert.deepEqual(words("2026-12-05", "2026-12-05"), ["05/12", "Hạn cuối hôm nay", true, ""]);
+  assert.deepEqual(words("2026-12-01", "2027-03-01"), ["01/03/2027", "còn 90 ngày", false, ""], "its year past the last day");
+  assert.deepEqual(words("2026-12-01"), [], "no deadline");
+});
+
+test("a row of several deadlines lists the later ones as other sources', and drops those over", () => {
+  const words = (today) => wordsOf(["2026-12-05", "2026-12-09", "2026-12-20"], today, START, DAYS);
+  assert.deepEqual([words("2026-12-01").next, words("2026-12-01").others], ["05/12", "Nguồn khác: 09/12, 20/12"]);
+  assert.deepEqual([words("2026-12-06").next, words("2026-12-06").others], ["09/12", "Nguồn khác: 20/12"]);
+  assert.deepEqual([words("2026-12-10").next, words("2026-12-10").others], ["20/12", ""]);
+  assert.equal(words("2026-12-21"), undefined);
+});
+
+test("the line over the calendar counts the open scholarships and names the nearest deadline", () => {
+  const rows = [["2026-12-04"], ["2026-12-01", "2026-12-11"], []];
+  assert.equal(summaryOf(rows, "2026-12-01"), "3 học bổng đang nhận hồ sơ. Hạn nộp gần nhất: hôm nay, thứ Ba, 01/12/2026.");
+  assert.equal(summaryOf(rows, "2026-12-02"), "3 học bổng đang nhận hồ sơ. Hạn nộp gần nhất: thứ Sáu, 04/12/2026.");
+  assert.equal(summaryOf([[]], "2026-12-02"), "1 học bổng đang nhận hồ sơ.");
+});
+
+test("a row of the list gives its next deadline in full with the calendar's countdown, then the other sources'", () => {
+  assert.equal(dueOf([], "2026-12-01"), undefined);
+  assert.deepEqual(dueOf(["2026-12-11"], "2026-12-03"), { date: "2026-12-11", state: "ahead", countdown: "còn 8 ngày", others: "" });
+  assert.deepEqual(dueOf(["2026-12-04"], "2026-12-03"), { date: "2026-12-04", state: "soon", countdown: "Còn 1 ngày", others: "" });
+  assert.equal(dueOf(["2026-12-04"], "2026-12-04").countdown, "Hạn cuối hôm nay");
+  // One deadline is over: the next one leads, and the one over is left out.
+  assert.deepEqual(dueOf(["2026-12-01", "2026-12-09", "2027-01-16"], "2026-12-03"), {
+    date: "2026-12-09",
+    state: "ahead",
+    countdown: "còn 6 ngày",
+    others: "Nguồn khác: 16/01/2027",
+  });
+});
+
+test("once every deadline is over, a row of the list gives the latest one and the earlier ones, without a countdown", () => {
+  assert.deepEqual(dueOf(["2026-11-23"], "2026-12-01"), { date: "2026-11-23", state: "over", countdown: "", others: "" });
+  assert.deepEqual(dueOf(["2026-11-02", "2026-11-04"], "2026-12-01"), {
+    date: "2026-11-04",
+    state: "over",
+    countdown: "",
+    others: "Nguồn khác: 02/11/2026",
+  });
+});
+
+// ---- The page on a given day -------------------------------------------------------------------
+
+const openPage = pagesInBrowser();
+
+/** /hoc-bong/ (or `hash` on it) as a visitor sees it at `time`. */
+const openAt = (time, { hash = "", ...options } = {}) =>
+  openPage(`/hoc-bong/${hash}`, { width: 1440, setup: (page) => page.clock.setFixedTime(new Date(time)), ...options });
+
+/**
+ * The calendar's rows as [title, deadlines' words, close], the line over it, the day whose number
+ * is marked as today, where the line of today stands (days from the calendar's start; undefined
+ * once it is gone), and the titles of the list's two groups.
+ */
+const shown = (page) =>
+  page.evaluate(() => {
+    const text = (el) => el.textContent.replace(/\s+/g, " ").trim();
+    const titles = (group) => [...document.querySelectorAll(`[data-group=${group}] h3`)].map((h) => h.textContent);
+    const chart = document.querySelector("[data-section=scholarship-calendar] [data-start]");
+    return {
+      rows: [...document.querySelectorAll(".row")].map((r) => [
+        text(r.querySelector(".name")),
+        text(r.querySelector(".due")),
+        r.querySelector("[data-countdown]")?.dataset.soon === "true",
+      ]),
+      summary: text(document.querySelector("[data-summary]")),
+      today: [...document.querySelectorAll("[data-day]")].filter((d) => d.querySelector("[data-tone]")).map((d) => d.dataset.day),
+      line: chart.hasAttribute("data-after") ? undefined : chart.style.getPropertyValue("--calendar-today").trim(),
+      open: titles("open"),
+      closed: titles("closed"),
+    };
+  });
+
+const DONG_HANH = "Học bổng Đồng Hành kỳ 49, năm học 2026-2027";
+const GIAC_NGO = "Học bổng Báo Giác ngộ 2026";
+const VPBANKER = "Học bổng Future VPBanker 2026";
+
+test("on the snapshot's day the calendar shows every open scholarship, in the list's order", { skip }, async () => {
+  const page = await openAt("2026-12-01T09:00:00+07:00");
+  const { rows, summary, today, line, open, closed } = await shown(page);
+  assert.deepEqual(rows, [
+    [DONG_HANH, "04/12 Còn 3 ngày", true],
+    [GIAC_NGO, "11/12 còn 10 ngày", false],
+    [VPBANKER, "Nguồn không ghi hạn nộp", false],
+  ]);
+  assert.equal(summary, "3 học bổng đang nhận hồ sơ. Hạn nộp gần nhất: thứ Sáu, 04/12/2026.");
+  assert.deepEqual([today, line], [["2026-12-01"], "1.5"]);
+  assert.deepEqual(open, rows.map(([title]) => title));
+  assert.equal(closed.length, 7);
+  await page.context().close();
+});
+
+test("days later the today line has moved and what ended has closed, in Vietnam's time", { skip }, async () => {
+  // Still 4/12 in UTC, already 5/12 in Vietnam.
+  const page = await openAt("2026-12-04T17:30:00Z");
+  const { rows, summary, today, line, open, closed } = await shown(page);
+  assert.deepEqual(rows, [
+    [GIAC_NGO, "11/12 còn 6 ngày", false],
+    [VPBANKER, "Nguồn không ghi hạn nộp", false],
+  ]);
+  assert.equal(summary, "2 học bổng đang nhận hồ sơ. Hạn nộp gần nhất: thứ Sáu, 11/12/2026.");
+  assert.deepEqual([today, line], [["2026-12-05"], "5.5"]);
+  assert.deepEqual(open, [GIAC_NGO, VPBANKER]);
+  assert.deepEqual(closed.slice(0, 2), [DONG_HANH, "Học bổng AmCham 2026"]);
+  await page.context().close();
+});
+
+test("several that ended come latest deadline first; after the calendar's last day it has no today line", { skip }, async () => {
+  const page = await openAt("2027-02-01T09:00:00+07:00");
+  const { rows, summary, today, line, closed } = await shown(page);
+  assert.deepEqual(rows.map(([title]) => title), [VPBANKER]);
+  assert.equal(summary, "1 học bổng đang nhận hồ sơ.");
+  assert.deepEqual([today, line], [[], undefined]);
+  assert.deepEqual(closed.slice(0, 3), [GIAC_NGO, DONG_HANH, "Học bổng AmCham 2026"]);
+  await page.context().close();
+});
+
+test("a clock before the snapshot's date changes nothing", { skip }, async () => {
+  const page = await openAt("2026-10-01T09:00:00+07:00");
+  assert.deepEqual((await shown(page)).today, ["2026-12-01"]);
+  await page.context().close();
+});
+
+test("without JavaScript the page is as built, and the list shows both groups, each under its name", { skip }, async () => {
+  const page = await openPage("/hoc-bong/", { width: 1440, javaScript: false });
+  assert.equal(await page.locator(".row").count(), 3);
+  assert.equal(await page.locator("[data-group=open] h3").count(), 3);
+  assert.equal(await page.locator(LIST).getByRole("tablist").isVisible(), false, "no tabs that cannot switch");
+  for (const [group, name] of [["open", "Đang nhận hồ sơ"], ["closed", "Đã hết hạn"]]) {
+    const panel = page.locator(`[data-panel=${group}]`);
+    assert.equal(await panel.locator("h3").first().isVisible(), true, group);
+    assert.equal(await panel.getByText(name, { exact: true }).isVisible(), true, name);
+  }
+  await page.context().close();
+});
+
+/** The scholarship list, and its row for the scholarship of a title. */
+const LIST = "[data-section=scholarship-list]";
+const listRow = (page, title) => page.locator(`${LIST} .rows > li`, { hasText: title });
+
+/** The list as shown: each tab as its name and number, and the rows in view as [title, deadline cell]. */
+const listed = (page) =>
+  page.evaluate((list) => {
+    const text = (el) => el.textContent.replace(/\s+/g, " ").trim();
+    return {
+      tabs: [...document.querySelectorAll(`${list} [role=tab]`)].map(text),
+      rows: [...document.querySelectorAll(`${list} .rows > li`)].filter((li) => li.checkVisibility()).map((li) => [text(li.querySelector("h3")), text(li.querySelector(".due"))]),
+    };
+  }, LIST);
+
+test("a row leads to its row in the list, unfolded, and the address of a closed scholarship shows its tab", { skip }, async () => {
+  const page = await openAt("2026-12-01T09:00:00+07:00");
+  await page.locator(".row", { hasText: GIAC_NGO }).click();
+  await page.locator(`${LIST} li:target details[open]`).waitFor();
+  assert.equal(await page.locator(`${LIST} li:target h3`).textContent(), GIAC_NGO);
+  assert.equal(await page.locator("[data-panel=closed]").isVisible(), false, "the closed ones stay behind their tab");
+  const id = await listRow(page, "Học bổng AmCham 2026").getAttribute("id");
+  await page.context().close();
+  const direct = await openAt("2026-12-01T09:00:00+07:00", { hash: `#${id}` });
+  assert.equal(await direct.locator(`${LIST} li:target h3`).isVisible(), true);
+  assert.equal(await direct.locator(`${LIST} li:target`).evaluate((row) => row.getBoundingClientRect().top < innerHeight), true, "in view");
+  assert.equal(await direct.getByRole("tab", { selected: true }).textContent().then((t) => t.replace(/\s+/g, " ").trim()), "Đã hết hạn 7");
+  await direct.context().close();
+});
+
+test("the list's tabs show one group each, by a click or the arrow keys", { skip }, async () => {
+  const page = await openAt("2026-12-01T09:00:00+07:00");
+  const { tabs, rows } = await listed(page);
+  assert.deepEqual(tabs, ["Đang nhận hồ sơ 3", "Đã hết hạn 7"]);
+  assert.deepEqual(rows, [
+    [DONG_HANH, "04/12/2026 Còn 3 ngày"],
+    [GIAC_NGO, "11/12/2026 còn 10 ngày"],
+    [VPBANKER, "Nguồn không ghi"],
+  ]);
+  await page.getByRole("tab", { name: "Đã hết hạn" }).click();
+  const closed = (await listed(page)).rows;
+  assert.deepEqual([closed.length, closed[0]], [7, ["Học bổng AmCham 2026", "23/11/2026"]]);
+  await page.keyboard.press("ArrowLeft");
+  assert.equal(await page.getByRole("tab", { name: "Đang nhận hồ sơ" }).evaluate((tab) => tab === document.activeElement), true);
+  assert.equal((await listed(page)).rows.length, 3);
+  await page.context().close();
+});
+
+test("days later the list counts down from the real date, and what ended stands under the closed tab with its call as a link", { skip }, async () => {
+  // Still 4/12 in UTC, already 5/12 in Vietnam.
+  const page = await openAt("2026-12-04T17:30:00Z");
+  const { tabs, rows } = await listed(page);
+  assert.deepEqual(tabs, ["Đang nhận hồ sơ 2", "Đã hết hạn 8"]);
+  assert.deepEqual(rows, [
+    [GIAC_NGO, "11/12/2026 còn 6 ngày"],
+    [VPBANKER, "Nguồn không ghi"],
+  ]);
+  await page.getByRole("tab", { name: "Đã hết hạn" }).click();
+  assert.deepEqual((await listed(page)).rows[0], [DONG_HANH, "04/12/2026"]);
+  const ended = listRow(page, DONG_HANH);
+  await ended.locator("summary").click();
+  const calls = ended.getByRole("link", { name: /^Xem thông báo/ });
+  assert.equal(await calls.count(), 1, "one call in view");
+  assert.equal(await calls.evaluate((a) => a.matches("[data-variant]")), false, "a link, not a button");
+  await page.context().close();
+});
+
+test("the list's filter keeps the rows of one level, those that state none among them, and the tabs count what is left", { skip }, async () => {
+  const page = await openAt("2026-12-01T09:00:00+07:00");
+  await page.getByRole("button", { name: "Sau đại học", exact: true }).click();
+  const { tabs, rows } = await listed(page);
+  assert.deepEqual(tabs, ["Đang nhận hồ sơ 1", "Đã hết hạn 3"]);
+  assert.deepEqual(rows.map(([title]) => title), [GIAC_NGO]);
+  await page.getByRole("button", { name: "Tất cả" }).click();
+  assert.deepEqual((await listed(page)).tabs, ["Đang nhận hồ sơ 3", "Đã hết hạn 7"]);
+  await page.context().close();
+});
+
+test("the days scroll sideways inside the calendar, a week at a time by its arrows", { skip }, async () => {
+  const page = await openAt("2026-12-01T09:00:00+07:00");
+  const scroller = page.locator("[data-scroller]");
+  const at = () => scroller.evaluate((s) => s.scrollLeft);
+  const day = await page.locator("[data-day]").first().evaluate((d) => d.getBoundingClientRect().width);
+  const [previous, next] = [page.getByRole("button", { name: "Xem tuần trước" }), page.getByRole("button", { name: "Xem tuần sau" })];
+  const today = page.getByRole("button", { name: "Hôm nay" });
+  assert.equal(day, Math.round(day), "a day is a whole number of pixels wide");
+  assert.deepEqual([await at(), await previous.getAttribute("aria-disabled"), await today.isVisible()], [0, "true", false]);
+  await next.click();
+  await page.waitForFunction(([s, left]) => document.querySelector(s).scrollLeft === left, ["[data-scroller]", 7 * day]);
+  await today.waitFor();
+  assert.equal(await previous.getAttribute("aria-disabled"), "false");
+  // The titles and the deadlines stay in view.
+  for (const fixed of [".row .name", ".row .due"]) assert.equal(await page.locator(fixed).first().isVisible(), true, fixed);
+  await today.click();
+  await page.waitForFunction((s) => document.querySelector(s).scrollLeft === 0, "[data-scroller]");
+  await page.context().close();
+});
+
+/** The fixture's few rows repeated below themselves: a calendar taller than the window. */
+const lengthen = (page) =>
+  page.evaluate(() => {
+    const list = document.querySelector("[data-section=scholarship-calendar] .rows");
+    const rows = [...list.children];
+    for (let i = 0; i < 9; i++) list.append(...rows.map((r) => r.cloneNode(true)));
+  });
+
+test("the days stay under the nav while the rows scroll by, and leave with the last row", { skip }, async () => {
+  for (const width of [390, 1000, 1440]) {
+    const page = await openAt("2026-12-01T09:00:00+07:00", { width });
+    await lengthen(page);
+    /** Scrolls row `i` to `y`, and gives the edges of the nav, the days, that row and the calendar. */
+    const at = (i, y) =>
+      page.evaluate(
+        ([i, y]) => {
+          const box = (el) => el.getBoundingClientRect();
+          const row = [...document.querySelectorAll(".row")].at(i);
+          scrollBy({ top: box(row).top - y, behavior: "instant" });
+          const days = box(document.querySelector(".days"));
+          return {
+            nav: box(document.querySelector("header")).bottom,
+            days: [days.top, days.bottom],
+            row: box(row).bottom,
+            on: document.elementFromPoint(innerWidth / 2, days.top + days.height / 2)?.closest(".days") !== null,
+          };
+        },
+        [i, y],
+      );
+    const middle = await at(12, 300);
+    assert.ok(middle.days[0] >= middle.nav && middle.days[1] < 300, `${width} px: the days are between the nav and the row`);
+    assert.equal(middle.on, true, `${width} px: the days lie over the rows`);
+    const last = await at(-1, -100);
+    assert.ok(last.days[1] <= Math.max(last.row, 0) + 2, `${width} px: the days go with the last row`);
+    await page.context().close();
+  }
+  // Too low a window for a head that stays.
+  const low = await openAt("2026-12-01T09:00:00+07:00", { width: 844 });
+  await low.setViewportSize({ width: 844, height: 390 });
+  await lengthen(low);
+  assert.ok((await low.evaluate(() => {
+    document.querySelectorAll(".row")[12].scrollIntoView({ behavior: "instant" });
+    return document.querySelector(".days").getBoundingClientRect().bottom;
+  })) < 0);
+  await low.context().close();
+});
+
+test("the days and the rows scroll sideways together, whichever is scrolled", { skip }, async () => {
+  for (const width of [390, 1000, 1440]) {
+    const page = await openAt("2026-12-01T09:00:00+07:00", { width });
+    await page.locator("[data-scroller]").evaluate((s) => s.scrollIntoView({ block: "center", behavior: "instant" }));
+    const day = await page.locator("[data-day]").first().evaluate((d) => d.getBoundingClientRect().width);
+    for (const [over, days] of [[".days", 3], [".track", 5], [".days", 8]]) {
+      const { x, y } = await page.locator(over).first().evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        return { x: innerWidth / 2, y: box.top + box.height / 2 };
+      });
+      await page.mouse.move(x, y);
+      const from = await page.locator("[data-scroller]").evaluate((s) => s.scrollLeft);
+      await page.mouse.wheel(days * day - from, 0);
+      await page.waitForFunction(
+        (left) => ["[data-scroller]", "[data-pinned]"].every((s) => Math.abs(document.querySelector(s).scrollLeft - left) < 1),
+        days * day,
+      );
+    }
+    const range = (s) => page.locator(s).evaluate((el) => el.scrollWidth - el.clientWidth);
+    assert.equal(await range("[data-pinned]"), await range("[data-scroller]"), `${width} px: both end on the same day`);
+    await page.context().close();
+  }
+});
+
+test("the titles and the deadlines stay where they are up to the calendar's last day", { skip }, async () => {
+  for (const width of [390, 1000, 1440]) {
+    const page = await openAt("2026-12-01T09:00:00+07:00", { width });
+    const places = () =>
+      page.evaluate(() => [...document.querySelectorAll(".name, .due, .corner")].map((el) => Math.round(el.getBoundingClientRect().left)));
+    const before = await places();
+    await page.locator("[data-scroller]").evaluate((s) => s.scrollTo({ left: s.scrollWidth, behavior: "instant" }));
+    assert.deepEqual(await places(), before, `${width} px`);
+    // Firefox keeps a title in view only as far as its row's own box reaches.
+    const short = await page.evaluate(() =>
+      [...document.querySelectorAll(".row")].filter((r) => r.scrollWidth > r.clientWidth + 1 || [...r.children].some((c) => getComputedStyle(c).flexBasis !== "auto")).length,
+    );
+    assert.equal(short, 0, `${width} px: a row is as wide as its columns, whose sizes are widths`);
+    await page.context().close();
+  }
+});
+
+test("a white strip lies over each side of the days and the rows, where days under a fixed column could show", { skip }, async () => {
+  // An odd width: the calendar's sides fall between two pixels.
+  const page = await openAt("2026-12-01T09:00:00+07:00", { width: 1535 });
+  const { strips, boxes } = await page.evaluate(() => {
+    const rects = (s) => [...document.querySelectorAll(s)].map((el) => el.getBoundingClientRect().toJSON());
+    return { strips: rects(".edge"), boxes: rects("[data-pinned], [data-scroller]") };
+  });
+  assert.deepEqual([strips.length, boxes.length], [2, 2]);
+  for (const box of boxes) {
+    for (const [i, side] of [box.left, box.right].entries()) {
+      assert.ok(strips[i].left <= side - 1 && strips[i].right >= side + 1, "from outside the side to inside it");
+      assert.ok(strips[i].bottom >= box.bottom, "all the way down");
+    }
+  }
+  await page.context().close();
+});
+
+test("the page itself never scrolls sideways, and who may apply shows once its row is unfolded", { skip }, async () => {
+  for (const width of [390, 768, 1000, 1440]) {
+    const page = await openAt("2026-12-01T09:00:00+07:00", { width });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, `${width} px`);
+    assert.equal(await page.locator("[data-scroller]").evaluate((s) => s.scrollWidth > s.clientWidth), true, `${width} px: the days scroll`);
+    const row = listRow(page, DONG_HANH);
+    const eligibility = row.getByText("Sinh viên năm thứ nhất và năm thứ hai");
+    assert.equal(await eligibility.isVisible(), false);
+    await row.locator("summary").click();
+    assert.equal(await eligibility.isVisible(), true);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, `${width} px, a row unfolded`);
+    await page.context().close();
+  }
+});

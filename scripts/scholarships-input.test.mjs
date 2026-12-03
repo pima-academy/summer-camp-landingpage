@@ -19,7 +19,7 @@ function snapshot(title = "Học bổng thử") {
       {
         id: "hoc-bong-thu",
         title,
-        deadline: "2026-12-20",
+        listings: [{ source: "src", deadline: "2026-12-20" }],
         announcements: [
           { kind: "call", title: "Thông báo", url: "https://example.edu.vn/a", source: "src", publishedAt: "2026-11-01" },
         ],
@@ -44,7 +44,7 @@ test("a file path: the page shows that snapshot", async () => {
 
 test("a path relative to the repo root", async () => {
   const list = await loadScholarships("src/data/scholarship-fixture.json");
-  assert.equal(titles(list).length, 9);
+  assert.equal(titles(list).length, 10);
 });
 
 test("a missing file fails, naming the input and the reason", async () => {

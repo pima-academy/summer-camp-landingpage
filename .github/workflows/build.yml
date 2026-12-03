@@ -29,7 +29,9 @@ jobs:
           restore-keys: astro-assets-
       - run: npm run build
       # The browser tests (nav, contact form, lightbox, …) drive Chromium, headless: the headless
-      # shell is all they need, a smaller download than the full browser.
-      - run: npx playwright install --with-deps --only-shell chromium
+      # shell is all they need, a smaller download than the full browser. No `--with-deps`: the
+      # runner image ships Google Chrome, so the libraries Chromium needs are there, and the apt
+      # install it ran took 17 s to 5 minutes, at the mirror's speed (run 46804211973).
+      - run: npx playwright install --only-shell chromium
       # CI is set by GitHub Actions, so a test that needs dist/ fails rather than skips.
       - run: npm test

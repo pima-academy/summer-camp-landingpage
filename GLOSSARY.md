@@ -165,23 +165,35 @@ One round (a year, a term) of a funding programme that learners apply for, grant
 _Avoid_: grant, funding, opportunity, programme (all its rounds together), học bổng PiMA
 
 **Announcement**:
-One post on a scholarship source about a scholarship ("bài đăng"): its call for applications, an update (an extension, a further call) or a result (provisional or final results, the award ceremony). Every scholarship has exactly one call; an update or a result may belong to several scholarships (one results list for two rounds), and a result whose call nobody gathered belongs to none.
+One post on a scholarship source about a scholarship ("bài đăng"): its call for applications, an update (an extension, a further call) or a result (provisional or final results, the award ceremony). Each source that called for a scholarship has exactly one call for it. An update or a result may belong to several scholarships (one results list for two rounds). A result may come from a source that never called for the scholarship; one whose call nobody gathered, from any source, belongs to none.
 _Avoid_: post, news, notice, article (that is a blog post)
+
+**Listing**:
+One scholarship as one scholarship source gives it: the deadline, amount, eligibility, schools and level that source states, opened by that source's call. A scholarship has one listing per source that called for it; only its title and provider are shared.
+_Avoid_: merged facts, entry, offer
 
 **Provider**:
 The organization that grants or funds a scholarship ("đơn vị cấp học bổng"), such as AmCham Việt Nam; often not the scholarship source that announces it.
 _Avoid_: sponsor, donor, source
 
 **Deadline**:
-The last day to apply for a scholarship, in Vietnam time; an extension moves it. A scholarship is open until its deadline ends and closed after, and counts as open when its announcements give none.
+The last day to apply for a scholarship through one source, in Vietnam time. It belongs to a listing, and an extension moves only that of the source that posted it. A scholarship's earliest and latest deadline are the first and the last its listings state; it is open until the latest one ends and closed after, and counts as open when no listing states one.
 _Avoid_: due date, closing date, expiry
+
+**Scholarship calendar**:
+The chart at the top of the scholarships page ("lịch học bổng") that gives every open scholarship one row over a line of days, however many sources called for it. The days scroll sideways between the titles and a column of deadlines, which both stay in view, and the days stay under the site nav while the rows scroll by. A row's bar runs from its earliest call to its latest deadline with a dot at every deadline on the way, and its deadline column gives the next deadline and those of its other sources; a scholarship without a deadline has a row and no bar. Closed scholarships are not on it.
+_Avoid_: timeline (that is the axis of milestones in the brand guidelines), Gantt chart, schedule
+
+**Scholarship list**:
+The table below the scholarship calendar ("chi tiết học bổng") that gives every scholarship of the snapshot one row, open ones under one tab and closed ones under the other. A row gives what a reader compares, the amount, the level and the next deadline, however many sources called for the scholarship; unfolded, it gives an entry per listing with what that source states and its announcements.
+_Avoid_: cards, grid, lookup table, directory
 
 **Scholarship snapshot**:
 Everything the aggregator hands the website in one run: every scholarship to show at that moment, with the sources it comes from. Each snapshot replaces the previous one whole; a scholarship missing from it is gone from the website.
 _Avoid_: feed, delta, export, dump
 
 **Aggregator**:
-The process outside the website that reads every scholarship source and hands the website all current scholarships, in the format the website sets ("bộ tổng hợp"). It decides what counts as a scholarship and merges one scholarship seen in several sources; the website shows what it hands over.
+The process outside the website that reads every scholarship source and hands the website all current scholarships, in the format the website sets ("bộ tổng hợp"). It decides what counts as a scholarship and gathers one round seen in several sources under one scholarship, with a listing for each; the website shows what it hands over.
 _Avoid_: component (that is an Astro component), crawler, scraper, sync
 
 **Scholarship source**:

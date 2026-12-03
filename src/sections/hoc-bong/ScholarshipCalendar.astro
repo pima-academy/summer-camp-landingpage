@@ -1,0 +1,1117 @@
+---
+// ScholarshipCalendar: the scholarship calendar of /hoc-bong/ (src/pages/hoc-bong.astro; GLOSSARY,
+// ADR 0008), above the list. Whole weeks of days from the Monday of the snapshot's week through
+// the latest deadline (five to eight weeks), wider than the page: the days scroll sideways between
+// two columns that stay put, the titles and the deadlines. A row per open scholarship in the list's
+// order, however many sources called for it: a bar from its earliest call through its latest
+// deadline, lighter over the days already past, with a dot at the end of every deadline's day and
+// orange up to a deadline that is close. Its deadline column gives the next deadline, the days
+// left, and the deadlines of its other sources. A scholarship without a deadline has no bar. Each
+// row links to its card in ScholarshipList (#<id>). At 991 px and below each title and its
+// deadlines stand over its bar, and the days go from edge to edge of the page.
+//
+// Built as of the snapshot's date, then brought to the real date in Vietnam by the script below: the
+// line of today, the countdowns and colours; a scholarship whose last deadline is over since leaves
+// the calendar, and its card moves to the list's closed group. The days shown and the order stay
+// the build's. The same script pages the days by the week, and pins the head (months, days, paging)
+// under the site nav while the rows scroll by. The places and words are
+// src/lib/scholarship-calendar.ts. Used by hoc-bong only.
+import Icon from "../../components/Icon.astro";
+import Section from "../../components/Section.astro";
+import { barOf, calendarDays, calendarStart, deadlineState, SOON_DAYS, summaryOf, wordsOf } from "../../lib/scholarship-calendar";
+import { addDays, daysBetween } from "../../lib/vietnam-date";
+import type { ListedScholarships } from "./scholarships";
+
+interface Props {
+  /** The page's view of the snapshot (loadScholarships). */
+  list: ListedScholarships;
+}
+
+const { today, open } = Astro.props.list;
+const start = calendarStart(today);
+const count = calendarDays(start, open.flatMap((s) => s.deadlines).sort().at(-1));
+
+const WEEKDAYS = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
+const days = Array.from({ length: count }, (_, i) => addDays(start, i));
+/** The calendar's months as their name and days; one of a day or two has no room for its name. */
+const months = [...Map.groupBy(days, (d) => d.slice(0, 7))].map(([month, of]) => ({
+  name: of.length > 2 ? `Tháng ${Number(month.slice(5))}/${month.slice(0, 4)}` : "",
+  from: daysBetween(start, of[0]),
+  days: of.length,
+}));
+/** Where the months after the first start: at most two in eight weeks. */
+const [monthA = -1, monthB = -1] = months.slice(1).map((m) => m.from);
+
+const rows = open.map((s) => ({
+  ...s,
+  // A span of years ("2026-2027") never breaks at its hyphen.
+  words: s.title.split(/(\d[\d-]*-\d+)/),
+  bar: barOf(s.calledOn, s.deadlines, start, count),
+  due: wordsOf(s.deadlines, today, start, count),
+}));
+---
+
+{
+  rows.length > 0 && (
+    <Section name="scholarship-calendar" width="large" spacing="medium" class="calendar">
+      <h2>Lịch học bổng</h2>
+      <p class="summary" data-summary>
+        {summaryOf(open.map((s) => s.deadlines), today)}
+      </p>
+      <div
+        class="chart"
+        data-start={start}
+        data-days={count}
+        data-today={today}
+        style={`--calendar-days: ${count}; --calendar-today: ${daysBetween(start, today) + 0.5}; --calendar-month-a: ${monthA}; --calendar-month-b: ${monthB}`}
+      >
+        {/* The head's place once the script pins it: a box that scrolls sideways, as the scroller
+            is, keeps whatever is inside it from sticking to the page. */}
+        <div class="pinned" data-tone="white" data-pinned hidden>
+          <div class="grid" />
+        </div>
+        <div class="scroller" data-scroller tabindex="0" role="group" aria-label="Lịch học bổng, cuộn ngang theo ngày">
+          <div class="grid">
+            <div class="stops" aria-hidden="true">
+              {days.map(() => <span class="stop" />)}
+            </div>
+            <div class="head" data-head>
+              <div class="corner" data-tone="white">
+                <div class="pager" data-tone="white" data-pager hidden>
+                  <span class="pair">
+                    <button type="button" class="arrow" data-step="-1" aria-label="Xem tuần trước">
+                      <Icon name="chevron-left" size="24" />
+                    </button>
+                    <button type="button" class="arrow" data-step="1" aria-label="Xem tuần sau">
+                      <Icon name="chevron-right" size="24" />
+                    </button>
+                  </span>
+                  <button type="button" class="reset" data-reset hidden>
+                    Hôm nay
+                  </button>
+                </div>
+              </div>
+              <div class="columns" aria-hidden="true">
+                <div class="months">
+                  {months.map((m) => (
+                    <span class="month" style={`grid-column: ${m.from + 1} / span ${m.days}`}>
+                      {m.name && <span class="month-name">{m.name}</span>}
+                    </span>
+                  ))}
+                </div>
+                <div class="days">
+                  {days.map((d, i) => (
+                    <span class="day" data-day={d}>
+                      <span class="weekday">{WEEKDAYS[i % 7]}</span>
+                      <span class="number" data-tone={d === today ? "dark-green" : undefined}>
+                        {Number(d.slice(8))}
+                        {(i === 0 || d.endsWith("-01")) && <small>/{Number(d.slice(5, 7))}</small>}
+                      </span>
+                    </span>
+                  ))}
+                </div>
+              </div>
+              <div class="due-head" data-tone="white" aria-hidden="true">
+                Hạn nộp
+              </div>
+            </div>
+            <ul role="list" class="rows">
+              {rows.map(({ id, words, deadlines, bar, due }) => (
+                <li>
+                  <a class:list={["row", { "open-ended": !bar }]} href={`#${id}`} data-deadlines={deadlines.join(" ")}>
+                    <span class="name" data-tone="white">
+                      <span class="title">
+                        <span class="text">{words.map((w, i) => (i % 2 ? <span class="unbroken">{w}</span> : w))}</span>
+                      </span>
+                    </span>{" "}
+                    <span class="track" aria-hidden="true">
+                      {/* Latest first, so that each cap lies over the segment after it. */}
+                      {bar?.segments
+                        .map((s, i) => (
+                          <span
+                            class:list={["segment", { rounded: i === 0 && bar.rounded, after: i > 0, capped: s.capped }]}
+                            data-deadline={s.deadline}
+                            data-state={deadlineState(s.deadline, today)}
+                            style={`--calendar-from: ${s.from}; --calendar-to: ${s.to}`}
+                          />
+                        ))
+                        .reverse()}
+                      <span class="now" />
+                    </span>
+                    <span class="due" data-tone="white">
+                      {due ? (
+                        <>
+                          <span class="next">
+                            <b data-next>{due.next}</b>{" "}
+                            <span class="countdown" data-countdown data-soon={String(due.soon)}>
+                              {due.countdown}
+                            </span>
+                          </span>{" "}
+                          <span class="others" data-others>
+                            {due.others}
+                          </span>
+                        </>
+                      ) : (
+                        <span class="none">Nguồn không ghi hạn nộp</span>
+                      )}
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+        <span class="edge" data-tone="white" />
+        <span class="edge right" data-tone="white" />
+      </div>
+      <div class="legend">
+        <p>Mỗi thanh kéo dài từ ngày đăng thông báo đến hạn nộp hồ sơ.</p>
+        <ul role="list">
+          <li>
+            <span class="swatch" /> Thời gian còn lại
+          </li>
+          <li>
+            <span class="swatch past" /> Đã qua
+          </li>
+          <li>
+            <span class="swatch soon" /> Hạn nộp còn {SOON_DAYS} ngày trở xuống
+          </li>
+          <li>
+            <span class="swatch dotted" /> Hạn nộp của một nguồn
+          </li>
+        </ul>
+      </div>
+    </Section>
+  )
+}
+
+<script>
+  import { dayOf, deadlineState, isOpen, summaryOf, wordsOf } from "../../lib/scholarship-calendar";
+  import { vietnamDate } from "../../lib/vietnam-date";
+
+  const section = document.querySelector<HTMLElement>("[data-section=scholarship-calendar]");
+  const chart = section?.querySelector<HTMLElement>("[data-start]");
+
+  if (section && chart) {
+    // Never before the snapshot's date: a clock set wrong must not reopen what the build closed.
+    const now = vietnamDate(Date.now());
+    const today = now > chart.dataset.today! ? now : chart.dataset.today!;
+    if (today !== chart.dataset.today) bringTo(section, chart, today);
+    page(chart, pin(chart));
+  }
+
+  /** Brings the calendar, and the list's two groups, from the snapshot's date to `today`. */
+  function bringTo(section: HTMLElement, chart: HTMLElement, today: string) {
+    const start = chart.dataset.start!;
+    const days = Number(chart.dataset.days);
+    chart.dataset.today = today;
+    for (const day of chart.querySelectorAll<HTMLElement>("[data-day]")) {
+      const number = day.querySelector<HTMLElement>(".number")!;
+      if (day.dataset.day === today) number.dataset.tone = "dark-green";
+      else delete number.dataset.tone;
+    }
+    // After the calendar's last day every day of it is past, and the line of today is gone.
+    const place = dayOf(today, start, days);
+    chart.style.setProperty("--calendar-today", String(place === undefined ? days : place + 0.5));
+    chart.toggleAttribute("data-after", place === undefined);
+
+    const ended: { card: HTMLElement; deadline: string }[] = [];
+    const left: string[][] = [];
+    for (const row of chart.querySelectorAll<HTMLAnchorElement>(".row")) {
+      const deadlines = row.dataset.deadlines!.split(" ").filter(Boolean);
+      if (!isOpen(deadlines, today)) {
+        ended.push({ card: document.getElementById(row.hash.slice(1))!, deadline: deadlines.at(-1)! });
+        row.parentElement!.remove();
+        continue;
+      }
+      left.push(deadlines);
+      const due = wordsOf(deadlines, today, start, days);
+      if (!due) continue;
+      const countdown = row.querySelector<HTMLElement>("[data-countdown]")!;
+      row.querySelector("[data-next]")!.textContent = due.next;
+      countdown.textContent = due.countdown;
+      countdown.dataset.soon = String(due.soon);
+      row.querySelector("[data-others]")!.textContent = due.others;
+      for (const segment of row.querySelectorAll<HTMLElement>("[data-deadline]")) {
+        segment.dataset.state = deadlineState(segment.dataset.deadline!, today);
+      }
+    }
+    section.querySelector("[data-summary]")!.textContent = summaryOf(left, today);
+    if (!ended.length) return;
+
+    // They ended after every scholarship the build closed, so they come first, latest deadline first.
+    ended.sort((a, b) => b.deadline.localeCompare(a.deadline));
+    const group = (name: string) => document.querySelector<HTMLElement>(`[data-group=${name}]`)!;
+    group("closed").querySelector("ul")!.prepend(...ended.map((e) => e.card));
+    group("closed").hidden = false;
+    if (!left.length) {
+      section.hidden = true;
+      group("open").querySelector<HTMLElement>("[data-empty]")!.hidden = false;
+    }
+  }
+
+  /**
+   * Moves the head out of the scroller into the box that sticks under the nav, and keeps the two at
+   * the same day: the one last touched leads, and the other follows it without stopping on days of
+   * its own. Returns the one that leads.
+   */
+  function pin(chart: HTMLElement) {
+    const scroller = chart.querySelector<HTMLElement>("[data-scroller]")!;
+    const pinned = chart.querySelector<HTMLElement>("[data-pinned]")!;
+    pinned.firstElementChild!.append(chart.querySelector("[data-head]")!);
+    pinned.hidden = false;
+
+    let [leader, follower] = [scroller, pinned];
+    const follow = () => {
+      if (follower.scrollLeft !== leader.scrollLeft) follower.scrollLeft = leader.scrollLeft;
+    };
+    const lead = (box: HTMLElement) => {
+      if (box === leader) return;
+      [leader, follower] = [follower, leader];
+      delete leader.dataset.follows;
+      follower.dataset.follows = "";
+    };
+    follower.dataset.follows = "";
+    for (const box of [scroller, pinned]) {
+      for (const touch of ["pointerdown", "wheel", "keydown", "focusin"]) {
+        box.addEventListener(touch, () => lead(box), { passive: true });
+      }
+      box.addEventListener("scroll", follow, { passive: true });
+    }
+    return () => leader;
+  }
+
+  /**
+   * The paging: two arrows that move the days by a week, and "Hôm nay", back to the week of today.
+   * `leader` is the box to scroll.
+   */
+  function page(chart: HTMLElement, leader: () => HTMLElement) {
+    const pager = chart.querySelector<HTMLElement>("[data-pager]")!;
+    const reset = chart.querySelector<HTMLElement>("[data-reset]")!;
+    const arrows = [...chart.querySelectorAll<HTMLElement>("[data-step]")];
+    const week = () => 7 * chart.querySelector<HTMLElement>("[data-day]")!.getBoundingClientRect().width;
+    const end = () => leader().scrollWidth - leader().clientWidth;
+    /** Where the week of today starts; the calendar's start once today is after its last day. */
+    const home = () => {
+      const today = chart.hasAttribute("data-after") ? 0 : parseFloat(chart.style.getPropertyValue("--calendar-today"));
+      return Math.min(Math.floor(today / 7) * week(), end());
+    };
+    const behavior = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
+    const update = () => {
+      const at = leader().scrollLeft;
+      for (const arrow of arrows) arrow.setAttribute("aria-disabled", String(arrow.dataset.step === "1" ? at >= end() - 1 : at <= 1));
+      reset.hidden = Math.abs(at - home()) <= 1;
+    };
+
+    for (const arrow of arrows) {
+      arrow.addEventListener("click", () => leader().scrollBy({ left: Number(arrow.dataset.step) * week(), behavior: behavior() }));
+    }
+    reset.addEventListener("click", () => leader().scrollTo({ left: home(), behavior: behavior() }));
+    chart.addEventListener("scroll", update, { passive: true, capture: true });
+    addEventListener("resize", update);
+    pager.hidden = false;
+    leader().scrollLeft = home();
+    update();
+  }
+</script>
+
+<style>
+  .calendar {
+    /* The list below continues this section on the same white. */
+    margin-bottom: calc(-1 * var(--space-16));
+  }
+
+  h2 {
+    margin: 0;
+  }
+
+  .summary {
+    margin: var(--space-2) 0 0;
+    color: var(--color-text-muted);
+  }
+
+  /*
+   * The chart is a container, so its parts measure it (100cqw): whole days fit between the titles
+   * and the deadlines. --n days show; a day's width (--w) is what is left for them, rounded down
+   * to a pixel so that the lines between days stay sharp, and the titles take the remainder.
+   */
+  .chart {
+    --n: 16;
+    --names-min: var(--size-calendar-names);
+    --gap: var(--space-6);
+    --due: var(--size-calendar-due);
+    --bar: var(--size-calendar-bar);
+    --months: var(--space-6);
+    /* Room at the scroller's left edge for the focus ring round a title. */
+    --ring: var(--space-2);
+    --w: round(down, calc((100cqw - var(--names-min) - var(--gap) - var(--due)) / var(--n)), 1px);
+    --names: calc(100cqw - var(--gap) - var(--due) - var(--n) * var(--w));
+    position: relative;
+    container-type: inline-size;
+    margin-top: var(--space-6);
+    font-size: var(--font-size-small);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Without round(): the day's width as designed, and a day cut at the deadlines' column. */
+  @supports not (width: round(down, 1px, 1px)) {
+    .chart {
+      --w: var(--size-calendar-day);
+      --names: var(--names-min);
+    }
+  }
+
+  /* The one thing on the page that scrolls sideways, with its pinned head; it stops on a day. */
+  .scroller,
+  .pinned {
+    margin-left: calc(-1 * var(--ring));
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-left: calc(var(--ring) + var(--names) + var(--gap));
+  }
+
+  .scroller {
+    padding-bottom: var(--space-2);
+    scrollbar-width: thin;
+  }
+
+  /* The scroller's scrollbar is the one for both. The padding, taken back by the margin, reaches up
+     behind the nav, so that no row shows between the two. Its rule lies on the first row's. */
+  .pinned {
+    z-index: 2;
+    margin-top: calc(-1 * var(--space-4));
+    margin-bottom: calc(-2 * var(--border-width-calendar-grid));
+    padding-top: var(--space-4);
+    scrollbar-width: none;
+  }
+
+  [data-follows] {
+    scroll-snap-type: none;
+  }
+
+  /* breakpoint-exception: on a screen too low for it (a phone on its side, a page zoomed in far) the
+     head would leave no room for the rows, and scrolls away with them. */
+  @media screen and (min-height: 480px) {
+    .pinned {
+      position: sticky;
+      top: calc(var(--scroll-offset-nav) - var(--space-4));
+    }
+
+    /* A row reached by the keyboard stops below the head, not under it. */
+    .row {
+      scroll-margin-top: calc(var(--months) + var(--size-calendar-days) - 2 * var(--border-width-calendar-grid));
+    }
+  }
+
+  /* White strips over the two sides of the scroller and the pinned head, from two pixels outside.
+     Where a side falls between two pixels of the screen, what scrolls under a fixed column shows in
+     the pixel outside it; nothing inside the scroller can cover that one. */
+  .edge {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(-1 * var(--ring) - var(--border-width-calendar-line));
+    z-index: 3;
+    width: var(--space-1);
+    pointer-events: none;
+  }
+
+  .edge.right {
+    right: calc(-1 * var(--border-width-calendar-line));
+    left: auto;
+  }
+
+  /* The scroller's own focus ring lies there. */
+  .scroller:focus-visible ~ .edge {
+    display: none;
+  }
+
+  .grid {
+    position: relative;
+    width: max-content;
+  }
+
+  /* Where the scroller stops: its head, with the days, is elsewhere once pinned. */
+  .stops {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(var(--ring) + var(--names) + var(--gap));
+    display: grid;
+    grid-template-columns: repeat(var(--calendar-days), var(--w));
+  }
+
+  .stop,
+  .day {
+    scroll-snap-align: start;
+  }
+
+  .head,
+  .row {
+    display: flex;
+  }
+
+  /* The rule under the pinned head, over the rows that scroll under it. Like theirs, it starts at the
+     titles. It lies a line's width above the box's edge, where rounding to whole pixels would cut it. */
+  .columns {
+    position: relative;
+  }
+
+  .pinned .corner::before,
+  .pinned .columns::before,
+  .pinned .due-head::before {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: var(--border-width-calendar-grid);
+    left: 0;
+    border-bottom: var(--border-width-calendar-grid) solid var(--color-border);
+  }
+
+  .pinned .corner::before {
+    left: var(--ring);
+  }
+
+  /* The titles and the deadlines stay put; the days scroll under them (data-tone paints them white). */
+  .corner,
+  .name,
+  .due-head,
+  .due {
+    position: sticky;
+    z-index: 1;
+  }
+
+  /* Each reaches a line's width into the row below: where a screen is scaled by 150 %, two cells
+     that only meet let the line of today show between them. */
+  .name,
+  .due {
+    margin-bottom: calc(-1 * var(--border-width-calendar-grid));
+  }
+
+  /* The columns' sizes are widths, not flex bases: Firefox leaves a base out of a row's max-content
+     width, and a title sticks only as far as its row reaches. */
+  .corner,
+  .name {
+    left: 0;
+    box-sizing: content-box;
+    flex: none;
+    width: calc(var(--names) + var(--gap));
+    padding-left: var(--ring);
+  }
+
+  .due-head,
+  .due {
+    right: 0;
+    box-sizing: border-box;
+    flex: none;
+    width: var(--due);
+    padding-left: var(--space-4);
+  }
+
+  .columns,
+  .track {
+    flex: none;
+    width: calc(var(--w) * var(--calendar-days));
+  }
+
+  /* ---- The head: months, then a weekday and a number per day ---- */
+
+  .months,
+  .days {
+    display: grid;
+    grid-template-columns: repeat(var(--calendar-days), var(--w));
+  }
+
+  .months {
+    min-height: var(--months);
+  }
+
+  .month {
+    display: flex;
+    min-width: 0;
+  }
+
+  .month-name {
+    position: sticky;
+    left: calc(var(--ring) + var(--names) + var(--gap));
+    align-self: center;
+    padding: 0 var(--space-4) 0 var(--space-2);
+    color: var(--color-text-accent);
+    font-weight: var(--font-weight-extrabold);
+    white-space: nowrap;
+  }
+
+  /* Of a height in whole pixels, so that the rule under the head is at one height in every column. */
+  .days {
+    box-sizing: border-box;
+    min-height: var(--size-calendar-days);
+    padding: var(--space-1) 0 var(--space-2);
+    color: var(--color-text-muted);
+  }
+
+  .day {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    align-self: start;
+  }
+
+  .weekday {
+    font-size: var(--font-size-calendar-day);
+    line-height: var(--line-height-kicker);
+  }
+
+  /* Today's number is a dark-green pill (data-tone). */
+  .number {
+    min-width: 1.6em;
+    padding: 0 var(--space-1);
+    border-radius: var(--radius);
+    text-align: center;
+  }
+
+  .number small {
+    font-size: var(--font-size-calendar-day);
+  }
+
+  .number[data-tone] {
+    font-weight: var(--font-weight-extrabold);
+  }
+
+  /* The line of today starts at its number, and goes on in the rows (.now). */
+  .day:has([data-tone])::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: calc(50% - var(--border-width-calendar-line) / 2);
+    height: var(--space-2);
+    border-left: var(--border-width-calendar-line) solid var(--color-text-accent);
+  }
+
+  .due-head {
+    display: flex;
+    align-items: flex-end;
+    padding-bottom: var(--space-2);
+    color: var(--color-text-accent);
+    font-weight: var(--font-weight-extrabold);
+  }
+
+  /* A line where every day starts, a band over Saturday and Sunday (a week starts on Monday), and a
+     darker line where a month starts. */
+  .days,
+  .track {
+    background-image:
+      linear-gradient(var(--color-border-calendar-month), var(--color-border-calendar-month)),
+      linear-gradient(var(--color-border-calendar-month), var(--color-border-calendar-month)),
+      linear-gradient(to right, var(--color-border) var(--border-width-calendar-grid), transparent 0),
+      linear-gradient(to right, transparent calc(var(--w) * 5), var(--color-background-surface) 0);
+    background-position:
+      calc(var(--w) * var(--calendar-month-a)) 0,
+      calc(var(--w) * var(--calendar-month-b)) 0,
+      0 0,
+      0 0;
+    background-size:
+      var(--border-width-calendar-grid) 100%,
+      var(--border-width-calendar-grid) 100%,
+      var(--w) 100%,
+      calc(var(--w) * 7) 100%;
+    background-repeat: no-repeat, no-repeat, repeat, repeat;
+  }
+
+  /* ---- Paging ---- */
+
+  .corner {
+    display: flex;
+    align-items: flex-end;
+    padding-bottom: var(--space-2);
+  }
+
+  .pager {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .pager[hidden] {
+    display: none;
+  }
+
+  .pair {
+    display: flex;
+  }
+
+  .arrow {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: var(--size-calendar-arrow);
+    height: var(--size-calendar-arrow);
+    padding: 0;
+    border: var(--border-width-calendar-grid) solid var(--color-border);
+    background-color: transparent;
+    color: var(--color-icon-control);
+  }
+
+  .arrow:first-child {
+    border-top-left-radius: var(--radius);
+    border-bottom-left-radius: var(--radius);
+  }
+
+  .arrow:last-child {
+    margin-left: calc(-1 * var(--border-width-calendar-grid));
+    border-top-right-radius: var(--radius);
+    border-bottom-right-radius: var(--radius);
+  }
+
+  .arrow:hover {
+    z-index: 1;
+    border-color: var(--color-border-field);
+    color: var(--color-link-hover);
+  }
+
+  .arrow:focus-visible {
+    z-index: 1;
+    outline: 0.125rem solid var(--color-focus-ring);
+    outline-offset: 0.125rem;
+  }
+
+  .arrow[aria-disabled="true"] {
+    z-index: auto;
+    border-color: var(--color-border);
+    color: var(--color-icon-control-disabled);
+    cursor: default;
+  }
+
+  .reset {
+    padding: var(--space-1) 0;
+    background-color: transparent;
+    color: var(--color-link);
+    font-weight: var(--font-weight-bold);
+    text-decoration: underline;
+  }
+
+  .reset:hover {
+    color: var(--color-link-hover);
+  }
+
+  .reset:focus-visible {
+    outline: 0.125rem solid var(--color-focus-ring);
+    outline-offset: 0.125rem;
+  }
+
+  /* ---- Rows ---- */
+
+  .rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .row {
+    min-height: var(--size-calendar-row);
+    color: var(--color-text);
+    text-decoration: none;
+  }
+
+  /* The rule over a row belongs to its cells: a fixed column covers what scrolls under it, rule
+     included. The title's rule starts at the title, not in the room left of it for the focus ring.
+     The track's rule lies inside it, under the line of today, which so never leaves its own row. */
+  .title,
+  .due,
+  .track::before {
+    border-top: var(--border-width-calendar-grid) solid var(--color-border);
+  }
+
+  .track::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+  }
+
+  li:last-child .title,
+  li:last-child .track,
+  li:last-child .due {
+    border-bottom: var(--border-width-calendar-grid) solid var(--color-border);
+  }
+
+  .name {
+    display: flex;
+    font-size: var(--font-size-body);
+    font-weight: var(--font-weight-bold);
+    line-height: var(--line-height-h3);
+  }
+
+  .title {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    padding: var(--space-2) var(--gap) var(--space-2) 0;
+  }
+
+  .unbroken {
+    white-space: nowrap;
+  }
+
+  .row:hover .text {
+    text-decoration: underline;
+  }
+
+  /* The row is wider than the view: the focus ring goes round its title, which stays in view. */
+  .row:focus-visible {
+    outline: 0;
+  }
+
+  .row:focus-visible .text {
+    outline: 0.125rem solid var(--color-focus-ring);
+    outline-offset: 0.125rem;
+  }
+
+  .track {
+    position: relative;
+  }
+
+  /*
+   * A bar: one segment per deadline, from --calendar-from to --calendar-to (days), lighter up to
+   * today. A segment ends in a cap, at the end of its deadline's day, with the deadline's dot; the
+   * one after it starts under that cap (--lap).
+   */
+  .segment {
+    --solid: var(--color-background-accent);
+    --past: var(--color-background-calendar-past);
+    --lap: 0px;
+    position: absolute;
+    top: calc(50% - var(--bar) / 2);
+    left: calc(var(--calendar-from) * var(--w) - var(--lap));
+    width: calc((var(--calendar-to) - var(--calendar-from)) * var(--w) + var(--lap));
+    height: var(--bar);
+    background-image: linear-gradient(
+      to right,
+      var(--past) calc((var(--calendar-today) - var(--calendar-from)) * var(--w) + var(--lap)),
+      var(--solid) 0
+    );
+  }
+
+  .segment.after {
+    --lap: calc(var(--bar) / 2);
+  }
+
+  .segment[data-state="soon"] {
+    --solid: var(--color-background-calendar-soon);
+    --past: var(--color-background-calendar-soon-past);
+  }
+
+  .segment.rounded {
+    border-top-left-radius: var(--radius);
+    border-bottom-left-radius: var(--radius);
+  }
+
+  .segment.capped {
+    border-top-right-radius: var(--radius);
+    border-bottom-right-radius: var(--radius);
+  }
+
+  /* The dot of a deadline, in the middle of its cap; in the bar's own colour once it is over. */
+  .segment.capped::after {
+    content: "";
+    position: absolute;
+    top: calc(50% - var(--size-calendar-dot) / 2);
+    right: calc((var(--bar) - var(--size-calendar-dot)) / 2);
+    width: var(--size-calendar-dot);
+    height: var(--size-calendar-dot);
+    border-radius: var(--radius-circle);
+    background-color: var(--color-background-calendar-deadline);
+  }
+
+  .segment.capped[data-state="over"]::after {
+    background-color: var(--color-background-accent);
+  }
+
+  /* The line of today, down the middle of its day and over the rule above the row. */
+  .now {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(var(--calendar-today) * var(--w) - var(--border-width-calendar-line) / 2);
+    border-left: var(--border-width-calendar-line) solid var(--color-text-accent);
+  }
+
+  .chart[data-after] .now {
+    display: none;
+  }
+
+  /* ---- The deadlines of a row ---- */
+
+  .due {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--space-1) var(--space-3);
+    border-left: var(--border-width-calendar-grid) solid var(--color-border);
+    line-height: var(--line-height-kicker);
+  }
+
+  .next {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    white-space: nowrap;
+  }
+
+  .next b {
+    font-size: var(--font-size-body);
+    font-weight: var(--font-weight-extrabold);
+  }
+
+  .countdown,
+  .others,
+  .none {
+    color: var(--color-text-muted);
+  }
+
+  .countdown[data-soon="true"] {
+    padding: 0 var(--space-3);
+    border-radius: var(--radius);
+    background-color: var(--color-background-calendar-soon);
+    color: var(--color-text);
+    font-size: var(--font-size-calendar-note);
+    font-weight: var(--font-weight-bold);
+    line-height: var(--line-height-body);
+  }
+
+  .others {
+    font-size: var(--font-size-calendar-note);
+  }
+
+  .others:empty {
+    display: none;
+  }
+
+  /* ---- Legend ---- */
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-8);
+    margin-top: var(--space-3);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-small);
+  }
+
+  .legend p {
+    margin: 0;
+  }
+
+  .legend ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-6);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .legend li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .swatch {
+    position: relative;
+    width: 1.5em;
+    height: 0.875em;
+    border-radius: var(--radius);
+    background-color: var(--color-background-accent);
+  }
+
+  .swatch.past {
+    background-color: var(--color-background-calendar-past);
+  }
+
+  .swatch.soon {
+    background-color: var(--color-background-calendar-soon);
+  }
+
+  .swatch.dotted::after {
+    content: "";
+    position: absolute;
+    top: 25%;
+    right: 12.5%;
+    width: 0.4375em;
+    height: 0.4375em;
+    border-radius: var(--radius-circle);
+    background-color: var(--color-background-calendar-deadline);
+  }
+
+  /* breakpoint-exception: below the full content width fewer days fit between the two fixed columns. */
+  @media screen and (max-width: 1439px) {
+    .chart {
+      --n: 14;
+    }
+  }
+
+  /* breakpoint-exception: from 992 px to here the fixed columns are narrower too. */
+  @media screen and (max-width: 1199px) {
+    .chart {
+      --n: 12;
+      --names-min: var(--size-calendar-names-narrow);
+      --gap: var(--space-4);
+      --due: var(--size-calendar-due-narrow);
+    }
+  }
+
+  /*
+   * No room for the days beside the titles: each title and its deadlines stand over its bar, in a
+   * lane, and the days go from edge to edge of the page. The page gutter (5 % of the band) is
+   * 1/18 of the chart, which is the other 90 %.
+   */
+  @media screen and (max-width: 991px) {
+    .chart {
+      --w: var(--size-calendar-day-stacked);
+      --bar: var(--size-calendar-bar-stacked);
+      --months: var(--size-calendar-arrow);
+      --ring: 0px;
+      --gutter: calc(100cqw / 18);
+      margin-top: var(--space-4);
+    }
+
+    .scroller,
+    .pinned {
+      margin-right: calc(-1 * var(--gutter));
+      margin-left: calc(-1 * var(--gutter));
+      scroll-padding-left: var(--gutter);
+    }
+
+    .edge {
+      display: none;
+    }
+
+    .stops {
+      left: var(--gutter);
+    }
+
+    .grid {
+      padding: 0 var(--gutter);
+    }
+
+    .head {
+      display: block;
+    }
+
+    /* The deadlines come before the bar. */
+    .row {
+      flex-direction: column;
+    }
+
+    .name {
+      order: 1;
+    }
+
+    .due {
+      order: 2;
+    }
+
+    .track {
+      order: 3;
+    }
+
+    .due-head {
+      display: none;
+    }
+
+    /* The line of today is in the lanes only, not over the titles. */
+    .pinned .corner::before,
+    .day:has([data-tone])::after {
+      display: none;
+    }
+
+    /* The paging lies over the end of the months' line. */
+    .corner {
+      left: var(--gutter);
+      justify-content: flex-end;
+      align-items: flex-start;
+      width: 100cqw;
+      height: 0;
+      padding: 0;
+    }
+
+    .pager {
+      flex-direction: row-reverse;
+      padding-left: var(--space-3);
+    }
+
+    .month-name {
+      left: var(--gutter);
+      padding-left: 0;
+    }
+
+    .row {
+      min-height: 0;
+      border-top: var(--border-width-calendar-grid) solid var(--color-border);
+    }
+
+    li:last-child .row {
+      border-bottom: var(--border-width-calendar-grid) solid var(--color-border);
+    }
+
+    .title,
+    .track,
+    .due,
+    li:last-child .title,
+    li:last-child .track,
+    li:last-child .due {
+      border: 0;
+    }
+
+    .track::before {
+      display: none;
+    }
+
+    .name,
+    .due {
+      left: var(--gutter);
+      flex: none;
+      align-self: flex-start;
+      width: 100cqw;
+      margin-bottom: 0;
+      padding: 0;
+    }
+
+    .title {
+      padding: var(--space-3) 0 0;
+    }
+
+    .due {
+      flex-direction: row;
+      flex-wrap: wrap;
+      justify-content: flex-start;
+      align-items: center;
+      padding: var(--space-1) 0 var(--space-2);
+    }
+
+    .track {
+      flex: none;
+      width: calc(var(--w) * var(--calendar-days));
+      height: var(--size-calendar-lane);
+    }
+
+    .open-ended .track {
+      display: none;
+    }
+
+    .open-ended .due {
+      padding-bottom: var(--space-3);
+    }
+  }
+
+  @media screen and (max-width: 767px) {
+    .calendar {
+      margin-bottom: calc(-1 * var(--space-8));
+    }
+  }
+</style>
