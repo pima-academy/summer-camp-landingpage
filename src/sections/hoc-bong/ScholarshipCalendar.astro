@@ -161,6 +161,8 @@ const rows = open.map((s) => ({
             </ul>
           </div>
         </div>
+        <span class="edge" data-tone="white" />
+        <span class="edge right" data-tone="white" />
       </div>
       <div class="legend">
         <p>Mỗi thanh kéo dài từ ngày đăng thông báo đến hạn nộp hồ sơ.</p>
@@ -344,6 +346,7 @@ const rows = open.map((s) => ({
     --ring: var(--space-2);
     --w: round(down, calc((100cqw - var(--names-min) - var(--gap) - var(--due)) / var(--n)), 1px);
     --names: calc(100cqw - var(--gap) - var(--due) - var(--n) * var(--w));
+    position: relative;
     container-type: inline-size;
     margin-top: var(--space-6);
     font-size: var(--font-size-small);
@@ -399,6 +402,29 @@ const rows = open.map((s) => ({
     .row {
       scroll-margin-top: calc(var(--months) + var(--size-calendar-days) - 2 * var(--border-width-calendar-grid));
     }
+  }
+
+  /* White strips over the two sides of the scroller and the pinned head, from two pixels outside.
+     Where a side falls between two pixels of the screen, what scrolls under a fixed column shows in
+     the pixel outside it; nothing inside the scroller can cover that one. */
+  .edge {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(-1 * var(--ring) - var(--border-width-calendar-line));
+    z-index: 3;
+    width: var(--space-1);
+    pointer-events: none;
+  }
+
+  .edge.right {
+    right: calc(-1 * var(--border-width-calendar-line));
+    left: auto;
+  }
+
+  /* The scroller's own focus ring lies there. */
+  .scroller:focus-visible ~ .edge {
+    display: none;
   }
 
   .grid {
@@ -461,18 +487,6 @@ const rows = open.map((s) => ({
   .name,
   .due {
     margin-bottom: calc(-1 * var(--border-width-calendar-grid));
-  }
-
-  /* Each also paints two pixels past the edge it sticks to: on a scaled screen the scroller's
-     edge and the column's round to different pixels, and what scrolls by would show between them. */
-  .corner,
-  .name {
-    box-shadow: var(--shadow-calendar-left);
-  }
-
-  .due-head,
-  .due {
-    box-shadow: var(--shadow-calendar-right);
   }
 
   /* The columns' sizes are widths, not flex bases: Firefox leaves a base out of a row's max-content
@@ -971,6 +985,10 @@ const rows = open.map((s) => ({
       margin-right: calc(-1 * var(--gutter));
       margin-left: calc(-1 * var(--gutter));
       scroll-padding-left: var(--gutter);
+    }
+
+    .edge {
+      display: none;
     }
 
     .stops {

@@ -313,6 +313,23 @@ test("the titles and the deadlines stay where they are up to the calendar's last
   }
 });
 
+test("a white strip lies over each side of the days and the rows, where days under a fixed column could show", { skip }, async () => {
+  // An odd width: the calendar's sides fall between two pixels.
+  const page = await openAt("2026-12-01T09:00:00+07:00", { width: 1535 });
+  const { strips, boxes } = await page.evaluate(() => {
+    const rects = (s) => [...document.querySelectorAll(s)].map((el) => el.getBoundingClientRect().toJSON());
+    return { strips: rects(".edge"), boxes: rects("[data-pinned], [data-scroller]") };
+  });
+  assert.deepEqual([strips.length, boxes.length], [2, 2]);
+  for (const box of boxes) {
+    for (const [i, side] of [box.left, box.right].entries()) {
+      assert.ok(strips[i].left <= side - 1 && strips[i].right >= side + 1, "from outside the side to inside it");
+      assert.ok(strips[i].bottom >= box.bottom, "all the way down");
+    }
+  }
+  await page.context().close();
+});
+
 test("the page itself never scrolls sideways, and who may apply is folded until asked for", { skip }, async () => {
   for (const width of [390, 768, 1000, 1440]) {
     const page = await openAt("2026-12-01T09:00:00+07:00", { width });
