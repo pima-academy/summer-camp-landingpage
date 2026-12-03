@@ -269,7 +269,7 @@ test("the list's tabs show one group each, by a click or the arrow keys", { skip
   await page.context().close();
 });
 
-test("days later the list counts down from the real date, and what ended stands under the closed tab with its call as a link", { skip }, async () => {
+test("days later the list counts down from the real date, and what ended stands under the closed tab with the same call button", { skip }, async () => {
   // Still 4/12 in UTC, already 5/12 in Vietnam.
   const page = await openAt("2026-12-04T17:30:00Z");
   const { tabs, rows } = await listed(page);
@@ -284,7 +284,7 @@ test("days later the list counts down from the real date, and what ended stands 
   await ended.locator("summary").click();
   const calls = ended.getByRole("link", { name: /^Xem thông báo/ });
   assert.equal(await calls.count(), 1, "one call in view");
-  assert.equal(await calls.evaluate((a) => a.matches("[data-variant]")), false, "a link, not a button");
+  assert.equal(await calls.getAttribute("data-variant"), "primary", "the button an open one has");
   await page.context().close();
 });
 

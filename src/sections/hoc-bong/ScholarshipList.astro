@@ -275,13 +275,9 @@ const filterable = new Set(groups.flatMap((g) => g.rows.flatMap((r) => r.levels)
                           </dl>
                           {call && (
                             <p class="call">
-                              {/* Both are in the page; the row's group shows one (see the styles). */}
-                              <Button class="while-open" href={call.url} target="_blank" rel="noopener" aria-label={`Xem thông báo: ${call.title}`}>
+                              <Button href={call.url} target="_blank" rel="noopener" aria-label={`Xem thông báo: ${call.title}`}>
                                 Xem thông báo
                               </Button>{" "}
-                              <a class="while-closed" href={call.url} target="_blank" rel="noopener" aria-label={`Xem thông báo: ${call.title}`}>
-                                Xem thông báo
-                              </a>{" "}
                               <span class="posted">
                                 đăng ngày <time datetime={call.publishedAt}>{dayMonthYear(call.publishedAt)}</time>
                               </span>
@@ -748,17 +744,6 @@ const filterable = new Set(groups.flatMap((g) => g.rows.flatMap((r) => r.levels)
     grid-area: 2 / 1;
     align-items: center;
     gap: var(--space-2) var(--space-4);
-  }
-
-  /* An open scholarship's call is a button; a closed one's, a link. */
-  .call .while-closed,
-  [data-group="closed"] .call .while-open {
-    display: none;
-  }
-
-  [data-group="closed"] .call .while-closed {
-    display: inline;
-    font-weight: var(--font-weight-bold);
   }
 
   dl {
