@@ -18,7 +18,10 @@
 // (ScholarshipCalendar; `data-group`, `data-empty`, the group's first `ul`), so what a closed row
 // looks like hangs on its group, never on where the build put it. The script here brings the
 // countdowns and the tabs' numbers to the real date after it, switches the tabs, filters, and goes
-// to the row the address names. Without JavaScript both groups show, one under the other. Used by
+// to the row the address names. Without JavaScript both groups show, one under the other.
+//
+// A button stays in the window's lower right corner while the list is read, and leads back to the
+// calendar to choose another scholarship; it is away while the calendar itself is in view. Used by
 // hoc-bong only.
 import Button from "../../components/Button.astro";
 import Icon from "../../components/Icon.astro";
@@ -301,6 +304,17 @@ const filterable = new Set(groups.flatMap((g) => g.rows.flatMap((r) => r.levels)
       ))
     }
   </div>
+
+  {
+    open.length > 0 && (
+      <p class="back" data-back>
+        <Button href="#lich-hoc-bong" variant="secondary">
+          <Icon name="arrow-up" size="16" />
+          Về lịch học bổng
+        </Button>
+      </p>
+    )
+  }
 </Section>
 
 <script>
@@ -376,6 +390,15 @@ const filterable = new Set(groups.flatMap((g) => g.rows.flatMap((r) => r.levels)
       row.scrollIntoView();
     };
 
+    /** Keeps the button back to the calendar away while the calendar is in view, and for good once it has no row left. */
+    const offerCalendar = () => {
+      const back = section.querySelector<HTMLElement>("[data-back]");
+      const calendar = document.querySelector<HTMLElement>("[data-section=scholarship-calendar]");
+      if (!back || !calendar) return;
+      if (calendar.hidden) return back.remove();
+      new IntersectionObserver((entries) => back.toggleAttribute("data-away", entries.at(-1)!.isIntersecting)).observe(calendar);
+    };
+
     for (const tab of tabs) tab.addEventListener("click", () => show(tab.dataset.tab!));
     // Arrow keys move between the tabs, as on any tab list.
     section.querySelector("[data-tabs]")!.addEventListener("keydown", (event) => {
@@ -391,6 +414,7 @@ const filterable = new Set(groups.flatMap((g) => g.rows.flatMap((r) => r.levels)
     // After the calendar's script, which moves the rows that ended since the snapshot to the closed
     // group. Never before the snapshot's date: a clock set wrong must not reopen what the build closed.
     window.addEventListener("load", () => {
+      offerCalendar();
       const now = vietnamDate(Date.now());
       if (now > table.dataset.today!) bringTo(now);
       filter();
@@ -802,6 +826,23 @@ const filterable = new Set(groups.flatMap((g) => g.rows.flatMap((r) => r.levels)
     color: var(--color-link-hover);
   }
 
+  /* ---- Back to the calendar ---- */
+
+  /* Sticks to the window's lower right corner, outside the column where there is room, and comes to
+     rest under the table, partly in the section's bottom padding, so that it never lies on the footer. */
+  .back {
+    --corner: var(--space-6);
+    position: sticky;
+    bottom: var(--corner);
+    z-index: 1;
+    width: fit-content;
+    margin: var(--space-6) calc((100% - 100vw) / 2 + var(--corner)) calc(-1 * var(--space-12)) auto;
+  }
+
+  .back[data-away] {
+    visibility: hidden;
+  }
+
   /* breakpoint-exception: from 992 px to here the level and the deadline columns are narrower, as the calendar's fixed columns are. */
   @media screen and (max-width: 1199px) {
     .table {
@@ -877,6 +918,11 @@ const filterable = new Set(groups.flatMap((g) => g.rows.flatMap((r) => r.levels)
   }
 
   @media screen and (max-width: 767px) {
+    .back {
+      --corner: var(--space-4);
+      margin-bottom: calc(-1 * var(--space-8));
+    }
+
     .table {
       --columns: minmax(0, 1fr) var(--size-scholarship-toggle);
       --gap: var(--space-4);

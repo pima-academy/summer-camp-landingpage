@@ -251,6 +251,41 @@ test("a row leads to its row in the list, unfolded, and the address of a closed 
   await direct.context().close();
 });
 
+test("a button in the window's corner leads from the list back to the calendar, and is away while the calendar is in view", { skip }, async () => {
+  for (const width of [390, 1440]) {
+    const page = await openAt("2026-12-01T09:00:00+07:00", { width });
+    const back = page.getByRole("link", { name: "Về lịch học bổng" });
+    // A list longer than the window: at the end of a short one the button rests above the footer.
+    await page.evaluate(() => {
+      const rows = document.querySelector("[data-group=open] ul");
+      const last = rows.lastElementChild;
+      for (let i = 0; i < 12; i++) rows.append(Object.assign(last.cloneNode(true), { id: "" }));
+    });
+    const row = page.locator(".row", { hasText: GIAC_NGO });
+    assert.equal(await back.isVisible(), false, `${width} px: away at the top of the page`);
+    // Twice: the same row can be chosen again after coming back.
+    for (let i = 0; i < 2; i++) {
+      await row.click();
+      await back.waitFor();
+      const corner = await back.evaluate((el) => {
+        const { right, bottom } = el.getBoundingClientRect();
+        return [innerWidth - right, innerHeight - bottom];
+      });
+      assert.ok(corner.every((gap) => gap >= 0 && gap <= 24), `${width} px: in the corner (${corner})`);
+      await back.click();
+      await back.waitFor({ state: "hidden" });
+      await page.waitForFunction(() => {
+        const { top } = document.querySelector("#lich-hoc-bong").getBoundingClientRect();
+        return top >= document.querySelector("header").getBoundingClientRect().bottom && top < 120;
+      });
+    }
+    await page.context().close();
+  }
+  const bare = await openAt("2026-12-01T09:00:00+07:00", { javaScript: false });
+  assert.equal(await bare.getByRole("link", { name: "Về lịch học bổng" }).count(), 1, "without JavaScript too");
+  await bare.context().close();
+});
+
 test("the list's tabs show one group each, by a click or the arrow keys", { skip }, async () => {
   const page = await openAt("2026-12-01T09:00:00+07:00");
   const { tabs, rows } = await listed(page);
