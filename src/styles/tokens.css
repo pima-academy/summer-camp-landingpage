@@ -306,6 +306,9 @@
   /* Shadows. */
   --shadow-dropdown: 0 4px 8px color-mix(in srgb, var(--black) 10%, transparent);
   --shadow-slider-dot-focus: 0px 0px 0px 2px var(--white);
+  /* Not shadows to the eye: the scholarship calendar's fixed columns, white past their outer edge. */
+  --shadow-calendar-left: -2px 0 var(--white);
+  --shadow-calendar-right: 2px 0 var(--white);
 
   /* The dev-only content-gap marker (ContentGap.astro); never in the production build. */
   --color-content-gap: #e5007e;

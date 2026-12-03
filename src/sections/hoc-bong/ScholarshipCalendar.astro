@@ -463,11 +463,26 @@ const rows = open.map((s) => ({
     margin-bottom: calc(-1 * var(--border-width-calendar-grid));
   }
 
+  /* Each also paints two pixels past the edge it sticks to: on a scaled screen the scroller's
+     edge and the column's round to different pixels, and what scrolls by would show between them. */
+  .corner,
+  .name {
+    box-shadow: var(--shadow-calendar-left);
+  }
+
+  .due-head,
+  .due {
+    box-shadow: var(--shadow-calendar-right);
+  }
+
+  /* The columns' sizes are widths, not flex bases: Firefox leaves a base out of a row's max-content
+     width, and a title sticks only as far as its row reaches. */
   .corner,
   .name {
     left: 0;
     box-sizing: content-box;
-    flex: 0 0 calc(var(--names) + var(--gap));
+    flex: none;
+    width: calc(var(--names) + var(--gap));
     padding-left: var(--ring);
   }
 
@@ -475,13 +490,15 @@ const rows = open.map((s) => ({
   .due {
     right: 0;
     box-sizing: border-box;
-    flex: 0 0 var(--due);
+    flex: none;
+    width: var(--due);
     padding-left: var(--space-4);
   }
 
   .columns,
   .track {
-    flex: 0 0 calc(var(--w) * var(--calendar-days));
+    flex: none;
+    width: calc(var(--w) * var(--calendar-days));
   }
 
   /* ---- The head: months, then a weekday and a number per day ---- */

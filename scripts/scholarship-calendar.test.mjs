@@ -296,6 +296,23 @@ test("the days and the rows scroll sideways together, whichever is scrolled", { 
   }
 });
 
+test("the titles and the deadlines stay where they are up to the calendar's last day", { skip }, async () => {
+  for (const width of [390, 1000, 1440]) {
+    const page = await openAt("2026-12-01T09:00:00+07:00", { width });
+    const places = () =>
+      page.evaluate(() => [...document.querySelectorAll(".name, .due, .corner")].map((el) => Math.round(el.getBoundingClientRect().left)));
+    const before = await places();
+    await page.locator("[data-scroller]").evaluate((s) => s.scrollTo({ left: s.scrollWidth, behavior: "instant" }));
+    assert.deepEqual(await places(), before, `${width} px`);
+    // Firefox keeps a title in view only as far as its row's own box reaches.
+    const short = await page.evaluate(() =>
+      [...document.querySelectorAll(".row")].filter((r) => r.scrollWidth > r.clientWidth + 1 || [...r.children].some((c) => getComputedStyle(c).flexBasis !== "auto")).length,
+    );
+    assert.equal(short, 0, `${width} px: a row is as wide as its columns, whose sizes are widths`);
+    await page.context().close();
+  }
+});
+
 test("the page itself never scrolls sideways, and who may apply is folded until asked for", { skip }, async () => {
   for (const width of [390, 768, 1000, 1440]) {
     const page = await openAt("2026-12-01T09:00:00+07:00", { width });
