@@ -184,6 +184,10 @@ _Avoid_: due date, closing date, expiry
 The chart at the top of the scholarships page ("lịch học bổng") that gives every open scholarship one row over a line of days, however many sources called for it. The days scroll sideways between the titles and a column of deadlines, which both stay in view, and the days stay under the site nav while the rows scroll by. A row's bar runs from its earliest call to its latest deadline with a dot at every deadline on the way, and its deadline column gives the next deadline and those of its other sources; a scholarship without a deadline has a row and no bar. Closed scholarships are not on it.
 _Avoid_: timeline (that is the axis of milestones in the brand guidelines), Gantt chart, schedule
 
+**Scholarship list**:
+The table below the scholarship calendar ("danh sách học bổng") that gives every scholarship of the snapshot one row, open ones under one tab and closed ones under the other. A row gives what a reader compares, the amount, the level and the next deadline, however many sources called for the scholarship; unfolded, it gives an entry per listing with what that source states and its announcements.
+_Avoid_: cards, grid, lookup table, directory
+
 **Scholarship snapshot**:
 Everything the aggregator hands the website in one run: every scholarship to show at that moment, with the sources it comes from. Each snapshot replaces the previous one whole; a scholarship missing from it is gone from the website.
 _Avoid_: feed, delta, export, dump

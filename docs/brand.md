@@ -115,7 +115,7 @@ The footer is a `--black` band: column headings `--pima-green`, text and links `
 | Dates, names (milestones, testimonials, scholarship sources) | `--font-size-body` | | extrabold | `--pima-dark-green` |
 | Nav links | | | semibold | `--gray-1` |
 | Captions and small text (form fields, tags, the footer credit) | `--font-size-small` | | regular | `--gray-1` for captions |
-| The scholarship calendar's fine print (the weekday over a day's number; a row's second line and its countdown tag) | `--font-size-calendar-day`, `--font-size-calendar-note` | | regular; the tag bold | `--gray-1`; the tag `--black` on `--secondary-orange` |
+| The scholarship calendar's fine print (the weekday over a day's number; a row's second line and its countdown tag, which the scholarship list shows too) | `--font-size-calendar-day`, `--font-size-calendar-note` | | regular; the tag bold | `--gray-1`; the tag `--black` on `--secondary-orange` |
 
 - Size tokens that change per breakpoint are redeclared in `tokens.css`; a component writes the token once. Headings take the role of their level from base CSS, so a section's `h1`, `h2` or `h3` sets no size or weight of its own. An `h4` takes the h3 role; an `h5` or `h6` is a bold label at body size. A heading that is not a heading to the eye (a date, a big number, a quote, display type) sets the tokens of its role. Any other size maps to the nearest role.
 - Small uppercase lines right above a heading (a tagline, a breadcrumb such as "PiMA academy > giới thiệu") are kickers: use the `Kicker` component. The footer's column headings take the kicker's size, weight and tracking in `--pima-green`, without the rule.
@@ -128,7 +128,7 @@ The footer is a `--black` band: column headings `--pima-green`, text and links `
 - Every margin, padding, gap and offset used as spacing is a step of the spacing scale: `--space-1`, `--space-2`, `--space-3`, `--space-4`, `--space-5`, `--space-6`, `--space-8`, `--space-10`, `--space-12`, `--space-16`, `--space-20`, `--space-24`, `--space-28`, `--space-32`. A step's number is its size in 4 px units, so `--space-4` is 16 px. Fewer, regular steps keep the rhythm of the page even.
 - A value between two steps takes the nearest one, the larger on a tie. Negative spacing is `calc(-1 * var(--space-32))` and the like.
 - `0`, `auto`, percentages (the 5 % page gutter) and layout widths (`max-width` of a column) are not spacing.
-- Neither is the size of a thing: a box, a column or a rule takes a size token named for its role (`--size-portrait-small`, `--width-toc-number`, `--border-width-rule-accent`, the scholarship calendar's `--size-calendar-bar`, `--size-calendar-day` and the like), never a step of the spacing scale. A rule's colour is a border role (`--color-border-rule-accent`), not a background one.
+- Neither is the size of a thing: a box, a column or a rule takes a size token named for its role (`--size-portrait-small`, `--width-toc-number`, `--border-width-rule-accent`, the scholarship calendar's `--size-calendar-bar`, `--size-calendar-day` and the like, the scholarship list's `--size-scholarship-due` and the like), never a step of the spacing scale. A rule's colour is a border role (`--color-border-rule-accent`), not a background one.
 - A section's vertical padding comes from `Section`'s `spacing`; a kicker brings its own margins (`--space-3` above and below, `--space-3` between rule and text); `<Kicker flush>` drops the margins above and below when its parent sets the spacing.
 - Letter spacing is a type value: `--letter-spacing-heading` (h1, h2, h4), `--letter-spacing-display`, `--letter-spacing-kicker`, `--letter-spacing-tag`.
 
@@ -217,6 +217,7 @@ Prefer the green logo; where the background is not green, prefer black or white.
 - Numeric columns are right-aligned with `tabular-nums`.
 - The caption goes under the table: small, `--gray-1`, centred.
 - A schedule may colour activity types with secondary colours; its frame stays `--pima-dark-green` or `--pima-green`.
+- The scholarship list is a table whose rows unfold. Its cells are the sources' words and dates, so every column is left-aligned. A row's title is underlined under the pointer, as a calendar row's is, and an unfolded row keeps the `--pima-green` accent rule down its left side and lays what each source says on the table's own columns. A value no source states is a `--gray-1` dash. Its countdown is the calendar's: `--gray-1` words, the `--secondary-orange` tag once a deadline is three days away or less. Above it, the chosen tab stands on the accent rule with its number as a Pale Lime tag (the other tab's is `--gray-5`), and the pressed filter is a Dark Green tag. At 991 px and below it has no header row: every cell stands after its label in `--gray-1`.
 
 ## Code blocks
 
