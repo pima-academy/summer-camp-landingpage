@@ -20,8 +20,8 @@
 // countdowns and the tabs' numbers to the real date after it, switches the tabs, filters, and goes
 // to the row the address names. Without JavaScript both groups show, one under the other.
 //
-// A button stays in the window's lower right corner while the list is read, and leads back to the
-// calendar to choose another scholarship; it is away while the calendar itself is in view. Used by
+// A button stays in the window's lower right corner from the middle of the calendar to the end of
+// the list, and leads back to the top of the calendar to choose another scholarship. Used by
 // hoc-bong only.
 import Button from "../../components/Button.astro";
 import Icon from "../../components/Icon.astro";
@@ -106,7 +106,7 @@ const groups = [
 const filterable = new Set(groups.flatMap((g) => g.rows.flatMap((r) => r.levels))).size > 1;
 ---
 
-<Section name="scholarship-list" width="large" spacing="medium">
+<Section name="scholarship-list" width="large" spacing="medium" class="list">
   <h2>Chi tiết học bổng</h2>
   <p class="lead">Chọn một học bổng để xem đối tượng, trường áp dụng và thông báo của từng nguồn.</p>
 
@@ -307,12 +307,14 @@ const filterable = new Set(groups.flatMap((g) => g.rows.flatMap((r) => r.levels)
 
   {
     open.length > 0 && (
-      <p class="back" data-back>
-        <Button href="#lich-hoc-bong" variant="secondary">
-          <Icon name="arrow-up" size="16" />
-          Về lịch học bổng
-        </Button>
-      </p>
+      <div class="reach" data-back data-away>
+        <p class="back">
+          <Button href="#lich-hoc-bong" variant="secondary">
+            <Icon name="arrow-up" size="16" />
+            Về lịch học bổng
+          </Button>
+        </p>
+      </div>
     )
   }
 </Section>
@@ -390,13 +392,17 @@ const filterable = new Set(groups.flatMap((g) => g.rows.flatMap((r) => r.levels)
       row.scrollIntoView();
     };
 
-    /** Keeps the button back to the calendar away while the calendar is in view, and for good once it has no row left. */
+    /** Shows the button back to the calendar once the calendar's middle has gone under the nav; never when it has no row left. */
     const offerCalendar = () => {
       const back = section.querySelector<HTMLElement>("[data-back]");
       const calendar = document.querySelector<HTMLElement>("[data-section=scholarship-calendar]");
-      if (!back || !calendar) return;
-      if (calendar.hidden) return back.remove();
-      new IntersectionObserver((entries) => back.toggleAttribute("data-away", entries.at(-1)!.isIntersecting)).observe(calendar);
+      if (!back || !calendar || calendar.hidden) return;
+      // Seen from the nav down without end, the calendar is half in view when its middle is at the nav.
+      const nav = document.querySelector<HTMLElement>("header")!.offsetHeight;
+      new IntersectionObserver((entries) => back.toggleAttribute("data-away", entries.at(-1)!.intersectionRatio >= 0.5), {
+        rootMargin: `-${nav}px 0px 1000000px`,
+        threshold: 0.5,
+      }).observe(calendar);
     };
 
     for (const tab of tabs) tab.addEventListener("click", () => show(tab.dataset.tab!));
@@ -828,19 +834,34 @@ const filterable = new Set(groups.flatMap((g) => g.rows.flatMap((r) => r.levels)
 
   /* ---- Back to the calendar ---- */
 
-  /* Sticks to the window's lower right corner, outside the column where there is room, and comes to
-     rest under the table, partly in the section's bottom padding, so that it never lies on the footer. */
-  .back {
-    --corner: var(--space-6);
-    position: sticky;
-    bottom: var(--corner);
-    z-index: 1;
-    width: fit-content;
-    margin: var(--space-6) calc((100% - 100vw) / 2 + var(--corner)) calc(-1 * var(--space-12)) auto;
+  /* Room under the table, where the button comes to rest: it never lies on the footer. */
+  .list:has(.reach) {
+    position: relative;
+    padding-bottom: var(--space-6);
   }
 
-  .back[data-away] {
+  /* What the button sticks within: from its resting place up over the calendar, however long that
+     is. It lies over the calendar's fixed parts, and lets every click but the button's through. */
+  .reach {
+    --corner: var(--space-6);
+    position: absolute;
+    right: var(--corner);
+    bottom: var(--space-8);
+    z-index: 4;
+    display: flex;
+    align-items: flex-end;
+    height: 1000vh;
+    pointer-events: none;
+  }
+
+  .reach[data-away] {
     visibility: hidden;
+  }
+
+  .back {
+    position: sticky;
+    bottom: var(--corner);
+    pointer-events: auto;
   }
 
   /* breakpoint-exception: from 992 px to here the level and the deadline columns are narrower, as the calendar's fixed columns are. */
@@ -852,6 +873,10 @@ const filterable = new Set(groups.flatMap((g) => g.rows.flatMap((r) => r.levels)
   }
 
   @media screen and (max-width: 991px) {
+    .reach {
+      bottom: var(--space-4);
+    }
+
     /* No head: a row is its title beside its facts, each fact after its label. */
     .table {
       --label: var(--size-scholarship-label-narrow);
@@ -918,9 +943,12 @@ const filterable = new Set(groups.flatMap((g) => g.rows.flatMap((r) => r.levels)
   }
 
   @media screen and (max-width: 767px) {
-    .back {
+    .list:has(.reach) {
+      padding-bottom: var(--space-10);
+    }
+
+    .reach {
       --corner: var(--space-4);
-      margin-bottom: calc(-1 * var(--space-8));
     }
 
     .table {
@@ -970,6 +998,12 @@ const filterable = new Set(groups.flatMap((g) => g.rows.flatMap((r) => r.levels)
 
     .table {
       margin-top: var(--space-8);
+    }
+
+    /* Nothing tells where the calendar's middle is: the button stays with the list. */
+    .reach[data-away] {
+      height: 100%;
+      visibility: visible;
     }
 
     .panel:not(:last-child) {

@@ -251,7 +251,7 @@ test("a row leads to its row in the list, unfolded, and the address of a closed 
   await direct.context().close();
 });
 
-test("a button in the window's corner leads from the list back to the calendar, and is away while the calendar is in view", { skip }, async () => {
+test("a button in the window's corner leads from the list back to the calendar, and is away until the calendar's middle has passed", { skip }, async () => {
   for (const width of [390, 1440]) {
     const page = await openAt("2026-12-01T09:00:00+07:00", { width });
     const back = page.getByRole("link", { name: "Về lịch học bổng" });
@@ -281,8 +281,31 @@ test("a button in the window's corner leads from the list back to the calendar, 
     }
     await page.context().close();
   }
+  // Over a long calendar it shows from the middle on, with the list still far below.
+  for (const width of [390, 1440]) {
+    const page = await openAt("2026-12-01T09:00:00+07:00", { width });
+    await lengthen(page);
+    const back = page.getByRole("link", { name: "Về lịch học bổng" });
+    /** Scrolls the calendar's middle to `y` px below the nav. */
+    const middleAt = (y) =>
+      page.evaluate((y) => {
+        const { top, height } = document.querySelector("[data-section=scholarship-calendar]").getBoundingClientRect();
+        scrollBy({ top: top + height / 2 - document.querySelector("header").offsetHeight - y, behavior: "instant" });
+      }, y);
+    await middleAt(-40);
+    await back.waitFor();
+    const at = await back.evaluate((el) => {
+      const { left, right, top, bottom } = el.getBoundingClientRect();
+      return { gaps: [innerWidth - right, innerHeight - bottom], onTop: el.contains(document.elementFromPoint((left + right) / 2, (top + bottom) / 2)) };
+    });
+    assert.ok(at.gaps.every((gap) => gap >= 0 && gap <= 24), `${width} px: in the corner over the calendar (${at.gaps})`);
+    assert.equal(at.onTop, true, `${width} px: over the calendar's rows`);
+    await middleAt(40);
+    await back.waitFor({ state: "hidden" });
+    await page.context().close();
+  }
   const bare = await openAt("2026-12-01T09:00:00+07:00", { javaScript: false });
-  assert.equal(await bare.getByRole("link", { name: "Về lịch học bổng" }).count(), 1, "without JavaScript too");
+  assert.equal(await bare.getByRole("link", { name: "Về lịch học bổng" }).isVisible(), true, "without JavaScript too");
   await bare.context().close();
 });
 
