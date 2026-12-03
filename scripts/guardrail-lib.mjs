@@ -228,8 +228,20 @@ function checkNodes(nodes, known) {
   return out;
 }
 
-/** Custom properties an inline `style` may set: per-instance values, not design values. */
-export const INLINE_STYLE_ALLOWED = ["--cover-ratio", "--photo-ratio"];
+/**
+ * Custom properties an inline `style` may set: per-instance values, not design values. The
+ * `--calendar-…` ones are places on the scholarship calendar, in days (ScholarshipCalendar).
+ */
+export const INLINE_STYLE_ALLOWED = [
+  "--cover-ratio",
+  "--photo-ratio",
+  "--calendar-days",
+  "--calendar-today",
+  "--calendar-from",
+  "--calendar-to",
+  "--calendar-month-a",
+  "--calendar-month-b",
+];
 // Properties that carry a design value in inline style, whatever their value.
 const DESIGN_PROPS = /^(color|background(-color|-image)?|border(-[\w-]+)?|outline(-color)?|fill|stroke)$/;
 

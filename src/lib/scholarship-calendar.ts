@@ -1,85 +1,117 @@
 // The scholarship calendar's arithmetic (GLOSSARY, ADR 0008): which days it covers, where a
-// scholarship's bar lies on them and what its label says on a given day. Pure and small, since it
+// scholarship's bar lies on them and what its row says on a given day. Pure and small, since it
 // runs twice: at build time, as of the snapshot's date (src/lib/scholarship-snapshot.ts,
 // src/sections/hoc-bong/ScholarshipCalendar.astro), and in the visitor's browser, as of the real
 // date (that section's script). Tested by scripts/scholarship-calendar.test.mjs.
 //
 // Dates are YYYY-MM-DD strings, and `deadlines` the distinct ones a scholarship's listings state,
-// earliest first (empty when none does). A column is a day of the calendar, from 1, so it is also
-// the grid line the day starts at.
+// earliest first (empty when none does). A place on the calendar is a number of days from its
+// start: day 0 runs from 0 to 1, and the middle of it is 0.5.
 import { addDays, dayMonth, dayMonthYear, daysBetween } from "./vietnam-date.ts";
 
-/** Five whole weeks, from a Monday. */
-export const CALENDAR_DAYS = 35;
+/** The calendar covers whole weeks: no fewer than these. */
+export const MIN_WEEKS = 5;
 
-/** A deadline at most this many days ahead is close: the bar changes colour and the label counts down. */
+/** And no more: a deadline further away is written in its row, and its bar runs to the last day. */
+export const MAX_WEEKS = 8;
+
+/** A deadline at most this many days ahead is close: its stretch of the bar changes colour and the row counts down. */
 export const SOON_DAYS = 3;
-
-/** A label stands after its bar up to this column, where it fits beside it on a phone; past it, inside the bar. */
-const LAST_COLUMN_WITH_LABEL_AFTER = 17;
 
 /** The calendar's first day: the Monday of `today`'s week. */
 export const calendarStart = (today: string) => addDays(today, -((new Date(today).getUTCDay() + 6) % 7));
 
+/**
+ * How many days a calendar that starts on `start` covers: whole weeks through the week of
+ * `latest`, the latest deadline of its scholarships (undefined when none states one), between
+ * MIN_WEEKS and MAX_WEEKS.
+ */
+export function calendarDays(start: string, latest?: string): number {
+  const weeks = latest ? Math.floor(daysBetween(start, latest) / 7) + 1 : MIN_WEEKS;
+  return 7 * Math.min(Math.max(weeks, MIN_WEEKS), MAX_WEEKS);
+}
+
 /** Whether a scholarship still takes applications on `today`: no deadline is stated, or the latest is not over. */
 export const isOpen = (deadlines: string[], today: string) => (deadlines.at(-1) ?? today) >= today;
 
-/** The column of `date` in a calendar that starts on `start`; undefined when it is not one of its days. */
-export function columnOf(date: string, start: string): number | undefined {
-  const column = daysBetween(start, date) + 1;
-  return column >= 1 && column <= CALENDAR_DAYS ? column : undefined;
+/** Where `date` starts in a calendar of `days` days from `start`; undefined when it is not one of them. */
+export function dayOf(date: string, start: string, days: number): number | undefined {
+  const day = daysBetween(start, date);
+  return day >= 0 && day < days ? day : undefined;
 }
 
-/** A stretch of days as grid lines: from the start of column `from` to the start of column `to`. */
-interface Stretch {
+/** One stretch of a bar, up to a deadline. */
+export interface Segment {
+  /** Where it starts and ends, in days from the calendar's start. */
   from: number;
   to: number;
+  /** The deadline it leads to. */
+  deadline: string;
+  /** Whether that deadline is a day of the calendar: the stretch then ends in a cap with the deadline's dot. */
+  capped: boolean;
 }
 
 /**
- * Where a scholarship's bar lies in a calendar that starts on `start`; undefined without a deadline.
+ * Where a scholarship's bar lies in a calendar of `days` days from `start`; undefined without a deadline.
  *
- * - `full`: from its earliest call (`calledOn`) through its earliest deadline, every source taking applications.
- * - `partial`: after that through its latest deadline, only some sources still taking them.
- * - `marks`: the columns of the deadlines before the latest one.
- * - `beyond`: the latest deadline is after the calendar's last day.
- * - `label`: the stretch the label stands in, after the bar or, with `labelInside`, over its end.
- *
- * Everything outside the calendar is cut off; a stretch with no day in it is undefined.
+ * - `segments`: one stretch per deadline, from the earliest call (`calledOn`) or the deadline
+ *   before through the end of that deadline's day. One that ended before the calendar starts is
+ *   left out; one whose deadline is after the last day runs to the end and is the last.
+ * - `rounded`: the bar starts on a day of the calendar, not before it.
  */
-export function barOf(calledOn: string, deadlines: string[], start: string) {
+export function barOf(calledOn: string, deadlines: string[], start: string, days: number) {
   if (!deadlines.length) return undefined;
-  const end = CALENDAR_DAYS + 1;
-  const line = (date: string, offset: number) => Math.min(Math.max(daysBetween(start, date) + 1 + offset, 1), end);
-  const stretch = (from: number, to: number): Stretch | undefined => (from < to ? { from, to } : undefined);
-  const earliestEnd = line(deadlines[0], 1);
-  const latestEnd = line(deadlines.at(-1)!, 1);
-  const from = Math.min(line(calledOn, 0), Math.max(earliestEnd - 1, 1));
-  const labelInside = latestEnd - 1 > LAST_COLUMN_WITH_LABEL_AFTER;
+  const place = (date: string, offset: number) => Math.min(Math.max(daysBetween(start, date) + offset, 0), days);
+  // A call dated after the earliest deadline still gets that deadline's day.
+  let from = Math.min(place(calledOn, 0), Math.max(place(deadlines[0], 1) - 1, 0));
+  const segments: Segment[] = [];
+  for (const deadline of deadlines) {
+    const to = place(deadline, 1);
+    if (to > from) segments.push({ from, to, deadline, capped: dayOf(deadline, start, days) !== undefined });
+    from = Math.max(from, to);
+  }
+  return { segments, rounded: daysBetween(start, calledOn) >= 0 };
+}
+
+/** A deadline on `today`: already over, close (SOON_DAYS), or further ahead. */
+export function deadlineState(deadline: string, today: string): "over" | "soon" | "ahead" {
+  const left = daysBetween(today, deadline);
+  return left < 0 ? "over" : left <= SOON_DAYS ? "soon" : "ahead";
+}
+
+/**
+ * What a row says on `today`, in a calendar of `days` days from `start`. The deadlines already
+ * over are left out; undefined when none is left.
+ *
+ * - `next`: the next deadline, "04/12"; with its year when it is after the calendar's last day.
+ * - `countdown`: "còn 8 ngày"; "Còn 2 ngày" or "Hạn cuối hôm nay" once it is close (`soon`).
+ * - `others`: the later deadlines, each another source's: "Nguồn khác: 09/12, 16/12"; "" when there is none.
+ */
+export function wordsOf(deadlines: string[], today: string, start: string, days: number) {
+  const ahead = deadlines.filter((d) => d >= today);
+  if (!ahead.length) return undefined;
+  const day = (date: string) => (dayOf(date, start, days) === undefined ? dayMonthYear(date) : dayMonth(date));
+  const left = daysBetween(today, ahead[0]);
+  const soon = left <= SOON_DAYS;
   return {
-    full: stretch(from, earliestEnd),
-    partial: stretch(earliestEnd, latestEnd),
-    marks: deadlines.slice(0, -1).flatMap((d) => columnOf(d, start) ?? []),
-    beyond: deadlines.at(-1)! > addDays(start, CALENDAR_DAYS - 1),
-    label: labelInside ? { from, to: latestEnd } : { from: latestEnd, to: end },
-    labelInside,
+    next: day(ahead[0]),
+    countdown: !left ? "Hạn cuối hôm nay" : `${soon ? "Còn" : "còn"} ${left} ngày`,
+    soon,
+    others: ahead.length > 1 ? `Nguồn khác: ${ahead.slice(1).map(day).join(", ")}` : "",
   };
 }
 
+const WEEKDAYS = ["Chủ nhật", "thứ Hai", "thứ Ba", "thứ Tư", "thứ Năm", "thứ Sáu", "thứ Bảy"];
+
 /**
- * What a row says on `today`, and whether its next deadline is close (`soon`). The deadlines
- * already over are left out; the rest are the next one and, when there are several, the latest:
- * "04/12", "04/12 · còn 2 ngày", "02/12 (còn 1 ngày) – 04/12". A deadline after the last day of
- * the calendar, which starts on `start`, has its year.
+ * The line over the calendar on `today`, from the deadlines of each of its scholarships:
+ * "3 học bổng đang nhận hồ sơ. Hạn nộp gần nhất: thứ Sáu, 04/12/2026." The second sentence is
+ * left out when no deadline is ahead.
  */
-export function labelOf(deadlines: string[], today: string, start: string): { text: string; soon: boolean } {
-  const ahead = deadlines.filter((d) => d >= today);
-  if (!ahead.length) return { text: "Nguồn không ghi hạn nộp", soon: false };
-  const day = (date: string) => (columnOf(date, start) ? dayMonth(date) : dayMonthYear(date));
-  const left = daysBetween(today, ahead[0]);
-  const soon = left <= SOON_DAYS;
-  const countdown = left ? `còn ${left} ngày` : "hạn cuối hôm nay";
-  const [next, latest] = [day(ahead[0]), day(ahead.at(-1)!)];
-  if (ahead.length === 1) return { text: soon ? `${next} · ${countdown}` : next, soon };
-  return { text: `${next}${soon ? ` (${left ? countdown : "hôm nay"})` : ""} – ${latest}`, soon };
+export function summaryOf(scholarships: string[][], today: string): string {
+  const nearest = scholarships.flatMap((deadlines) => deadlines.filter((d) => d >= today)).sort()[0];
+  const count = `${scholarships.length} học bổng đang nhận hồ sơ.`;
+  if (!nearest) return count;
+  const weekday = WEEKDAYS[new Date(nearest).getUTCDay()];
+  return `${count} Hạn nộp gần nhất: ${nearest === today ? "hôm nay, " : ""}${weekday}, ${dayMonthYear(nearest)}.`;
 }

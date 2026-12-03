@@ -3,20 +3,30 @@
 // later dates. The browser tests need a fresh `npm run build`; skipped when dist/ is missing.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { barOf, calendarStart, columnOf, isOpen, labelOf } from "../src/lib/scholarship-calendar.ts";
+import { barOf, calendarDays, calendarStart, dayOf, deadlineState, isOpen, summaryOf, wordsOf } from "../src/lib/scholarship-calendar.ts";
 import { vietnamDate } from "../src/lib/vietnam-date.ts";
 import { distSkip as skip, pagesInBrowser } from "./built-site.mjs";
 
 // ---- The arithmetic ----------------------------------------------------------------------------
 
-/** A Monday, and the calendar's last day is Sunday 3/1/2027. */
+/** A Monday; five weeks from it end on Sunday 3/1/2027. */
 const START = "2026-11-30";
+const DAYS = 35;
 
 test("the calendar starts on the Monday of the week", () => {
   assert.equal(calendarStart("2026-11-30"), START);
   assert.equal(calendarStart("2026-12-02"), START);
   assert.equal(calendarStart("2026-12-06"), START);
   assert.equal(calendarStart("2026-12-07"), "2026-12-07");
+});
+
+test("the calendar covers whole weeks through the latest deadline, five to eight of them", () => {
+  assert.equal(calendarDays(START), 35, "no deadline");
+  assert.equal(calendarDays(START, "2026-12-11"), 35);
+  assert.equal(calendarDays(START, "2027-01-03"), 35, "the Sunday of the fifth week");
+  assert.equal(calendarDays(START, "2027-01-04"), 42, "the Monday after");
+  assert.equal(calendarDays(START, "2027-01-15"), 49);
+  assert.equal(calendarDays(START, "2027-06-30"), 56, "no more than eight weeks");
 });
 
 test("today is the date in Vietnam: 17:00 UTC is already the next day", () => {
@@ -30,63 +40,67 @@ test("a scholarship is open through its latest deadline, and always when none is
   assert.equal(isOpen([], "2030-01-01"), true);
 });
 
-test("a date has a column only within the five weeks", () => {
+test("a date has a place only among the calendar's days", () => {
   assert.deepEqual(
-    ["2026-11-29", "2026-11-30", "2027-01-03", "2027-01-04"].map((d) => columnOf(d, START)),
-    [undefined, 1, 35, undefined],
+    ["2026-11-29", "2026-11-30", "2027-01-03", "2027-01-04"].map((d) => dayOf(d, START, DAYS)),
+    [undefined, 0, 34, undefined],
   );
 });
 
-test("a bar runs from the call through the deadline, its label after it", () => {
-  assert.deepEqual(barOf("2026-12-01", ["2026-12-04"], START), {
-    full: { from: 2, to: 6 },
-    partial: undefined,
-    marks: [],
-    beyond: false,
-    label: { from: 6, to: 36 },
-    labelInside: false,
+test("a bar runs from the call through the end of the deadline's day", () => {
+  assert.deepEqual(barOf("2026-12-01", ["2026-12-04"], START, DAYS), {
+    segments: [{ from: 1, to: 5, deadline: "2026-12-04", capped: true }],
+    rounded: true,
   });
 });
 
-test("a bar is cut at both ends of the calendar, its label inside", () => {
-  assert.deepEqual(barOf("2026-08-11", ["2027-03-01"], START), {
-    full: { from: 1, to: 36 },
-    partial: undefined,
-    marks: [],
-    beyond: true,
-    label: { from: 1, to: 36 },
-    labelInside: true,
+test("a bar is cut at both ends of the calendar, and has no cap past the last day", () => {
+  assert.deepEqual(barOf("2026-08-11", ["2027-03-01"], START, DAYS), {
+    segments: [{ from: 0, to: 35, deadline: "2027-03-01", capped: false }],
+    rounded: false,
   });
-  assert.equal(barOf("2026-08-11", ["2027-01-03"], START).beyond, false, "the last day is in it");
+  assert.equal(barOf("2026-08-11", ["2027-01-03"], START, DAYS).segments[0].capped, true, "the last day is in it");
 });
 
-test("with several deadlines the bar is partial after the earliest, and marks all but the latest", () => {
-  const bar = barOf("2026-11-01", ["2026-12-04", "2026-12-08", "2026-12-10"], START);
-  assert.deepEqual([bar.full, bar.partial, bar.marks], [{ from: 1, to: 6 }, { from: 6, to: 12 }, [5, 9]]);
-  // The earliest was over before the calendar starts.
-  const late = barOf("2026-11-01", ["2026-11-20", "2026-12-04"], START);
-  assert.deepEqual([late.full, late.partial, late.marks], [undefined, { from: 1, to: 6 }, []]);
+test("with several deadlines the bar has a segment for each", () => {
+  const segments = (calledOn, ...deadlines) => barOf(calledOn, deadlines, START, DAYS).segments.map((s) => [s.from, s.to, s.capped]);
+  assert.deepEqual(segments("2026-11-01", "2026-12-04", "2026-12-08", "2026-12-10"), [[0, 5, true], [5, 9, true], [9, 11, true]]);
+  assert.deepEqual(segments("2026-11-01", "2026-11-20", "2026-12-04"), [[0, 5, true]], "one over before the calendar starts is left out");
+  assert.deepEqual(segments("2026-12-01", "2026-12-04", "2027-02-01", "2027-03-01"), [[1, 5, true], [5, 35, false]], "one past the last day ends the bar");
+  assert.deepEqual(segments("2026-12-09", "2026-12-04"), [[4, 5, true]], "a call dated after the deadline still gets its day");
 });
 
 test("without a deadline there is no bar", () => {
-  assert.equal(barOf("2026-12-01", [], START), undefined);
+  assert.equal(barOf("2026-12-01", [], START, DAYS), undefined);
 });
 
-test("a label counts down from three days before the next deadline", () => {
-  const label = (today, ...deadlines) => Object.values(labelOf(deadlines, today, START));
-  assert.deepEqual(label("2026-12-01", "2026-12-05"), ["05/12", false]);
-  assert.deepEqual(label("2026-12-02", "2026-12-05"), ["05/12 · còn 3 ngày", true]);
-  assert.deepEqual(label("2026-12-05", "2026-12-05"), ["05/12 · hạn cuối hôm nay", true]);
-  assert.deepEqual(label("2026-12-01", "2027-03-01"), ["01/03/2027", false]);
-  assert.deepEqual(label("2026-12-01"), ["Nguồn không ghi hạn nộp", false]);
+test("a deadline is close from three days before it, and over the day after", () => {
+  const states = ["2026-12-01", "2026-12-02", "2026-12-05", "2026-12-06"].map((today) => deadlineState("2026-12-05", today));
+  assert.deepEqual(states, ["ahead", "soon", "soon", "over"]);
 });
 
-test("a label of several deadlines gives the next and the latest, and drops those over", () => {
-  const label = (today) => labelOf(["2026-12-05", "2026-12-09", "2026-12-20"], today, START).text;
-  assert.equal(label("2026-12-01"), "05/12 – 20/12");
-  assert.equal(label("2026-12-04"), "05/12 (còn 1 ngày) – 20/12");
-  assert.equal(label("2026-12-05"), "05/12 (hôm nay) – 20/12");
-  assert.equal(label("2026-12-10"), "20/12");
+test("a row gives its next deadline and counts the days to it", () => {
+  const words = (today, ...deadlines) => Object.values(wordsOf(deadlines, today, START, DAYS) ?? {});
+  assert.deepEqual(words("2026-12-01", "2026-12-05"), ["05/12", "còn 4 ngày", false, ""]);
+  assert.deepEqual(words("2026-12-02", "2026-12-05"), ["05/12", "Còn 3 ngày", true, ""]);
+  assert.deepEqual(words("2026-12-05", "2026-12-05"), ["05/12", "Hạn cuối hôm nay", true, ""]);
+  assert.deepEqual(words("2026-12-01", "2027-03-01"), ["01/03/2027", "còn 90 ngày", false, ""], "its year past the last day");
+  assert.deepEqual(words("2026-12-01"), [], "no deadline");
+});
+
+test("a row of several deadlines lists the later ones as other sources', and drops those over", () => {
+  const words = (today) => wordsOf(["2026-12-05", "2026-12-09", "2026-12-20"], today, START, DAYS);
+  assert.deepEqual([words("2026-12-01").next, words("2026-12-01").others], ["05/12", "Nguồn khác: 09/12, 20/12"]);
+  assert.deepEqual([words("2026-12-06").next, words("2026-12-06").others], ["09/12", "Nguồn khác: 20/12"]);
+  assert.deepEqual([words("2026-12-10").next, words("2026-12-10").others], ["20/12", ""]);
+  assert.equal(words("2026-12-21"), undefined);
+});
+
+test("the line over the calendar counts the open scholarships and names the nearest deadline", () => {
+  const rows = [["2026-12-04"], ["2026-12-01", "2026-12-11"], []];
+  assert.equal(summaryOf(rows, "2026-12-01"), "3 học bổng đang nhận hồ sơ. Hạn nộp gần nhất: hôm nay, thứ Ba, 01/12/2026.");
+  assert.equal(summaryOf(rows, "2026-12-02"), "3 học bổng đang nhận hồ sơ. Hạn nộp gần nhất: thứ Sáu, 04/12/2026.");
+  assert.equal(summaryOf([[]], "2026-12-02"), "1 học bổng đang nhận hồ sơ.");
 });
 
 // ---- The page on a given day -------------------------------------------------------------------
@@ -97,18 +111,25 @@ const openPage = pagesInBrowser();
 const openAt = (time, { hash = "", ...options } = {}) =>
   openPage(`/hoc-bong/${hash}`, { width: 1440, setup: (page) => page.clock.setFixedTime(new Date(time)), ...options });
 
-/** The calendar's rows as [title, label, soon], the day of its today line, and the titles of the list's two groups. */
+/**
+ * The calendar's rows as [title, deadlines' words, close], the line over it, the day whose number
+ * is marked as today, where the line of today stands (days from the calendar's start; undefined
+ * once it is gone), and the titles of the list's two groups.
+ */
 const shown = (page) =>
   page.evaluate(() => {
+    const text = (el) => el.textContent.replace(/\s+/g, " ").trim();
     const titles = (group) => [...document.querySelectorAll(`[data-group=${group}] h3`)].map((h) => h.textContent);
+    const chart = document.querySelector("[data-section=scholarship-calendar] [data-start]");
     return {
       rows: [...document.querySelectorAll(".row")].map((r) => [
-        r.querySelector(".name").textContent,
-        r.querySelector("[data-label]").textContent,
-        r.dataset.soon === "true",
+        text(r.querySelector(".name")),
+        text(r.querySelector(".due")),
+        r.querySelector("[data-countdown]")?.dataset.soon === "true",
       ]),
-      today: [...document.querySelectorAll("[data-day][data-tone]")].map((d) => d.dataset.day),
-      lines: [...document.querySelectorAll(".row .today")].filter((l) => !l.hidden).map((l) => l.style.gridColumnStart),
+      summary: text(document.querySelector("[data-summary]")),
+      today: [...document.querySelectorAll("[data-day]")].filter((d) => d.querySelector("[data-tone]")).map((d) => d.dataset.day),
+      line: chart.hasAttribute("data-after") ? undefined : chart.style.getPropertyValue("--calendar-today").trim(),
       open: titles("open"),
       closed: titles("closed"),
     };
@@ -120,13 +141,14 @@ const VPBANKER = "Học bổng Future VPBanker 2026";
 
 test("on the snapshot's day the calendar shows every open scholarship, in the list's order", { skip }, async () => {
   const page = await openAt("2026-12-01T09:00:00+07:00");
-  const { rows, today, lines, open, closed } = await shown(page);
+  const { rows, summary, today, line, open, closed } = await shown(page);
   assert.deepEqual(rows, [
-    [DONG_HANH, "04/12 · còn 3 ngày", true],
-    [GIAC_NGO, "11/12", false],
+    [DONG_HANH, "04/12 Còn 3 ngày", true],
+    [GIAC_NGO, "11/12 còn 10 ngày", false],
     [VPBANKER, "Nguồn không ghi hạn nộp", false],
   ]);
-  assert.deepEqual([today, lines], [["2026-12-01"], ["2", "2"]]);
+  assert.equal(summary, "3 học bổng đang nhận hồ sơ. Hạn nộp gần nhất: thứ Sáu, 04/12/2026.");
+  assert.deepEqual([today, line], [["2026-12-01"], "1.5"]);
   assert.deepEqual(open, rows.map(([title]) => title));
   assert.equal(closed.length, 7);
   await page.context().close();
@@ -135,9 +157,13 @@ test("on the snapshot's day the calendar shows every open scholarship, in the li
 test("days later the today line has moved and what ended has closed, in Vietnam's time", { skip }, async () => {
   // Still 4/12 in UTC, already 5/12 in Vietnam.
   const page = await openAt("2026-12-04T17:30:00Z");
-  const { rows, today, lines, open, closed } = await shown(page);
-  assert.deepEqual(rows.map(([title]) => title), [GIAC_NGO, VPBANKER]);
-  assert.deepEqual([today, lines], [["2026-12-05"], ["6"]]);
+  const { rows, summary, today, line, open, closed } = await shown(page);
+  assert.deepEqual(rows, [
+    [GIAC_NGO, "11/12 còn 6 ngày", false],
+    [VPBANKER, "Nguồn không ghi hạn nộp", false],
+  ]);
+  assert.equal(summary, "2 học bổng đang nhận hồ sơ. Hạn nộp gần nhất: thứ Sáu, 11/12/2026.");
+  assert.deepEqual([today, line], [["2026-12-05"], "5.5"]);
   assert.deepEqual(open, [GIAC_NGO, VPBANKER]);
   assert.deepEqual(closed.slice(0, 2), [DONG_HANH, "Học bổng AmCham 2026"]);
   await page.context().close();
@@ -145,9 +171,10 @@ test("days later the today line has moved and what ended has closed, in Vietnam'
 
 test("several that ended come latest deadline first; after the calendar's last day it has no today line", { skip }, async () => {
   const page = await openAt("2027-02-01T09:00:00+07:00");
-  const { rows, today, lines, closed } = await shown(page);
+  const { rows, summary, today, line, closed } = await shown(page);
   assert.deepEqual(rows.map(([title]) => title), [VPBANKER]);
-  assert.deepEqual([today, lines], [[], []]);
+  assert.equal(summary, "1 học bổng đang nhận hồ sơ.");
+  assert.deepEqual([today, line], [[], undefined]);
   assert.deepEqual(closed.slice(0, 3), [GIAC_NGO, DONG_HANH, "Học bổng AmCham 2026"]);
   await page.context().close();
 });
@@ -178,10 +205,31 @@ test("a row leads to its card, and the address of a closed scholarship unfolds i
   await direct.context().close();
 });
 
-test("nothing scrolls sideways, and who may apply is folded until asked for", { skip }, async () => {
+test("the days scroll sideways inside the calendar, a week at a time by its arrows", { skip }, async () => {
+  const page = await openAt("2026-12-01T09:00:00+07:00");
+  const scroller = page.locator("[data-scroller]");
+  const at = () => scroller.evaluate((s) => s.scrollLeft);
+  const day = await page.locator("[data-day]").first().evaluate((d) => d.getBoundingClientRect().width);
+  const [previous, next] = [page.getByRole("button", { name: "Xem tuần trước" }), page.getByRole("button", { name: "Xem tuần sau" })];
+  const today = page.getByRole("button", { name: "Hôm nay" });
+  assert.equal(day, Math.round(day), "a day is a whole number of pixels wide");
+  assert.deepEqual([await at(), await previous.getAttribute("aria-disabled"), await today.isVisible()], [0, "true", false]);
+  await next.click();
+  await page.waitForFunction(([s, left]) => document.querySelector(s).scrollLeft === left, ["[data-scroller]", 7 * day]);
+  await today.waitFor();
+  assert.equal(await previous.getAttribute("aria-disabled"), "false");
+  // The titles and the deadlines stay in view.
+  for (const fixed of [".row .name", ".row .due"]) assert.equal(await page.locator(fixed).first().isVisible(), true, fixed);
+  await today.click();
+  await page.waitForFunction((s) => document.querySelector(s).scrollLeft === 0, "[data-scroller]");
+  await page.context().close();
+});
+
+test("the page itself never scrolls sideways, and who may apply is folded until asked for", { skip }, async () => {
   for (const width of [390, 768, 1000, 1440]) {
     const page = await openAt("2026-12-01T09:00:00+07:00", { width });
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, `${width} px`);
+    assert.equal(await page.locator("[data-scroller]").evaluate((s) => s.scrollWidth > s.clientWidth), true, `${width} px: the days scroll`);
     const card = page.locator(".card", { hasText: DONG_HANH });
     const eligibility = card.getByText("Sinh viên năm thứ nhất và năm thứ hai");
     assert.equal(await eligibility.isVisible(), false);

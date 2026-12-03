@@ -67,6 +67,9 @@
   /* Captions, form fields, tags, pagination, the footer credit. */
   --font-size-small: 14px;
   --font-size-kicker: 14px;
+  /* The scholarship calendar: the weekday over a day's number; a row's second line and its countdown tag. */
+  --font-size-calendar-day: 12px;
+  --font-size-calendar-note: 13px;
   --font-size-big-number: 2.6rem;
   /* Display: big type that is not a heading level. -display-2 sets the page titles
      (PageTitle, never below the h1 size), the camp archive page's topic and the Về chúng tôi
@@ -152,9 +155,26 @@
      and the shortest dotted leader between an entry and its links; redeclared at the end. */
   --width-toc-number: 2.5rem;
   --width-toc-leader-min: 2rem;
-  /* A bar of the scholarship calendar, and the lines across it (today, an earlier deadline). */
+  /* The scholarship calendar (ScholarshipCalendar). A bar and the dot of a deadline in it; where
+     each title stands over its bar (≤ 991 px) the bar is thinner, in a lane. A row is at least
+     -row tall. The line of today, and the thin lines between days. */
   --size-calendar-bar: 1.5rem;
+  --size-calendar-bar-stacked: 1.25rem;
+  --size-calendar-lane: 2rem;
+  --size-calendar-dot: 0.5rem;
+  --size-calendar-row: 4rem;
   --border-width-calendar-line: 2px;
+  --border-width-calendar-grid: 1px;
+  /* Its columns: a day (fitted down from this so that whole days show between the fixed columns;
+     -stacked as is), the titles (at least this wide) and the deadlines, narrower below 1200 px.
+     -arrow: a paging button. */
+  --size-calendar-day: 3rem;
+  --size-calendar-day-stacked: 2.5rem;
+  --size-calendar-names: 17.5rem;
+  --size-calendar-names-narrow: 14.5rem;
+  --size-calendar-due: 13rem;
+  --size-calendar-due-narrow: 12.5rem;
+  --size-calendar-arrow: 2.25rem;
   /* The accent rule down the left of a block (a camp archive cover date, a project solution). */
   --border-width-rule-accent: 4px;
 
@@ -196,6 +216,8 @@
   --color-icon-control-on-light: var(--pima-dark-green);
   --color-icon-control: var(--color-icon-control-on-light);
   --color-icon-decorative: var(--pima-green);
+  /* A control that does nothing just now (a paging arrow at the end of what it pages). */
+  --color-icon-control-disabled: var(--gray-3);
   /* Icon circles (contact and social icons, `<Icon circle>`): circle fill and glyph by
      background. The white pair is the default (also on surface); the pale-lime and dark-green
      tones (Section) and the footer re-point both. */
@@ -218,11 +240,13 @@
   --color-background-footer: var(--black);
   --color-background-accent: var(--pima-green);
   --color-background-form-error: var(--gray-5);
-  /* The scholarship calendar's bars: PiMA Green (--color-background-accent), orange when the next
-     deadline is close, and a lighter mix of either once only some sources still take applications. */
+  /* The scholarship calendar's bars: PiMA Green (--color-background-accent), orange up to a
+     deadline that is close, a lighter mix of either for the days already past, and the dot of a
+     deadline. */
   --color-background-calendar-soon: var(--secondary-orange);
-  --color-background-calendar-partial: color-mix(in srgb, var(--pima-green) 40%, var(--white));
-  --color-background-calendar-soon-partial: color-mix(in srgb, var(--secondary-orange) 40%, var(--white));
+  --color-background-calendar-past: color-mix(in srgb, var(--pima-green) 40%, var(--white));
+  --color-background-calendar-soon-past: color-mix(in srgb, var(--secondary-orange) 40%, var(--white));
+  --color-background-calendar-deadline: var(--pima-dark-green);
   /* The "No items found." box of a dev-only empty list (old `.w-dyn-empty`). */
   --color-background-empty-list: var(--gray-4);
   --color-background-slider-dot: var(--gray-2);
@@ -263,9 +287,8 @@
   --color-border-field: var(--gray-2);
   --color-border-field-focus: var(--pima-dark-green);
   --color-border-footer: var(--gray-1);
-  /* A bar of the scholarship calendar, and the lines across it (today, an earlier deadline). */
-  --size-calendar-bar: 1.5rem;
-  --border-width-calendar-line: 2px;
+  /* The scholarship calendar's line where a month starts, darker than the line of a day (--color-border). */
+  --color-border-calendar-month: var(--gray-3);
   /* The accent rule down the left of a block (--border-width-rule-accent). */
   --color-border-rule-accent: var(--pima-green);
 

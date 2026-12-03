@@ -11,10 +11,11 @@ import { parseCss } from "./guardrail-lib.mjs";
 export const SECTION_FILLS = {
   // PiMA Green marks: the timeline axis and dots (Milestone), the scholarship calendar's bars.
   "--color-background-accent": "timeline axis and dots, calendar bars",
-  // The scholarship calendar's bars and their legend (ScholarshipCalendar), chart colours.
-  "--color-background-calendar-soon": "calendar bar, deadline close",
-  "--color-background-calendar-partial": "calendar bar, some sources only",
-  "--color-background-calendar-soon-partial": "calendar bar, deadline close, some sources only",
+  // The scholarship calendar's bars, its countdown tag and their legend (ScholarshipCalendar), chart colours.
+  "--color-background-calendar-soon": "calendar bar and countdown tag, deadline close",
+  "--color-background-calendar-past": "calendar bar, days already past",
+  "--color-background-calendar-soon-past": "calendar bar, deadline close, days already past",
+  "--color-background-calendar-deadline": "calendar bar, the dot of a deadline",
   // The dev-only "No items found." box of an empty CMS list (content gaps only).
   "--color-background-empty-list": "dev-only empty-list box",
   // The header row of a blog post's Markdown table (PostBody): generated markup takes no data-tone.
