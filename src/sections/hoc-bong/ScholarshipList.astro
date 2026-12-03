@@ -233,7 +233,7 @@ const filterable = new Set(groups.flatMap((g) => g.rows.flatMap((r) => r.levels)
                       </span>
                       <Icon name="chevron-down" size="24" class="chevron" />
                     </summary>
-                    <div class="detail">
+                    <div class="detail" data-tone="surface">
                       {s.entries.map(({ source, call, others, facts, schools }) => (
                         <div class="entry">
                           <h4>{source}</h4>
@@ -583,11 +583,12 @@ const filterable = new Set(groups.flatMap((g) => g.rows.flatMap((r) => r.levels)
     border-top: 1px solid var(--color-border);
   }
 
-  /* An unfolded row keeps the brand's accent rule down its side, as far as it reaches. */
+  /* An unfolded row keeps the brand's accent rule down its side, short of both ends: the rules of
+     two unfolded rows never join into one. */
   .rows > li:has(> details[open])::before {
     content: "";
     position: absolute;
-    inset: 0 auto 0 0;
+    inset: var(--space-4) auto var(--space-4) 0;
     border-left: var(--border-width-rule-accent) solid var(--color-border-rule-accent);
   }
 
@@ -705,8 +706,17 @@ const filterable = new Set(groups.flatMap((g) => g.rows.flatMap((r) => r.levels)
 
   /* ---- An unfolded row: a line per source, on the table's columns ---- */
 
+  details[open] {
+    padding-bottom: var(--space-4);
+  }
+
+  /* A surface panel inside its own row, the row's white all around it, so that two unfolded rows in
+     a row stay apart. What it holds still stands on the table's columns. */
   .detail {
-    padding: 0 var(--pad) var(--space-2);
+    --inset: var(--space-2);
+    margin: 0 var(--inset);
+    padding: 0 calc(var(--pad) - var(--inset));
+    border-radius: var(--radius);
   }
 
   /* The source and its call stand under the title; what it says, under the facts. */
@@ -715,6 +725,9 @@ const filterable = new Set(groups.flatMap((g) => g.rows.flatMap((r) => r.levels)
     row-gap: var(--space-3);
     align-items: start;
     padding: var(--space-5) 0;
+  }
+
+  .entry + .entry {
     border-top: 1px solid var(--color-border);
   }
 
