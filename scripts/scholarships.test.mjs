@@ -293,7 +293,7 @@ test("/hoc-bong/ lists the fixture's scholarships by title in one table, open on
   assert.deepEqual(page.sectionNames(), ["opening", "scholarship-calendar", "scholarship-list"]);
   const list = page.section("scholarship-list");
   assert.deepEqual(headings(list), [
-    "h2 Danh sách học bổng",
+    "h2 Chi tiết học bổng",
     "h3 Học bổng Đồng Hành kỳ 49, năm học 2026-2027",
     "h3 Học bổng Báo Giác ngộ 2026",
     "h3 Học bổng Future VPBanker 2026",

@@ -185,7 +185,7 @@ The chart at the top of the scholarships page ("lịch học bổng") that gives
 _Avoid_: timeline (that is the axis of milestones in the brand guidelines), Gantt chart, schedule
 
 **Scholarship list**:
-The table below the scholarship calendar ("danh sách học bổng") that gives every scholarship of the snapshot one row, open ones under one tab and closed ones under the other. A row gives what a reader compares, the amount, the level and the next deadline, however many sources called for the scholarship; unfolded, it gives an entry per listing with what that source states and its announcements.
+The table below the scholarship calendar ("chi tiết học bổng") that gives every scholarship of the snapshot one row, open ones under one tab and closed ones under the other. A row gives what a reader compares, the amount, the level and the next deadline, however many sources called for the scholarship; unfolded, it gives an entry per listing with what that source states and its announcements.
 _Avoid_: cards, grid, lookup table, directory
 
 **Scholarship snapshot**:
