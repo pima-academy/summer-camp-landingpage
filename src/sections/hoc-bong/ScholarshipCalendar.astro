@@ -344,6 +344,13 @@ const rows = open.map((s) => ({
     z-index: 1;
   }
 
+  /* Each reaches a line's width into the row below: where a screen is scaled by 150 %, two cells
+     that only meet let the line of today show between them. */
+  .name,
+  .due {
+    margin-bottom: calc(-1 * var(--border-width-calendar-grid));
+  }
+
   .corner,
   .name {
     left: 0;
@@ -551,11 +558,20 @@ const rows = open.map((s) => ({
   }
 
   /* The rule over a row belongs to its cells: a fixed column covers what scrolls under it, rule
-     included. The title's rule starts at the title, not in the room left of it for the focus ring. */
+     included. The title's rule starts at the title, not in the room left of it for the focus ring.
+     The track's rule lies inside it, under the line of today, which so never leaves its own row. */
   .title,
-  .track,
-  .due {
+  .due,
+  .track::before {
     border-top: var(--border-width-calendar-grid) solid var(--color-border);
+  }
+
+  .track::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
   }
 
   li:last-child .title,
@@ -661,14 +677,14 @@ const rows = open.map((s) => ({
      row it reaches up to today's number. */
   .now {
     position: absolute;
-    top: calc(-1 * var(--border-width-calendar-grid));
+    top: 0;
     bottom: 0;
     left: calc(var(--calendar-today) * var(--w) - var(--border-width-calendar-line) / 2);
     border-left: var(--border-width-calendar-line) solid var(--color-text-accent);
   }
 
   li:first-child .now {
-    top: calc(-1 * var(--space-2) - var(--border-width-calendar-grid));
+    top: calc(-1 * var(--space-2));
   }
 
   .chart[data-after] .now {
@@ -888,12 +904,17 @@ const rows = open.map((s) => ({
       border: 0;
     }
 
+    .track::before {
+      display: none;
+    }
+
     .name,
     .due {
       left: var(--gutter);
       flex: none;
       align-self: flex-start;
       width: 100cqw;
+      margin-bottom: 0;
       padding: 0;
     }
 
