@@ -1,8 +1,10 @@
 // The scholarship calendar's arithmetic (GLOSSARY, ADR 0008): which days it covers, where a
-// scholarship's bar lies on them and what its row says on a given day. Pure and small, since it
+// scholarship's bar lies on them and what its row says on a given day; and what the same
+// scholarship's row in the list below says of its deadlines (`dueOf`). Pure and small, since it
 // runs twice: at build time, as of the snapshot's date (src/lib/scholarship-snapshot.ts,
-// src/sections/hoc-bong/ScholarshipCalendar.astro), and in the visitor's browser, as of the real
-// date (that section's script). Tested by scripts/scholarship-calendar.test.mjs.
+// src/sections/hoc-bong/ScholarshipCalendar.astro, ScholarshipList.astro), and in the visitor's
+// browser, as of the real date (those sections' scripts). Tested by
+// scripts/scholarship-calendar.test.mjs.
 //
 // Dates are YYYY-MM-DD strings, and `deadlines` the distinct ones a scholarship's listings state,
 // earliest first (empty when none does). A place on the calendar is a number of days from its
@@ -79,6 +81,9 @@ export function deadlineState(deadline: string, today: string): "over" | "soon" 
   return left < 0 ? "over" : left <= SOON_DAYS ? "soon" : "ahead";
 }
 
+/** The days left to a deadline, in words: lower case after its date, but for one that is close (SOON_DAYS). */
+const countdownOf = (left: number) => (!left ? "Hạn cuối hôm nay" : `${left <= SOON_DAYS ? "Còn" : "còn"} ${left} ngày`);
+
 /**
  * What a row says on `today`, in a calendar of `days` days from `start`. The deadlines already
  * over are left out; undefined when none is left.
@@ -95,9 +100,32 @@ export function wordsOf(deadlines: string[], today: string, start: string, days:
   const soon = left <= SOON_DAYS;
   return {
     next: day(ahead[0]),
-    countdown: !left ? "Hạn cuối hôm nay" : `${soon ? "Còn" : "còn"} ${left} ngày`,
+    countdown: countdownOf(left),
     soon,
     others: ahead.length > 1 ? `Nguồn khác: ${ahead.slice(1).map(day).join(", ")}` : "",
+  };
+}
+
+/**
+ * What a scholarship's row in the list says of its deadlines on `today`; undefined when its
+ * listings state none.
+ *
+ * - `date`: the next deadline, or the latest one once every one is over.
+ * - `state`: of that deadline (`deadlineState`).
+ * - `countdown`: the calendar's words for the days left; "" once it is over.
+ * - `others`: the other sources' deadlines, in full: those after `date`, or every earlier one once
+ *   all are over: "Nguồn khác: 09/12/2026, 16/12/2026"; "" when there is none.
+ */
+export function dueOf(deadlines: string[], today: string) {
+  if (!deadlines.length) return undefined;
+  const ahead = deadlines.filter((d) => d >= today);
+  const date = ahead[0] ?? deadlines.at(-1)!;
+  const others = (ahead.length ? ahead : deadlines).filter((d) => d !== date);
+  return {
+    date,
+    state: deadlineState(date, today),
+    countdown: ahead.length ? countdownOf(daysBetween(today, date)) : "",
+    others: others.length ? `Nguồn khác: ${others.map(dayMonthYear).join(", ")}` : "",
   };
 }
 

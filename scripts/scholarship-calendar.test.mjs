@@ -3,7 +3,7 @@
 // later dates. The browser tests need a fresh `npm run build`; skipped when dist/ is missing.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { barOf, calendarDays, calendarStart, dayOf, deadlineState, isOpen, summaryOf, wordsOf } from "../src/lib/scholarship-calendar.ts";
+import { barOf, calendarDays, calendarStart, dayOf, deadlineState, dueOf, isOpen, summaryOf, wordsOf } from "../src/lib/scholarship-calendar.ts";
 import { vietnamDate } from "../src/lib/vietnam-date.ts";
 import { distSkip as skip, pagesInBrowser } from "./built-site.mjs";
 
@@ -101,6 +101,30 @@ test("the line over the calendar counts the open scholarships and names the near
   assert.equal(summaryOf(rows, "2026-12-01"), "3 học bổng đang nhận hồ sơ. Hạn nộp gần nhất: hôm nay, thứ Ba, 01/12/2026.");
   assert.equal(summaryOf(rows, "2026-12-02"), "3 học bổng đang nhận hồ sơ. Hạn nộp gần nhất: thứ Sáu, 04/12/2026.");
   assert.equal(summaryOf([[]], "2026-12-02"), "1 học bổng đang nhận hồ sơ.");
+});
+
+test("a row of the list gives its next deadline in full with the calendar's countdown, then the other sources'", () => {
+  assert.equal(dueOf([], "2026-12-01"), undefined);
+  assert.deepEqual(dueOf(["2026-12-11"], "2026-12-03"), { date: "2026-12-11", state: "ahead", countdown: "còn 8 ngày", others: "" });
+  assert.deepEqual(dueOf(["2026-12-04"], "2026-12-03"), { date: "2026-12-04", state: "soon", countdown: "Còn 1 ngày", others: "" });
+  assert.equal(dueOf(["2026-12-04"], "2026-12-04").countdown, "Hạn cuối hôm nay");
+  // One deadline is over: the next one leads, and the one over is left out.
+  assert.deepEqual(dueOf(["2026-12-01", "2026-12-09", "2027-01-16"], "2026-12-03"), {
+    date: "2026-12-09",
+    state: "ahead",
+    countdown: "còn 6 ngày",
+    others: "Nguồn khác: 16/01/2027",
+  });
+});
+
+test("once every deadline is over, a row of the list gives the latest one and the earlier ones, without a countdown", () => {
+  assert.deepEqual(dueOf(["2026-11-23"], "2026-12-01"), { date: "2026-11-23", state: "over", countdown: "", others: "" });
+  assert.deepEqual(dueOf(["2026-11-02", "2026-11-04"], "2026-12-01"), {
+    date: "2026-11-04",
+    state: "over",
+    countdown: "",
+    others: "Nguồn khác: 02/11/2026",
+  });
 });
 
 // ---- The page on a given day -------------------------------------------------------------------
