@@ -167,14 +167,15 @@
   --border-width-calendar-grid: 1px;
   /* Its columns: a day (fitted down from this so that whole days show between the fixed columns;
      -stacked as is), the titles (at least this wide) and the deadlines, narrower below 1200 px.
-     -arrow: a paging button. */
+     -arrow: a paging button. -days: the height of the line of weekdays and numbers. */
   --size-calendar-day: 3rem;
   --size-calendar-day-stacked: 2.5rem;
   --size-calendar-names: 17.5rem;
   --size-calendar-names-narrow: 14.5rem;
   --size-calendar-due: 13rem;
-  --size-calendar-due-narrow: 12.5rem;
+  --size-calendar-due-narrow: 12.75rem;
   --size-calendar-arrow: 2.25rem;
+  --size-calendar-days: 3.25rem;
   /* The accent rule down the left of a block (a camp archive cover date, a project solution). */
   --border-width-rule-accent: 4px;
 

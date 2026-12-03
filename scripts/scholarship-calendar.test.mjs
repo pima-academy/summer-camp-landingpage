@@ -225,6 +225,77 @@ test("the days scroll sideways inside the calendar, a week at a time by its arro
   await page.context().close();
 });
 
+/** The fixture's few rows repeated below themselves: a calendar taller than the window. */
+const lengthen = (page) =>
+  page.evaluate(() => {
+    const list = document.querySelector("[data-section=scholarship-calendar] .rows");
+    const rows = [...list.children];
+    for (let i = 0; i < 9; i++) list.append(...rows.map((r) => r.cloneNode(true)));
+  });
+
+test("the days stay under the nav while the rows scroll by, and leave with the last row", { skip }, async () => {
+  for (const width of [390, 1000, 1440]) {
+    const page = await openAt("2026-12-01T09:00:00+07:00", { width });
+    await lengthen(page);
+    /** Scrolls row `i` to `y`, and gives the edges of the nav, the days, that row and the calendar. */
+    const at = (i, y) =>
+      page.evaluate(
+        ([i, y]) => {
+          const box = (el) => el.getBoundingClientRect();
+          const row = [...document.querySelectorAll(".row")].at(i);
+          scrollBy({ top: box(row).top - y, behavior: "instant" });
+          const days = box(document.querySelector(".days"));
+          return {
+            nav: box(document.querySelector("header")).bottom,
+            days: [days.top, days.bottom],
+            row: box(row).bottom,
+            on: document.elementFromPoint(innerWidth / 2, days.top + days.height / 2)?.closest(".days") !== null,
+          };
+        },
+        [i, y],
+      );
+    const middle = await at(12, 300);
+    assert.ok(middle.days[0] >= middle.nav && middle.days[1] < 300, `${width} px: the days are between the nav and the row`);
+    assert.equal(middle.on, true, `${width} px: the days lie over the rows`);
+    const last = await at(-1, -100);
+    assert.ok(last.days[1] <= Math.max(last.row, 0) + 2, `${width} px: the days go with the last row`);
+    await page.context().close();
+  }
+  // Too low a window for a head that stays.
+  const low = await openAt("2026-12-01T09:00:00+07:00", { width: 844 });
+  await low.setViewportSize({ width: 844, height: 390 });
+  await lengthen(low);
+  assert.ok((await low.evaluate(() => {
+    document.querySelectorAll(".row")[12].scrollIntoView({ behavior: "instant" });
+    return document.querySelector(".days").getBoundingClientRect().bottom;
+  })) < 0);
+  await low.context().close();
+});
+
+test("the days and the rows scroll sideways together, whichever is scrolled", { skip }, async () => {
+  for (const width of [390, 1000, 1440]) {
+    const page = await openAt("2026-12-01T09:00:00+07:00", { width });
+    await page.locator("[data-scroller]").evaluate((s) => s.scrollIntoView({ block: "center", behavior: "instant" }));
+    const day = await page.locator("[data-day]").first().evaluate((d) => d.getBoundingClientRect().width);
+    for (const [over, days] of [[".days", 3], [".track", 5], [".days", 8]]) {
+      const { x, y } = await page.locator(over).first().evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        return { x: innerWidth / 2, y: box.top + box.height / 2 };
+      });
+      await page.mouse.move(x, y);
+      const from = await page.locator("[data-scroller]").evaluate((s) => s.scrollLeft);
+      await page.mouse.wheel(days * day - from, 0);
+      await page.waitForFunction(
+        (left) => ["[data-scroller]", "[data-pinned]"].every((s) => Math.abs(document.querySelector(s).scrollLeft - left) < 1),
+        days * day,
+      );
+    }
+    const range = (s) => page.locator(s).evaluate((el) => el.scrollWidth - el.clientWidth);
+    assert.equal(await range("[data-pinned]"), await range("[data-scroller]"), `${width} px: both end on the same day`);
+    await page.context().close();
+  }
+});
+
 test("the page itself never scrolls sideways, and who may apply is folded until asked for", { skip }, async () => {
   for (const width of [390, 768, 1000, 1440]) {
     const page = await openAt("2026-12-01T09:00:00+07:00", { width });

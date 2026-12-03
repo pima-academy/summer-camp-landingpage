@@ -13,7 +13,8 @@
 // Built as of the snapshot's date, then brought to the real date in Vietnam by the script below: the
 // line of today, the countdowns and colours; a scholarship whose last deadline is over since leaves
 // the calendar, and its card moves to the list's closed group. The days shown and the order stay
-// the build's. The same script pages the days by the week. The places and words are
+// the build's. The same script pages the days by the week, and pins the head (months, days, paging)
+// under the site nav while the rows scroll by. The places and words are
 // src/lib/scholarship-calendar.ts. Used by hoc-bong only.
 import Icon from "../../components/Icon.astro";
 import Section from "../../components/Section.astro";
@@ -64,9 +65,17 @@ const rows = open.map((s) => ({
         data-today={today}
         style={`--calendar-days: ${count}; --calendar-today: ${daysBetween(start, today) + 0.5}; --calendar-month-a: ${monthA}; --calendar-month-b: ${monthB}`}
       >
+        {/* The head's place once the script pins it: a box that scrolls sideways, as the scroller
+            is, keeps whatever is inside it from sticking to the page. */}
+        <div class="pinned" data-tone="white" data-pinned hidden>
+          <div class="grid" />
+        </div>
         <div class="scroller" data-scroller tabindex="0" role="group" aria-label="Lịch học bổng, cuộn ngang theo ngày">
           <div class="grid">
-            <div class="head">
+            <div class="stops" aria-hidden="true">
+              {days.map(() => <span class="stop" />)}
+            </div>
+            <div class="head" data-head>
               <div class="corner" data-tone="white">
                 <div class="pager" data-tone="white" data-pager hidden>
                   <span class="pair">
@@ -186,7 +195,7 @@ const rows = open.map((s) => ({
     const now = vietnamDate(Date.now());
     const today = now > chart.dataset.today! ? now : chart.dataset.today!;
     if (today !== chart.dataset.today) bringTo(section, chart, today);
-    page(chart);
+    page(chart, pin(chart));
   }
 
   /** Brings the calendar, and the list's two groups, from the snapshot's date to `today`. */
@@ -239,14 +248,47 @@ const rows = open.map((s) => ({
     }
   }
 
-  /** The paging: two arrows that move the days by a week, and "Hôm nay", back to the week of today. */
-  function page(chart: HTMLElement) {
+  /**
+   * Moves the head out of the scroller into the box that sticks under the nav, and keeps the two at
+   * the same day: the one last touched leads, and the other follows it without stopping on days of
+   * its own. Returns the one that leads.
+   */
+  function pin(chart: HTMLElement) {
     const scroller = chart.querySelector<HTMLElement>("[data-scroller]")!;
+    const pinned = chart.querySelector<HTMLElement>("[data-pinned]")!;
+    pinned.firstElementChild!.append(chart.querySelector("[data-head]")!);
+    pinned.hidden = false;
+
+    let [leader, follower] = [scroller, pinned];
+    const follow = () => {
+      if (follower.scrollLeft !== leader.scrollLeft) follower.scrollLeft = leader.scrollLeft;
+    };
+    const lead = (box: HTMLElement) => {
+      if (box === leader) return;
+      [leader, follower] = [follower, leader];
+      delete leader.dataset.follows;
+      follower.dataset.follows = "";
+    };
+    follower.dataset.follows = "";
+    for (const box of [scroller, pinned]) {
+      for (const touch of ["pointerdown", "wheel", "keydown", "focusin"]) {
+        box.addEventListener(touch, () => lead(box), { passive: true });
+      }
+      box.addEventListener("scroll", follow, { passive: true });
+    }
+    return () => leader;
+  }
+
+  /**
+   * The paging: two arrows that move the days by a week, and "Hôm nay", back to the week of today.
+   * `leader` is the box to scroll.
+   */
+  function page(chart: HTMLElement, leader: () => HTMLElement) {
     const pager = chart.querySelector<HTMLElement>("[data-pager]")!;
     const reset = chart.querySelector<HTMLElement>("[data-reset]")!;
     const arrows = [...chart.querySelectorAll<HTMLElement>("[data-step]")];
     const week = () => 7 * chart.querySelector<HTMLElement>("[data-day]")!.getBoundingClientRect().width;
-    const end = () => scroller.scrollWidth - scroller.clientWidth;
+    const end = () => leader().scrollWidth - leader().clientWidth;
     /** Where the week of today starts; the calendar's start once today is after its last day. */
     const home = () => {
       const today = chart.hasAttribute("data-after") ? 0 : parseFloat(chart.style.getPropertyValue("--calendar-today"));
@@ -254,19 +296,19 @@ const rows = open.map((s) => ({
     };
     const behavior = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
     const update = () => {
-      const at = scroller.scrollLeft;
+      const at = leader().scrollLeft;
       for (const arrow of arrows) arrow.setAttribute("aria-disabled", String(arrow.dataset.step === "1" ? at >= end() - 1 : at <= 1));
       reset.hidden = Math.abs(at - home()) <= 1;
     };
 
     for (const arrow of arrows) {
-      arrow.addEventListener("click", () => scroller.scrollBy({ left: Number(arrow.dataset.step) * week(), behavior: behavior() }));
+      arrow.addEventListener("click", () => leader().scrollBy({ left: Number(arrow.dataset.step) * week(), behavior: behavior() }));
     }
-    reset.addEventListener("click", () => scroller.scrollTo({ left: home(), behavior: behavior() }));
-    scroller.addEventListener("scroll", update, { passive: true });
+    reset.addEventListener("click", () => leader().scrollTo({ left: home(), behavior: behavior() }));
+    chart.addEventListener("scroll", update, { passive: true, capture: true });
     addEventListener("resize", update);
     pager.hidden = false;
-    scroller.scrollLeft = home();
+    leader().scrollLeft = home();
     update();
   }
 </script>
@@ -297,6 +339,7 @@ const rows = open.map((s) => ({
     --gap: var(--space-6);
     --due: var(--size-calendar-due);
     --bar: var(--size-calendar-bar);
+    --months: var(--space-6);
     /* Room at the scroller's left edge for the focus ring round a title. */
     --ring: var(--space-2);
     --w: round(down, calc((100cqw - var(--names-min) - var(--gap) - var(--due)) / var(--n)), 1px);
@@ -315,24 +358,93 @@ const rows = open.map((s) => ({
     }
   }
 
-  /* The one thing on the page that scrolls sideways; it stops on a day. */
-  .scroller {
+  /* The one thing on the page that scrolls sideways, with its pinned head; it stops on a day. */
+  .scroller,
+  .pinned {
     margin-left: calc(-1 * var(--ring));
-    padding-bottom: var(--space-2);
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scroll-snap-type: x mandatory;
     scroll-padding-left: calc(var(--ring) + var(--names) + var(--gap));
+  }
+
+  .scroller {
+    padding-bottom: var(--space-2);
     scrollbar-width: thin;
   }
 
+  /* The scroller's scrollbar is the one for both. The padding, taken back by the margin, reaches up
+     behind the nav, so that no row shows between the two. Its rule lies on the first row's. */
+  .pinned {
+    z-index: 2;
+    margin-top: calc(-1 * var(--space-4));
+    margin-bottom: calc(-2 * var(--border-width-calendar-grid));
+    padding-top: var(--space-4);
+    scrollbar-width: none;
+  }
+
+  [data-follows] {
+    scroll-snap-type: none;
+  }
+
+  /* breakpoint-exception: on a screen too low for it (a phone on its side, a page zoomed in far) the
+     head would leave no room for the rows, and scrolls away with them. */
+  @media screen and (min-height: 480px) {
+    .pinned {
+      position: sticky;
+      top: calc(var(--scroll-offset-nav) - var(--space-4));
+    }
+
+    /* A row reached by the keyboard stops below the head, not under it. */
+    .row {
+      scroll-margin-top: calc(var(--months) + var(--size-calendar-days) - 2 * var(--border-width-calendar-grid));
+    }
+  }
+
   .grid {
+    position: relative;
     width: max-content;
+  }
+
+  /* Where the scroller stops: its head, with the days, is elsewhere once pinned. */
+  .stops {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(var(--ring) + var(--names) + var(--gap));
+    display: grid;
+    grid-template-columns: repeat(var(--calendar-days), var(--w));
+  }
+
+  .stop,
+  .day {
+    scroll-snap-align: start;
   }
 
   .head,
   .row {
     display: flex;
+  }
+
+  /* The rule under the pinned head, over the rows that scroll under it. Like theirs, it starts at the
+     titles. It lies a line's width above the box's edge, where rounding to whole pixels would cut it. */
+  .columns {
+    position: relative;
+  }
+
+  .pinned .corner::before,
+  .pinned .columns::before,
+  .pinned .due-head::before {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: var(--border-width-calendar-grid);
+    left: 0;
+    border-bottom: var(--border-width-calendar-grid) solid var(--color-border);
+  }
+
+  .pinned .corner::before {
+    left: var(--ring);
   }
 
   /* The titles and the deadlines stay put; the days scroll under them (data-tone paints them white). */
@@ -381,7 +493,7 @@ const rows = open.map((s) => ({
   }
 
   .months {
-    min-height: var(--space-6);
+    min-height: var(--months);
   }
 
   .month {
@@ -399,16 +511,20 @@ const rows = open.map((s) => ({
     white-space: nowrap;
   }
 
+  /* Of a height in whole pixels, so that the rule under the head is at one height in every column. */
   .days {
+    box-sizing: border-box;
+    min-height: var(--size-calendar-days);
     padding: var(--space-1) 0 var(--space-2);
     color: var(--color-text-muted);
   }
 
   .day {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
-    scroll-snap-align: start;
+    align-self: start;
   }
 
   .weekday {
@@ -430,6 +546,16 @@ const rows = open.map((s) => ({
 
   .number[data-tone] {
     font-weight: var(--font-weight-extrabold);
+  }
+
+  /* The line of today starts at its number, and goes on in the rows (.now). */
+  .day:has([data-tone])::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: calc(50% - var(--border-width-calendar-line) / 2);
+    height: var(--space-2);
+    border-left: var(--border-width-calendar-line) solid var(--color-text-accent);
   }
 
   .due-head {
@@ -673,18 +799,13 @@ const rows = open.map((s) => ({
     background-color: var(--color-background-accent);
   }
 
-  /* The line of today, down the middle of its day and over the rule above the row; in the first
-     row it reaches up to today's number. */
+  /* The line of today, down the middle of its day and over the rule above the row. */
   .now {
     position: absolute;
     top: 0;
     bottom: 0;
     left: calc(var(--calendar-today) * var(--w) - var(--border-width-calendar-line) / 2);
     border-left: var(--border-width-calendar-line) solid var(--color-text-accent);
-  }
-
-  li:first-child .now {
-    top: calc(-1 * var(--space-2));
   }
 
   .chart[data-after] .now {
@@ -822,15 +943,21 @@ const rows = open.map((s) => ({
     .chart {
       --w: var(--size-calendar-day-stacked);
       --bar: var(--size-calendar-bar-stacked);
+      --months: var(--size-calendar-arrow);
       --ring: 0px;
       --gutter: calc(100cqw / 18);
       margin-top: var(--space-4);
     }
 
-    .scroller {
+    .scroller,
+    .pinned {
       margin-right: calc(-1 * var(--gutter));
       margin-left: calc(-1 * var(--gutter));
       scroll-padding-left: var(--gutter);
+    }
+
+    .stops {
+      left: var(--gutter);
     }
 
     .grid {
@@ -862,6 +989,12 @@ const rows = open.map((s) => ({
       display: none;
     }
 
+    /* The line of today is in the lanes only, not over the titles. */
+    .pinned .corner::before,
+    .day:has([data-tone])::after {
+      display: none;
+    }
+
     /* The paging lies over the end of the months' line. */
     .corner {
       left: var(--gutter);
@@ -875,10 +1008,6 @@ const rows = open.map((s) => ({
     .pager {
       flex-direction: row-reverse;
       padding-left: var(--space-3);
-    }
-
-    .months {
-      min-height: var(--size-calendar-arrow);
     }
 
     .month-name {
@@ -934,11 +1063,6 @@ const rows = open.map((s) => ({
       flex: none;
       width: calc(var(--w) * var(--calendar-days));
       height: var(--size-calendar-lane);
-    }
-
-    .now,
-    li:first-child .now {
-      top: 0;
     }
 
     .open-ended .track {
