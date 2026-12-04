@@ -272,6 +272,18 @@ test("a row chosen again leads to its row in the list again, whatever hid or fol
   await page.context().close();
 });
 
+test("a row of the calendar drops the list's filter only when the filter hides its scholarship", { skip }, async () => {
+  const page = await openAt("2026-12-01T09:00:00+07:00");
+  const pressed = () => page.locator(`${LIST} [data-level][aria-pressed=true]`).textContent().then((t) => t.trim());
+  await page.getByRole("button", { name: "Sau đại học", exact: true }).click();
+  for (const [title, level] of [[GIAC_NGO, "Sau đại học"], [DONG_HANH, "Tất cả"]]) {
+    await page.locator(".row", { hasText: title }).click();
+    await page.locator(`${LIST} li:target details[open]`, { hasText: title }).waitFor();
+    assert.equal(await pressed(), level, title);
+  }
+  await page.context().close();
+});
+
 test("a button in the window's corner leads from the list back to the calendar, and is away until the calendar's middle has passed", { skip }, async () => {
   for (const width of [390, 1440]) {
     const page = await openAt("2026-12-01T09:00:00+07:00", { width });

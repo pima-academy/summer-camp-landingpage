@@ -381,12 +381,12 @@ const filterable = new Set(groups.flatMap((g) => g.rows.flatMap((r) => r.levels)
       }
     };
 
-    /** Goes to the row the address names: its tab, unfolded. */
+    /** Goes to the row the address names: its tab, unfolded. The filter stays unless it hides the row. */
     const showTarget = () => {
       const row = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
       const panel = row && row.closest<HTMLElement>("[data-panel]");
       if (!panel || !section.contains(panel)) return;
-      filter("");
+      if (row.hidden) filter("");
       show(panel.dataset.panel!);
       row.querySelector("details")!.open = true;
       row.scrollIntoView();
