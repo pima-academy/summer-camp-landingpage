@@ -18,7 +18,10 @@
 // (ScholarshipCalendar; `data-group`, `data-empty`, the group's first `ul`), so what a closed row
 // looks like hangs on its group, never on where the build put it. The script here brings the
 // countdowns and the tabs' numbers to the real date after it, switches the tabs, filters, and goes
-// to the row the address names. Without JavaScript both groups show, one under the other. Used by
+// to the row the address names. Without JavaScript both groups show, one under the other.
+//
+// A button stays in the window's lower right corner from the middle of the calendar to the end of
+// the list, and leads back to the top of the calendar to choose another scholarship. Used by
 // hoc-bong only.
 import Button from "../../components/Button.astro";
 import Icon from "../../components/Icon.astro";
@@ -103,7 +106,7 @@ const groups = [
 const filterable = new Set(groups.flatMap((g) => g.rows.flatMap((r) => r.levels))).size > 1;
 ---
 
-<Section name="scholarship-list" width="large" spacing="medium">
+<Section name="scholarship-list" width="large" spacing="medium" class="list">
   <h2>Chi tiết học bổng</h2>
   <p class="lead">Chọn một học bổng để xem đối tượng, trường áp dụng và thông báo của từng nguồn.</p>
 
@@ -275,13 +278,9 @@ const filterable = new Set(groups.flatMap((g) => g.rows.flatMap((r) => r.levels)
                           </dl>
                           {call && (
                             <p class="call">
-                              {/* Both are in the page; the row's group shows one (see the styles). */}
-                              <Button class="while-open" href={call.url} target="_blank" rel="noopener" aria-label={`Xem thông báo: ${call.title}`}>
+                              <Button href={call.url} target="_blank" rel="noopener" aria-label={`Xem thông báo: ${call.title}`}>
                                 Xem thông báo
                               </Button>{" "}
-                              <a class="while-closed" href={call.url} target="_blank" rel="noopener" aria-label={`Xem thông báo: ${call.title}`}>
-                                Xem thông báo
-                              </a>{" "}
                               <span class="posted">
                                 đăng ngày <time datetime={call.publishedAt}>{dayMonthYear(call.publishedAt)}</time>
                               </span>
@@ -305,6 +304,19 @@ const filterable = new Set(groups.flatMap((g) => g.rows.flatMap((r) => r.levels)
       ))
     }
   </div>
+
+  {
+    open.length > 0 && (
+      <div class="reach" data-back data-away>
+        <p class="back">
+          <Button href="#lich-hoc-bong" variant="secondary">
+            <Icon name="arrow-up" size="16" />
+            Về lịch học bổng
+          </Button>
+        </p>
+      </div>
+    )
+  }
 </Section>
 
 <script>
@@ -369,15 +381,28 @@ const filterable = new Set(groups.flatMap((g) => g.rows.flatMap((r) => r.levels)
       }
     };
 
-    /** Goes to the row the address names: its tab, unfolded. */
+    /** Goes to the row the address names: its tab, unfolded. The filter stays unless it hides the row. */
     const showTarget = () => {
       const row = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
       const panel = row && row.closest<HTMLElement>("[data-panel]");
       if (!panel || !section.contains(panel)) return;
-      filter("");
+      if (row.hidden) filter("");
       show(panel.dataset.panel!);
       row.querySelector("details")!.open = true;
       row.scrollIntoView();
+    };
+
+    /** Shows the button back to the calendar once the calendar's middle has gone under the nav; never when it has no row left. */
+    const offerCalendar = () => {
+      const back = section.querySelector<HTMLElement>("[data-back]");
+      const calendar = document.querySelector<HTMLElement>("[data-section=scholarship-calendar]");
+      if (!back || !calendar || calendar.hidden) return;
+      // Seen from the nav down without end, the calendar is half in view when its middle is at the nav.
+      const nav = document.querySelector<HTMLElement>("header")!.offsetHeight;
+      new IntersectionObserver((entries) => back.toggleAttribute("data-away", entries.at(-1)!.intersectionRatio >= 0.5), {
+        rootMargin: `-${nav}px 0px 1000000px`,
+        threshold: 0.5,
+      }).observe(calendar);
     };
 
     for (const tab of tabs) tab.addEventListener("click", () => show(tab.dataset.tab!));
@@ -395,12 +420,18 @@ const filterable = new Set(groups.flatMap((g) => g.rows.flatMap((r) => r.levels)
     // After the calendar's script, which moves the rows that ended since the snapshot to the closed
     // group. Never before the snapshot's date: a clock set wrong must not reopen what the build closed.
     window.addEventListener("load", () => {
+      offerCalendar();
       const now = vietnamDate(Date.now());
       if (now > table.dataset.today!) bringTo(now);
       filter();
       showTarget();
     });
     window.addEventListener("hashchange", showTarget);
+    // A link to the row the address already names changes no hash: the row may be hidden or folded since.
+    document.addEventListener("click", (event) => {
+      const link = (event.target as Element).closest<HTMLAnchorElement>('a[href^="#"]');
+      if (link && link.hash === location.hash) showTarget();
+    });
   }
 </script>
 
@@ -750,17 +781,6 @@ const filterable = new Set(groups.flatMap((g) => g.rows.flatMap((r) => r.levels)
     gap: var(--space-2) var(--space-4);
   }
 
-  /* An open scholarship's call is a button; a closed one's, a link. */
-  .call .while-closed,
-  [data-group="closed"] .call .while-open {
-    display: none;
-  }
-
-  [data-group="closed"] .call .while-closed {
-    display: inline;
-    font-weight: var(--font-weight-bold);
-  }
-
   dl {
     display: grid;
     grid-area: 1 / 2 / span 2 / span 3;
@@ -817,6 +837,38 @@ const filterable = new Set(groups.flatMap((g) => g.rows.flatMap((r) => r.levels)
     color: var(--color-link-hover);
   }
 
+  /* ---- Back to the calendar ---- */
+
+  /* Room under the table, where the button comes to rest: it never lies on the footer. */
+  .list:has(.reach) {
+    position: relative;
+    padding-bottom: var(--space-6);
+  }
+
+  /* What the button sticks within: from its resting place up over the calendar, however long that
+     is. It lies over the calendar's fixed parts, and lets every click but the button's through. */
+  .reach {
+    --corner: var(--space-6);
+    position: absolute;
+    right: var(--corner);
+    bottom: var(--space-8);
+    z-index: 4;
+    display: flex;
+    align-items: flex-end;
+    height: 1000vh;
+    pointer-events: none;
+  }
+
+  .reach[data-away] {
+    visibility: hidden;
+  }
+
+  .back {
+    position: sticky;
+    bottom: var(--corner);
+    pointer-events: auto;
+  }
+
   /* breakpoint-exception: from 992 px to here the level and the deadline columns are narrower, as the calendar's fixed columns are. */
   @media screen and (max-width: 1199px) {
     .table {
@@ -826,6 +878,10 @@ const filterable = new Set(groups.flatMap((g) => g.rows.flatMap((r) => r.levels)
   }
 
   @media screen and (max-width: 991px) {
+    .reach {
+      bottom: var(--space-4);
+    }
+
     /* No head: a row is its title beside its facts, each fact after its label. */
     .table {
       --label: var(--size-scholarship-label-narrow);
@@ -892,6 +948,14 @@ const filterable = new Set(groups.flatMap((g) => g.rows.flatMap((r) => r.levels)
   }
 
   @media screen and (max-width: 767px) {
+    .list:has(.reach) {
+      padding-bottom: var(--space-10);
+    }
+
+    .reach {
+      --corner: var(--space-4);
+    }
+
     .table {
       --columns: minmax(0, 1fr) var(--size-scholarship-toggle);
       --gap: var(--space-4);
@@ -939,6 +1003,12 @@ const filterable = new Set(groups.flatMap((g) => g.rows.flatMap((r) => r.levels)
 
     .table {
       margin-top: var(--space-8);
+    }
+
+    /* Nothing tells where the calendar's middle is: the button stays with the list. */
+    .reach[data-away] {
+      height: 100%;
+      visibility: visible;
     }
 
     .panel:not(:last-child) {

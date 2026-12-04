@@ -251,6 +251,97 @@ test("a row leads to its row in the list, unfolded, and the address of a closed 
   await direct.context().close();
 });
 
+test("a row chosen again leads to its row in the list again, whatever hid or folded it since", { skip }, async () => {
+  const page = await openAt("2026-12-01T09:00:00+07:00");
+  const row = page.locator(".row", { hasText: DONG_HANH });
+  const details = listRow(page, DONG_HANH).locator("details");
+  const hiddenBy = {
+    "the other tab": () => page.getByRole("tab", { name: "Đã hết hạn" }).click(),
+    "the filter": () => page.getByRole("button", { name: "Sau đại học", exact: true }).click(),
+    "folded by hand": () => details.locator("summary").click(),
+  };
+  await row.click();
+  await details.locator("xpath=self::*[@open]").waitFor();
+  for (const [how, hide] of Object.entries(hiddenBy)) {
+    await hide();
+    assert.equal(await details.evaluate((d) => d.open && d.checkVisibility()), false, `${how}: out of view`);
+    // The address already names the row, so the browser reports no change of it.
+    await row.click();
+    assert.equal(await details.evaluate((d) => d.open && d.checkVisibility()), true, how);
+  }
+  await page.context().close();
+});
+
+test("a row of the calendar drops the list's filter only when the filter hides its scholarship", { skip }, async () => {
+  const page = await openAt("2026-12-01T09:00:00+07:00");
+  const pressed = () => page.locator(`${LIST} [data-level][aria-pressed=true]`).textContent().then((t) => t.trim());
+  await page.getByRole("button", { name: "Sau đại học", exact: true }).click();
+  for (const [title, level] of [[GIAC_NGO, "Sau đại học"], [DONG_HANH, "Tất cả"]]) {
+    await page.locator(".row", { hasText: title }).click();
+    await page.locator(`${LIST} li:target details[open]`, { hasText: title }).waitFor();
+    assert.equal(await pressed(), level, title);
+  }
+  await page.context().close();
+});
+
+test("a button in the window's corner leads from the list back to the calendar, and is away until the calendar's middle has passed", { skip }, async () => {
+  for (const width of [390, 1440]) {
+    const page = await openAt("2026-12-01T09:00:00+07:00", { width });
+    const back = page.getByRole("link", { name: "Về lịch học bổng" });
+    // A list longer than the window: at the end of a short one the button rests above the footer.
+    await page.evaluate(() => {
+      const rows = document.querySelector("[data-group=open] ul");
+      const last = rows.lastElementChild;
+      for (let i = 0; i < 12; i++) rows.append(Object.assign(last.cloneNode(true), { id: "" }));
+    });
+    const row = page.locator(".row", { hasText: GIAC_NGO });
+    assert.equal(await back.isVisible(), false, `${width} px: away at the top of the page`);
+    // Twice: the same row can be chosen again after coming back.
+    for (let i = 0; i < 2; i++) {
+      await row.click();
+      await back.waitFor();
+      const corner = await back.evaluate((el) => {
+        const { right, bottom } = el.getBoundingClientRect();
+        return [innerWidth - right, innerHeight - bottom];
+      });
+      assert.ok(corner.every((gap) => gap >= 0 && gap <= 24), `${width} px: in the corner (${corner})`);
+      await back.click();
+      await back.waitFor({ state: "hidden" });
+      await page.waitForFunction(() => {
+        const { top } = document.querySelector("#lich-hoc-bong").getBoundingClientRect();
+        return top >= document.querySelector("header").getBoundingClientRect().bottom && top < 120;
+      });
+    }
+    await page.context().close();
+  }
+  // Over a long calendar it shows from the middle on, with the list still far below.
+  for (const width of [390, 1440]) {
+    const page = await openAt("2026-12-01T09:00:00+07:00", { width });
+    await lengthen(page);
+    const back = page.getByRole("link", { name: "Về lịch học bổng" });
+    /** Scrolls the calendar's middle to `y` px below the nav. */
+    const middleAt = (y) =>
+      page.evaluate((y) => {
+        const { top, height } = document.querySelector("[data-section=scholarship-calendar]").getBoundingClientRect();
+        scrollBy({ top: top + height / 2 - document.querySelector("header").offsetHeight - y, behavior: "instant" });
+      }, y);
+    await middleAt(-40);
+    await back.waitFor();
+    const at = await back.evaluate((el) => {
+      const { left, right, top, bottom } = el.getBoundingClientRect();
+      return { gaps: [innerWidth - right, innerHeight - bottom], onTop: el.contains(document.elementFromPoint((left + right) / 2, (top + bottom) / 2)) };
+    });
+    assert.ok(at.gaps.every((gap) => gap >= 0 && gap <= 24), `${width} px: in the corner over the calendar (${at.gaps})`);
+    assert.equal(at.onTop, true, `${width} px: over the calendar's rows`);
+    await middleAt(40);
+    await back.waitFor({ state: "hidden" });
+    await page.context().close();
+  }
+  const bare = await openAt("2026-12-01T09:00:00+07:00", { javaScript: false });
+  assert.equal(await bare.getByRole("link", { name: "Về lịch học bổng" }).isVisible(), true, "without JavaScript too");
+  await bare.context().close();
+});
+
 test("the list's tabs show one group each, by a click or the arrow keys", { skip }, async () => {
   const page = await openAt("2026-12-01T09:00:00+07:00");
   const { tabs, rows } = await listed(page);
@@ -269,7 +360,7 @@ test("the list's tabs show one group each, by a click or the arrow keys", { skip
   await page.context().close();
 });
 
-test("days later the list counts down from the real date, and what ended stands under the closed tab with its call as a link", { skip }, async () => {
+test("days later the list counts down from the real date, and what ended stands under the closed tab with the same call button", { skip }, async () => {
   // Still 4/12 in UTC, already 5/12 in Vietnam.
   const page = await openAt("2026-12-04T17:30:00Z");
   const { tabs, rows } = await listed(page);
@@ -284,7 +375,7 @@ test("days later the list counts down from the real date, and what ended stands 
   await ended.locator("summary").click();
   const calls = ended.getByRole("link", { name: /^Xem thông báo/ });
   assert.equal(await calls.count(), 1, "one call in view");
-  assert.equal(await calls.evaluate((a) => a.matches("[data-variant]")), false, "a link, not a button");
+  assert.equal(await calls.getAttribute("data-variant"), "primary", "the button an open one has");
   await page.context().close();
 });
 

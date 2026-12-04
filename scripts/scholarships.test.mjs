@@ -376,7 +376,7 @@ test("a row of one source: its provider and cells, then the source with who may 
         facts: [
           "Đối tượng: Sinh viên năm thứ nhất và năm thứ hai có hoàn cảnh gia đình khó khăn, học lực từ khá trở lên và có tư cách đạo đức tốt.",
         ],
-        call: [`${NEWS}thong-bao-chuong-trinh-hoc-bong-dong-hanh-ky-49-nam-hoc-2026-2027`, "Xem thông báo Xem thông báo đăng ngày 13/11/2026"],
+        call: [`${NEWS}thong-bao-chuong-trinh-hoc-bong-dong-hanh-ky-49-nam-hoc-2026-2027`, "Xem thông báo đăng ngày 13/11/2026"],
       },
     ],
   });
@@ -402,7 +402,7 @@ test("updates and results stand under their own titles among the source's facts"
   );
   // The fixture lists this one's result before its call.
   assert.equal(result.entries[0].facts.at(-1), "Kết quả: Kết quả học bổng Vallet năm 2025 18/08/2025");
-  assert.equal(result.entries[0].call[1], "Xem thông báo Xem thông báo đăng ngày 26/05/2025");
+  assert.equal(result.entries[0].call[1], "Xem thông báo đăng ngày 26/05/2025");
 });
 
 test("amounts worded differently: the first source's in the row with the other under it, and each source's own; several schools are counted and listed", { skip }, () => {

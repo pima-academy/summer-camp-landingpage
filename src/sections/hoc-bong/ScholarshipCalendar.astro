@@ -7,7 +7,7 @@
 // deadline, lighter over the days already past, with a dot at the end of every deadline's day and
 // orange up to a deadline that is close. Its deadline column gives the next deadline, the days
 // left, and the deadlines of its other sources. A scholarship without a deadline has no bar. Each
-// row links to its card in ScholarshipList (#<id>). At 991 px and below each title and its
+// row links to its card in ScholarshipList (#<id>), whose button leads back to the heading here. At 991 px and below each title and its
 // deadlines stand over its bar, and the days go from edge to edge of the page.
 //
 // Built as of the snapshot's date, then brought to the real date in Vietnam by the script below: the
@@ -54,7 +54,7 @@ const rows = open.map((s) => ({
 {
   rows.length > 0 && (
     <Section name="scholarship-calendar" width="large" spacing="medium" class="calendar">
-      <h2>Lịch học bổng</h2>
+      <h2 id="lich-hoc-bong">Lịch học bổng</h2>
       <p class="summary" data-summary>
         {summaryOf(open.map((s) => s.deadlines), today)}
       </p>
@@ -321,8 +321,10 @@ const rows = open.map((s) => ({
     margin-bottom: calc(-1 * var(--space-16));
   }
 
+  /* Lands a little below the site nav, as a row of the list does. */
   h2 {
     margin: 0;
+    scroll-margin-top: var(--space-4);
   }
 
   .summary {
