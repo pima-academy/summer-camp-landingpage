@@ -427,6 +427,11 @@ const filterable = new Set(groups.flatMap((g) => g.rows.flatMap((r) => r.levels)
       showTarget();
     });
     window.addEventListener("hashchange", showTarget);
+    // A link to the row the address already names changes no hash: the row may be hidden or folded since.
+    document.addEventListener("click", (event) => {
+      const link = (event.target as Element).closest<HTMLAnchorElement>('a[href^="#"]');
+      if (link && link.hash === location.hash) showTarget();
+    });
   }
 </script>
 

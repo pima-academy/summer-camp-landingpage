@@ -251,6 +251,27 @@ test("a row leads to its row in the list, unfolded, and the address of a closed 
   await direct.context().close();
 });
 
+test("a row chosen again leads to its row in the list again, whatever hid or folded it since", { skip }, async () => {
+  const page = await openAt("2026-12-01T09:00:00+07:00");
+  const row = page.locator(".row", { hasText: DONG_HANH });
+  const details = listRow(page, DONG_HANH).locator("details");
+  const hiddenBy = {
+    "the other tab": () => page.getByRole("tab", { name: "Đã hết hạn" }).click(),
+    "the filter": () => page.getByRole("button", { name: "Sau đại học", exact: true }).click(),
+    "folded by hand": () => details.locator("summary").click(),
+  };
+  await row.click();
+  await details.locator("xpath=self::*[@open]").waitFor();
+  for (const [how, hide] of Object.entries(hiddenBy)) {
+    await hide();
+    assert.equal(await details.evaluate((d) => d.open && d.checkVisibility()), false, `${how}: out of view`);
+    // The address already names the row, so the browser reports no change of it.
+    await row.click();
+    assert.equal(await details.evaluate((d) => d.open && d.checkVisibility()), true, how);
+  }
+  await page.context().close();
+});
+
 test("a button in the window's corner leads from the list back to the calendar, and is away until the calendar's middle has passed", { skip }, async () => {
   for (const width of [390, 1440]) {
     const page = await openAt("2026-12-01T09:00:00+07:00", { width });
