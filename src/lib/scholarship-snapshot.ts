@@ -6,7 +6,7 @@
 // non-empty strings, formats) live in the schema so `z.toJSONSchema` carries them; rules across
 // entries are refinements, which it drops.
 import { z } from "astro/zod";
-import { isOpen } from "./scholarship-calendar.ts";
+import { byLatestDeadline, byNextDeadline, isOpen } from "./scholarship-calendar.ts";
 import { dayMonthYear, vietnamTime } from "./vietnam-date.ts";
 
 // ---- The schema -------------------------------------------------------------------------------
@@ -192,8 +192,9 @@ function where(json: unknown, path: PropertyKey[]): string {
  * The page's view of a snapshot: when it was made (`updatedAt`) and its scholarships in two
  * groups, as of the calendar date of `generatedAt` in Vietnam time (never the build date, so
  * one snapshot always builds the same page; a script in the browser then closes what has ended
- * since, src/sections/hoc-bong/ScholarshipCalendar.astro). A scholarship is open when its listings
- * state no deadline or the latest one they state is on or after that date.
+ * since and puts the open ones in that day's order,
+ * src/sections/hoc-bong/ScholarshipCalendar.astro). A scholarship is open when its listings state no
+ * deadline or the latest one they state is on or after that date.
  *
  * - `today`: that date.
  * - `updatedAt`: `generatedAt` in Vietnam time, "HH:mm, dd/mm/yyyy".
@@ -213,7 +214,6 @@ function where(json: unknown, path: PropertyKey[]): string {
 export function scholarshipList(snapshot: Snapshot) {
   const now = vietnamTime(Date.parse(snapshot.generatedAt));
   const today = now.toISOString().slice(0, 10);
-  const nextDeadline = (s: Scholarship) => deadlines(s).find((d) => d >= today);
   const sources = new Map(snapshot.sources.map(({ id, name, url }) => [id, { name, url }]));
   const withSource = (a: Announcement) => ({ ...a, source: sources.get(a.source)! });
   const listed = (s: Scholarship) => {
@@ -238,11 +238,12 @@ export function scholarshipList(snapshot: Snapshot) {
       announcements: callFirst.map(withSource),
     };
   };
+  const scholarships = snapshot.scholarships.map(listed);
   return {
     today,
     updatedAt: `${now.toISOString().slice(11, 16)}, ${dayMonthYear(today)}`,
-    open: snapshot.scholarships.filter((s) => isOpen(deadlines(s), today)).sort((a, b) => byDate(nextDeadline(a), nextDeadline(b)) || byTitle(a, b)).map(listed),
-    closed: snapshot.scholarships.filter((s) => !isOpen(deadlines(s), today)).sort((a, b) => byDate(latestDeadline(b), latestDeadline(a)) || byTitle(a, b)).map(listed),
+    open: scholarships.filter((s) => isOpen(s.deadlines, today)).sort(byNextDeadline(today)),
+    closed: scholarships.filter((s) => !isOpen(s.deadlines, today)).sort(byLatestDeadline),
   };
 }
 
@@ -251,16 +252,3 @@ export type ListedScholarship = ReturnType<typeof scholarshipList>["open"][numbe
 
 /** The distinct deadlines the scholarship's listings state, earliest first. */
 const deadlines = (s: Scholarship) => [...new Set(s.listings.flatMap((l) => l.deadline ?? []))].sort();
-
-/** The latest of them; undefined when no listing states one. */
-const latestDeadline = (s: Scholarship) => deadlines(s).at(-1);
-
-/** Earlier date first; no date after any date. */
-function byDate(a: string | undefined, b: string | undefined): number {
-  if (a === b) return 0;
-  if (!a) return 1;
-  if (!b) return -1;
-  return a < b ? -1 : 1;
-}
-
-const byTitle = (a: Scholarship, b: Scholarship) => a.title.localeCompare(b.title, "vi");

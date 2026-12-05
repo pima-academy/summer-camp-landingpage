@@ -12,8 +12,9 @@
 //
 // Built as of the snapshot's date, then brought to the real date in Vietnam by the script below: the
 // line of today, the countdowns and colours; a scholarship whose last deadline is over since leaves
-// the calendar, and its card moves to the list's closed group. The days shown and the order stay
-// the build's. The same script pages the days by the week, and pins the head (months, days, paging)
+// the calendar, and its card moves to the list's closed group; the others, here and in the list, take
+// that day's order, since a scholarship's next deadline may be a later one by then. The days shown
+// stay the build's. The same script pages the days by the week, and pins the head (months, days, paging)
 // under the site nav while the rows scroll by. The places and words are
 // src/lib/scholarship-calendar.ts. Used by hoc-bong only.
 import Icon from "../../components/Icon.astro";
@@ -186,7 +187,7 @@ const rows = open.map((s) => ({
 }
 
 <script>
-  import { dayOf, deadlineState, isOpen, summaryOf, wordsOf } from "../../lib/scholarship-calendar";
+  import { byLatestDeadline, byNextDeadline, dayOf, deadlineState, isOpen, summaryOf, wordsOf } from "../../lib/scholarship-calendar";
   import { vietnamDate } from "../../lib/vietnam-date";
 
   const section = document.querySelector<HTMLElement>("[data-section=scholarship-calendar]");
@@ -215,16 +216,24 @@ const rows = open.map((s) => ({
     chart.style.setProperty("--calendar-today", String(place === undefined ? days : place + 0.5));
     chart.toggleAttribute("data-after", place === undefined);
 
-    const ended: { card: HTMLElement; deadline: string }[] = [];
-    const left: string[][] = [];
+    /** A scholarship's place in the calendar (`item`) and in the list (`card`). */
+    type Entry = { title: string; deadlines: string[]; item: HTMLElement; card: HTMLElement };
+    const ended: Entry[] = [];
+    const left: Entry[] = [];
     for (const row of chart.querySelectorAll<HTMLAnchorElement>(".row")) {
       const deadlines = row.dataset.deadlines!.split(" ").filter(Boolean);
+      const entry = {
+        title: row.querySelector(".text")!.textContent!,
+        deadlines,
+        item: row.parentElement!,
+        card: document.getElementById(row.hash.slice(1))!,
+      };
       if (!isOpen(deadlines, today)) {
-        ended.push({ card: document.getElementById(row.hash.slice(1))!, deadline: deadlines.at(-1)! });
-        row.parentElement!.remove();
+        ended.push(entry);
+        entry.item.remove();
         continue;
       }
-      left.push(deadlines);
+      left.push(entry);
       const due = wordsOf(deadlines, today, start, days);
       if (!due) continue;
       const countdown = row.querySelector<HTMLElement>("[data-countdown]")!;
@@ -236,12 +245,16 @@ const rows = open.map((s) => ({
         segment.dataset.state = deadlineState(segment.dataset.deadline!, today);
       }
     }
-    section.querySelector("[data-summary]")!.textContent = summaryOf(left, today);
+    section.querySelector("[data-summary]")!.textContent = summaryOf(left.map((e) => e.deadlines), today);
+
+    const group = (name: string) => document.querySelector<HTMLElement>(`[data-group=${name}]`)!;
+    left.sort(byNextDeadline(today));
+    chart.querySelector(".rows")!.append(...left.map((e) => e.item));
+    group("open").querySelector("ul")!.append(...left.map((e) => e.card));
     if (!ended.length) return;
 
-    // They ended after every scholarship the build closed, so they come first, latest deadline first.
-    ended.sort((a, b) => b.deadline.localeCompare(a.deadline));
-    const group = (name: string) => document.querySelector<HTMLElement>(`[data-group=${name}]`)!;
+    // They ended after every scholarship the build closed, so they come first.
+    ended.sort(byLatestDeadline);
     group("closed").querySelector("ul")!.prepend(...ended.map((e) => e.card));
     group("closed").hidden = false;
     if (!left.length) {

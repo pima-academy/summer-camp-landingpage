@@ -14,11 +14,11 @@
 // updates and results under their own titles. Every value is snapshot text, rendered as plain text
 // (never set:html).
 //
-// The calendar's script moves a row to the closed group once its last deadline is over
-// (ScholarshipCalendar; `data-group`, `data-empty`, the group's first `ul`), so what a closed row
-// looks like hangs on its group, never on where the build put it. The script here brings the
-// countdowns and the tabs' numbers to the real date after it, switches the tabs, filters, and goes
-// to the row the address names. Without JavaScript both groups show, one under the other.
+// ScholarshipCalendar's script moves a row to the closed group once its last deadline is over, and puts the
+// open ones in the order of the real date (`data-group`, `data-empty`, the group's first `ul`), so
+// what a closed row looks like hangs on its group, never on where the build put it. The script here
+// brings the countdowns and the tabs' numbers to the real date after it, switches the tabs, filters,
+// and goes to the row the address names. Without JavaScript both groups show, one under the other.
 //
 // A button stays in the window's lower right corner from the middle of the calendar to the end of
 // the list, and leads back to the top of the calendar to choose another scholarship. Used by

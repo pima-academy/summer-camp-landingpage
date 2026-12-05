@@ -3,7 +3,7 @@
 // later dates. The browser tests need a fresh `npm run build`; skipped when dist/ is missing.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { barOf, calendarDays, calendarStart, dayOf, deadlineState, dueOf, isOpen, summaryOf, wordsOf } from "../src/lib/scholarship-calendar.ts";
+import { barOf, byLatestDeadline, byNextDeadline, calendarDays, calendarStart, dayOf, deadlineState, dueOf, isOpen, summaryOf, wordsOf } from "../src/lib/scholarship-calendar.ts";
 import { vietnamDate } from "../src/lib/vietnam-date.ts";
 import { distSkip as skip, pagesInBrowser } from "./built-site.mjs";
 
@@ -127,6 +127,19 @@ test("once every deadline is over, a row of the list gives the latest one and th
   });
 });
 
+test("open scholarships are ordered by the deadline still ahead on the day, closed ones by their latest", () => {
+  const all = [
+    { title: "C", deadlines: [] },
+    { title: "B", deadlines: ["2026-12-04", "2026-12-07"] },
+    { title: "A", deadlines: ["2026-12-07"] },
+    { title: "D", deadlines: ["2026-12-05"] },
+  ];
+  const titles = (order) => all.toSorted(order).map((s) => s.title).join("");
+  assert.equal(titles(byNextDeadline("2026-12-04")), "BDAC");
+  assert.equal(titles(byNextDeadline("2026-12-05")), "DABC", "B's first deadline is over; its next ties with A's");
+  assert.equal(all.filter((s) => s.deadlines.length).sort(byLatestDeadline).map((s) => s.title).join(""), "ABD");
+});
+
 // ---- The page on a given day -------------------------------------------------------------------
 
 const openPage = pagesInBrowser();
@@ -201,6 +214,37 @@ test("several that ended come latest deadline first; after the calendar's last d
   assert.deepEqual([today, line], [[], undefined]);
   assert.deepEqual(closed.slice(0, 3), [GIAC_NGO, DONG_HANH, "Học bổng AmCham 2026"]);
   await page.context().close();
+});
+
+/**
+ * /hoc-bong/ at `time`, with a second source's deadline, 12/12, for the scholarship due on 4/12: the
+ * fixture has no open scholarship with two deadlines.
+ */
+const openWithSecondDeadline = (time) =>
+  openAt(time, {
+    setup: async (page) => {
+      await page.clock.setFixedTime(new Date(time));
+      await page.route("**/hoc-bong/", async (route) => {
+        const response = await route.fetch();
+        const body = (await response.text())
+          .replaceAll('data-deadlines="2026-12-04"', 'data-deadlines="2026-12-04 2026-12-12"')
+          .replace(/<span class="segment[^>]*data-deadline="2026-12-04"[^>]*><\/span>/, (s) => s.replace("2026-12-04", "2026-12-12") + s);
+        await route.fulfill({ response, body });
+      });
+    },
+  });
+
+test("once the first of a scholarship's deadlines is over, it stands by its next one in the calendar and the list", { skip }, async () => {
+  for (const [time, order] of [
+    ["2026-12-04T09:00:00+07:00", [DONG_HANH, GIAC_NGO, VPBANKER]],
+    ["2026-12-05T09:00:00+07:00", [GIAC_NGO, DONG_HANH, VPBANKER]],
+  ]) {
+    const page = await openWithSecondDeadline(time);
+    const { rows, open } = await shown(page);
+    assert.deepEqual(rows.map(([title]) => title), order, `${time}: the calendar`);
+    assert.deepEqual(open, order, `${time}: the list`);
+    await page.context().close();
+  }
 });
 
 test("a clock before the snapshot's date changes nothing", { skip }, async () => {

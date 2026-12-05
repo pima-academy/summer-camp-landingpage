@@ -1,7 +1,8 @@
 // The scholarship calendar's arithmetic (GLOSSARY, ADR 0008): which days it covers, where a
-// scholarship's bar lies on them and what its row says on a given day; and what the same
-// scholarship's row in the list below says of its deadlines (`dueOf`). Pure and small, since it
-// runs twice: at build time, as of the snapshot's date (src/lib/scholarship-snapshot.ts,
+// scholarship's bar lies on them and what its row says on a given day; what the same scholarship's
+// row in the list below says of its deadlines (`dueOf`); and the order of the open and the closed
+// ones (`byNextDeadline`, `byLatestDeadline`). Pure and small, since it runs twice: at build time, as
+// of the snapshot's date (src/lib/scholarship-snapshot.ts,
 // src/sections/hoc-bong/ScholarshipCalendar.astro, ScholarshipList.astro), and in the visitor's
 // browser, as of the real date (those sections' scripts). Tested by
 // scripts/scholarship-calendar.test.mjs.
@@ -35,6 +36,27 @@ export function calendarDays(start: string, latest?: string): number {
 
 /** Whether a scholarship still takes applications on `today`: no deadline is stated, or the latest is not over. */
 export const isOpen = (deadlines: string[], today: string) => (deadlines.at(-1) ?? today) >= today;
+
+/** What the order of the scholarships goes by. */
+interface Dated {
+  title: string;
+  deadlines: string[];
+}
+
+const byTitle = (a: Dated, b: Dated) => a.title.localeCompare(b.title, "vi");
+
+/** The order of the open scholarships on `today`: nearest deadline still ahead first, those without one last, ties by title. */
+export const byNextDeadline = (today: string) => (a: Dated, b: Dated) => {
+  const [nextA, nextB] = [a, b].map((s) => s.deadlines.find((d) => d >= today));
+  if (nextA === nextB) return byTitle(a, b);
+  if (!nextA) return 1;
+  if (!nextB) return -1;
+  return nextA < nextB ? -1 : 1;
+};
+
+/** The order of the closed scholarships: latest deadline first, ties by title. */
+export const byLatestDeadline = (a: Dated, b: Dated) =>
+  b.deadlines.at(-1)!.localeCompare(a.deadlines.at(-1)!) || byTitle(a, b);
 
 /** Where `date` starts in a calendar of `days` days from `start`; undefined when it is not one of them. */
 export function dayOf(date: string, start: string, days: number): number | undefined {
