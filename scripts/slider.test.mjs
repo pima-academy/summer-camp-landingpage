@@ -63,8 +63,11 @@ function open(path, { reducedMotion = "no-preference", fakeClock = false, hasTou
     touch: hasTouch,
     setup: async (page) => {
       if (!fakeClock) return;
+      // Installed a minute back, as it flows until paused: pausing at the moment it was installed
+      // fails once a busy machine lets a millisecond pass between the two ("fast-forward to the
+      // past"). No page has loaded yet, so the minute it runs on fires no timer.
       const now = Date.now();
-      await page.clock.install({ time: now });
+      await page.clock.install({ time: now - 60_000 });
       await page.clock.pauseAt(now);
     },
   });
