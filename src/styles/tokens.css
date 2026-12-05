@@ -314,6 +314,8 @@
   --color-border-black-grid: var(--pima-dark-green);
   /* The scholarship calendar's line where a month starts, darker than the line of a day (--color-border). */
   --color-border-calendar-month: var(--gray-3);
+  /* At 991 px and below, the rule between two of its rows, as dark as a month's, so that it reads apart from the days' lines. */
+  --color-border-calendar-row: var(--gray-3);
   /* The accent rule down the left of a block (--border-width-rule-accent). */
   --color-border-rule-accent: var(--pima-green);
 
