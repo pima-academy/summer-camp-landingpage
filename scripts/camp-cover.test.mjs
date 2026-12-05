@@ -37,22 +37,26 @@ test("no cover is cropped: each frame takes its photo's aspect ratio, at every w
     { width: 768, height: 1024 },
     { width: 390, height: 844 },
   ];
-  for (const viewport of viewports) {
-    for (const year of years) {
-      const page = await open(`/trai-he-pima/${year}/`, viewport);
-      const covers = await page.$$eval(".bookcover .img", (imgs) =>
-        Promise.all(
-          imgs.map(async (img) => {
-            await img.decode();
-            const r = img.getBoundingClientRect();
-            return { natural: img.naturalWidth / img.naturalHeight, shown: r.width / r.height };
-          }),
-        ),
-      );
-      for (const { natural, shown } of covers) {
-        assert.ok(Math.abs(shown / natural - 1) < 0.01, `${year}, ${viewport.width} px: frame ${shown.toFixed(3)} vs photo ${natural.toFixed(3)}`);
+  // Each year loads once and is resized through the viewports, the years side by side.
+  await Promise.all(
+    years.map(async (year) => {
+      const page = await open(`/trai-he-pima/${year}/`, viewports[0]);
+      for (const viewport of viewports) {
+        await page.setViewportSize(viewport);
+        const covers = await page.$$eval(".bookcover .img", (imgs) =>
+          Promise.all(
+            imgs.map(async (img) => {
+              await img.decode();
+              const r = img.getBoundingClientRect();
+              return { natural: img.naturalWidth / img.naturalHeight, shown: r.width / r.height };
+            }),
+          ),
+        );
+        for (const { natural, shown } of covers) {
+          assert.ok(Math.abs(shown / natural - 1) < 0.01, `${year}, ${viewport.width} px: frame ${shown.toFixed(3)} vs photo ${natural.toFixed(3)}`);
+        }
       }
       await page.context().close();
-    }
-  }
+    }),
+  );
 });

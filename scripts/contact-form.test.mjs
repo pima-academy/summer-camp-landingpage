@@ -2,8 +2,9 @@
 // Pages and assets come from the local server on dist/ (built-site.mjs, offline: anything else
 // is aborted), the endpoint is answered by a Playwright route. Nothing reaches the network, so
 // no real Apps Script is ever called.
-// Runs on the Liên hệ page and home (the block's two uses); every page with the form has the
-// one version.
+// Every page with the form has the one version, so its script is driven on the first of its two
+// uses (the Liên hệ page), and its layout checked on both (Liên hệ and the band on home). The
+// tests run side by side, each in a page of its own.
 // Needs a fresh `npm run build`; skipped when no built page has the form.
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
@@ -82,8 +83,8 @@ async function fillValid(form) {
   await form.locator('[name="message"]').fill("Xin chào PiMA");
 }
 
-for (const path of pages) {
-  describe(`ContactForm (${path})`, { skip }, () => {
+for (const path of pages.slice(0, 1)) {
+  describe(`ContactForm (${path})`, { skip, concurrency: true }, () => {
     test("success: 'Đang gửi…' while sending, then the form hides and the success message shows", async () => {
       let release;
       const held = new Promise((ok) => (release = ok));
@@ -253,7 +254,7 @@ for (const path of pages) {
 }
 
 for (const path of pages) {
-  describe(`ContactForm layout and sent state (${path})`, { skip }, () => {
+  describe(`ContactForm layout and sent state (${path})`, { skip, concurrency: true }, () => {
     test("sent: 'Gửi lời nhắn khác' brings back an empty form", async () => {
       const f = await open(path, { respond: json({ ok: true }) });
       try {
@@ -274,9 +275,9 @@ for (const path of pages) {
     });
 
     test("fields: 48 px tall, no placeholders, two per row (one ≤ 479 px), a visible focus ring", async () => {
-      for (const width of [1440, 820, 390]) {
-        const f = await open(path);
-        try {
+      const f = await open(path);
+      try {
+        for (const width of [1440, 820, 390]) {
           await f.page.setViewportSize({ width, height: 900 });
           const boxes = {};
           for (const field of ["name", "email", "phone", "organization", "message"]) {
@@ -299,9 +300,9 @@ for (const path of pages) {
           await f.page.keyboard.press("Tab");
           const ring = await f.form.locator('[name="email"]').evaluate((el) => getComputedStyle(el).outlineStyle);
           assert.notEqual(ring, "none", `${width} px: focus ring`);
-        } finally {
-          await f.close();
         }
+      } finally {
+        await f.close();
       }
     });
   });

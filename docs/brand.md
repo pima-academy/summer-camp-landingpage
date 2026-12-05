@@ -51,7 +51,7 @@ Secondary colours, for charts, tables, infographics and code highlighting only (
 
 - Every text pair meets WCAG AA: 4.5:1, or 3:1 for large text (24 px and up, or 18.66 px and up at bold).
 - An icon that is a control's only label (hamburger, slider arrows, lightbox close, dropdown caret) meets 3:1 against its background.
-- Check the ratio of any pair outside the table below before using it. `scripts/contrast.test.mjs` checks every text pair of every published page at 390 and 1440 px.
+- Check the ratio of any pair outside the table below before using it. `scripts/contrast.test.mjs` checks every text pair at 390 and 1440 px, on each kind of element (tag and class) of the published pages, on the first page that has it.
 
 ### Text pairs that pass
 
