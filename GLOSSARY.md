@@ -60,6 +60,10 @@ _Avoid_: primitive (for these), plugin
 One of the five backgrounds a section may have (`white`, `surface`, `pale-lime`, `dark-green`, `black-grid`), together with the text colours that pass WCAG AA on it. A card may have any of them but `black-grid`. A section takes it with `Section`'s `tone`, a card with the `data-tone` attribute; neither paints a background of its own.
 _Avoid_: theme, background colour, variant
 
+**Signature element**:
+The one thing on a page a visitor remembers, such as the home hero's sphere or the talent network's "250+". A page has one, and everything around it stays quiet.
+_Avoid_: key moment, highlight, hero element
+
 **Kicker**:
 The short uppercase line above a heading, under a short PiMA Green rule (a tagline or a breadcrumb such as "PiMA academy > giới thiệu"). Not a heading itself.
 _Avoid_: eyebrow, overline, tagline, subheading
