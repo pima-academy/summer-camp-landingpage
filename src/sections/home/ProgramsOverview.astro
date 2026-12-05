@@ -9,9 +9,7 @@
 // id="programs" is the target of the home hero's in-page "#programs" link.
 import { Image } from "astro:assets";
 import blackboard from "../../assets/images/dan-cristian-padure-h3kuhyuce9a-unsplash.avif";
-import BrandName from "../../components/BrandName.astro";
 import Button from "../../components/Button.astro";
-import Kicker from "../../components/Kicker.astro";
 import Section from "../../components/Section.astro";
 import { fluidWidths } from "../../lib/image-widths";
 import { newestCovers, seasonCount } from "../camp-archive/camp-archive";
@@ -52,8 +50,7 @@ const programs = [
 
 <Section name="programs-overview" tone="surface" width="large" spacing="medium" id="programs">
   <div class="head">
-    <Kicker><BrandName /> academy</Kicker>
-    <h2>Các chương trình của chúng tôi</h2>
+    <h2 class="title">Các chương trình của chúng tôi</h2>
     <p>PiMA Academy tổ chức hai chương trình chính: trại hè cho học sinh THPT và các khóa học trực tuyến.</p>
   </div>
   <div class="programs">
@@ -100,6 +97,10 @@ const programs = [
     max-width: var(--width-small);
     margin: 0 auto var(--space-12);
     text-align: center;
+  }
+
+  .title {
+    margin-top: 0;
   }
 
   .programs {

@@ -1,16 +1,15 @@
 ---
-// ContactSection: the contact block, "Liên hệ với PiMA". Left, a kicker, the heading, a lead
+// ContactSection: the contact block, "Liên hệ với PiMA". Left, the heading, an introduction
 // and the channels as ruled rows (email, Facebook, LinkedIn and YouTube as links, the address
 // as text); right, a white card with the ContactForm. A 5/7 grid, one column at ≤ 991 px with
 // the card after the channels. Facts come from site.ts; no phone number (spec #131).
 // Two uses:
 //   variant "band" (default): index, ve-chung-toi, khoa-hoc, trai-he-pima,
-//     blog/[slug] and the gap page detail-course: pale-lime, h2, a topic kicker.
+//     blog/[slug] and the gap page detail-course: pale-lime, h2.
 //   variant "page": lien-he, the page's only section: dark-green, PageTitle (the breadcrumb
 //     and the page's h1 in display type).
 import ContactForm from "../components/ContactForm.astro";
 import Icon from "../components/Icon.astro";
-import Kicker from "../components/Kicker.astro";
 import PageTitle from "../components/PageTitle.astro";
 import Section from "../components/Section.astro";
 import { contact, social } from "../data/site";
@@ -45,10 +44,7 @@ const channels = [
         isPage ? (
           <PageTitle crumb="liên hệ">{title}</PageTitle>
         ) : (
-          <>
-            <Kicker flush>liên hệ</Kicker>
-            <h2 class="title">{title}</h2>
-          </>
+          <h2 class="title">{title}</h2>
         )
       }
       <p class="lead">Gửi email, nhắn tin qua Facebook hoặc để lại lời nhắn cho chúng tôi.</p>
@@ -89,7 +85,7 @@ const channels = [
   }
 
   .title {
-    margin: var(--space-4) 0 var(--space-6);
+    margin: 0 0 var(--space-6);
   }
 
   .lead {
@@ -97,9 +93,14 @@ const channels = [
     margin: 0 0 var(--space-10);
   }
 
-  /* PageTitle's h1 sets no bottom margin: the lead keeps the h2's --space-6 under the title. */
+  /* On the Liên hệ page the paragraph stands under the page's h1, so it is the page's lead
+     (docs/brand.md, Typography); under the band's h2 it is body text. PageTitle's h1 sets no
+     bottom margin, hence the top one. */
   [data-variant="page"] .lead {
-    margin-top: var(--space-6);
+    margin-top: var(--space-8);
+    font-size: var(--font-size-h3);
+    line-height: var(--line-height-h3);
+    text-wrap: pretty;
   }
 
   .rows {
