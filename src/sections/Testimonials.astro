@@ -1,21 +1,22 @@
 ---
-// Testimonials: "Cảm nhận của cựu trại sinh", one quote at a time in a single-slide slider:
-// the quote at h3 size, then avatar, name and roles (testimonials.ts). Used by index and
-// trai-he-pima.
+// Testimonials: "Cảm nhận của cựu trại sinh", one quote at a time in a single-slide slider, on
+// the white tone: the quote at h3 size in a quote bubble (docs/brand.md, Graphic motifs: a
+// pale-lime card with a tail), the tail pointing at the avatar, name and roles under it
+// (testimonials.ts). Used by index and trai-he-pima.
 import { Image } from "astro:assets";
 import Section from "../components/Section.astro";
 import Slider from "../components/Slider.astro";
 import { testimonials } from "./testimonials";
 ---
 
-<Section name="testimonials" tone="pale-lime" width="medium" spacing="medium">
+<Section name="testimonials" width="medium" spacing="medium">
   <h2 class="title">Cảm nhận của cựu trại sinh</h2>
   <Slider layout="single" infinite label="Cảm nhận của cựu trại sinh" arrowStyle="plain">
     {
       testimonials.map((t) => (
         <div>
           <figure class="quote">
-            <blockquote>“{t.quote}”</blockquote>
+            <blockquote data-tone="pale-lime">“{t.quote}”</blockquote>
             <figcaption class="person">
               <Image src={t.avatar} alt="" width={64} densities={[1, 2]} class="avatar-img" />
               <span class="who">
@@ -42,20 +43,37 @@ import { testimonials } from "./testimonials";
   .quote {
     max-width: var(--width-small);
     margin: 0 auto;
-    text-align: center;
   }
 
+  /* The bubble: a card of the pale-lime tone. Its tail is a triangle under its bottom edge, over
+     the avatar, in the bubble's own fill (inherited, so the tone still sets it). */
   .quote blockquote {
-    margin: 0 0 var(--space-6);
+    position: relative;
+    margin: 0 0 var(--space-8);
+    padding: var(--space-8);
+    border-radius: var(--radius);
     font-size: var(--font-size-h3);
     line-height: var(--line-height-h3);
+    text-wrap: pretty;
+  }
+
+  .quote blockquote::after {
+    content: "";
+    position: absolute;
+    /* It starts --space-1 inside the bubble, so no seam shows between the two. */
+    top: calc(100% - var(--space-1));
+    left: var(--space-12);
+    width: var(--space-6);
+    height: var(--space-5);
+    background-color: inherit;
+    clip-path: polygon(0 0, 100% 0, 0 100%);
   }
 
   .person {
-    display: inline-flex;
+    display: flex;
     align-items: center;
     gap: var(--space-4);
-    text-align: left;
+    padding-left: var(--space-8);
   }
 
   .avatar-img {
@@ -83,12 +101,18 @@ import { testimonials } from "./testimonials";
 
   @media screen and (max-width: 767px) {
     .quote blockquote {
+      padding: var(--space-5);
       font-size: var(--font-size-body);
       line-height: var(--line-height-body);
     }
 
+    .quote blockquote::after {
+      left: var(--space-10);
+    }
+
     .person {
       align-items: flex-start;
+      padding-left: var(--space-5);
     }
   }
 </style>

@@ -75,8 +75,8 @@ PiMA Green appears as a fill: buttons, kicker rules, the timeline, the logo, dec
 | `tone` | Background | Text | Used for |
 |---|---|---|---|
 | `white` (default) | `--white` | `--black`, headings `--pima-dark-green` | most sections |
-| `surface` | `--gray-5` | `--black`, headings `--pima-dark-green` | the Khóa học opening (its "Khóa học sắp mở" card `white`), home programmes and blog teaser, the camp overview page's activities and seasons, camp archive projects, Về chúng tôi founder story and experts, the action cards of its vision and mission |
-| `pale-lime` | `--pima-pale-lime` | `--black`, headings `--pima-dark-green` | Về chúng tôi opening, the blog's header (`BlogHeader`), testimonials, the contact block (`ContactSection`), the Về chúng tôi mission card and talent network achievement tiles |
+| `surface` | `--gray-5` | `--black`, headings `--pima-dark-green` | the Khóa học opening (its "Khóa học sắp mở" card `white`), home programmes and blog teaser, partners, the camp overview page's activities and seasons, camp archive projects, Về chúng tôi founder story and experts, the action cards of its vision and mission |
+| `pale-lime` | `--pima-pale-lime` | `--black`, headings `--pima-dark-green` | Về chúng tôi opening, the blog's header (`BlogHeader`), the testimonials' quote bubbles, the contact block (`ContactSection`), the Về chúng tôi mission card and talent network achievement tiles |
 | `dark-green` | `--pima-dark-green` | `--white`, accents `--pima-pale-lime` | home hero, the camp overview page's opening, the Liên hệ page (`ContactSection variant="page"`), the camp archive cover (a card), the Về chúng tôi vision card |
 | `black-grid` (sections only) | `--black` under a square grid of thin `--pima-dark-green` lines | `--white`, large headings `--pima-green`, accents `--pima-pale-lime` | the section that holds the page's signature element (see [Composing a page](#composing-a-page)), at most once a page, never right above the footer, which is black too: Về chúng tôi talent network |
 
