@@ -78,9 +78,11 @@
      same declaration serves every breakpoint. */
   --font-size-display: clamp(2.75rem, 6.4vw, 6.5rem);
   --font-size-display-2: clamp(1.75rem, 4.2vw, 4rem);
-  /* The hero title (the home page's h1): between the two display steps at every width, so no
-     other page's title is larger. */
-  --font-size-hero: clamp(2.25rem, 5vw, 4.75rem);
+  /* The hero title (the home page's h1): between the two display steps up to 1428 px, so no
+     other page's title is larger there. Capped at 60 px so that its last line, "của toán học và
+     ứng dụng", fits the hero's text column (718 px from 1440 px up); past 1428 px a page title
+     (display-2) grows on to 64 px. */
+  --font-size-hero: clamp(2.25rem, 5vw, 3.75rem);
   /* The talent network's achievement tiles: 80 % of -display (the large tile) and of -display-2
      (the others). */
   --font-size-stat-featured: clamp(2.2rem, 5.12vw, 5.2rem);

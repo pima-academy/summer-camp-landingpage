@@ -14,7 +14,11 @@ import Sphere from "../../components/Sphere.astro";
 <Section name="hero" tone="dark-green" width="large" spacing="large">
   <div class="grid">
     <div class="text">
-      <h1 class="title">Khám phá những biên giới mới của toán học và ứng dụng</h1>
+      <h1 class="title">
+        <span>Khám phá những</span> <span>biên giới mới</span> <br class="break" /><span>của toán học</span> <span
+          >và ứng dụng</span
+        >
+      </h1>
       <p class="lead">
         PiMA Academy là tổ chức giáo dục toán học và ứng dụng, khởi đầu năm 2016 từ PiMA (Projects in Mathematics and
         Applications), một dự án của các nhà toán học Việt Nam.
@@ -51,6 +55,14 @@ import Sphere from "../../components/Sphere.astro";
     line-height: var(--line-height-display);
   }
 
+  /* The title breaks only between its phrases: "Khám phá những / biên giới mới / của toán học /
+     và ứng dụng". In two columns the break after "biên giới mới" is forced, so at 1440 px it
+     reads in three lines with "của toán học và ứng dụng" whole; in one column it is dropped and
+     text-wrap: balance gives two lines (tablet) or four (phone). */
+  .title span {
+    white-space: nowrap;
+  }
+
   .lead {
     max-width: 36rem;
     margin: 0 0 var(--space-4);
@@ -75,6 +87,10 @@ import Sphere from "../../components/Sphere.astro";
   @media screen and (max-width: 991px) {
     .grid {
       grid-template-columns: minmax(0, 1fr);
+    }
+
+    .break {
+      display: none;
     }
 
     .art {
