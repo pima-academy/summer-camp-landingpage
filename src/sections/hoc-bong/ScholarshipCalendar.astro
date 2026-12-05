@@ -5,7 +5,8 @@
 // two columns that stay put, the titles and the deadlines. A row per open scholarship in the list's
 // order, however many sources called for it: a bar from its earliest call through its latest
 // deadline, lighter over the days already past, with a dot at the end of every deadline's day and
-// orange up to a deadline that is close. Its deadline column gives the next deadline, the days
+// orange up to a deadline that is close; the days past take the colour of the next deadline, those up
+// to a deadline already over included. Its deadline column gives the next deadline, the days
 // left, and the deadlines of its other sources. A scholarship without a deadline has no bar. Each
 // row links to its card in ScholarshipList (#<id>), whose button leads back to the heading here. At 991 px and below each title and its
 // deadlines stand over its bar, and the days go from edge to edge of the page.
@@ -814,7 +815,10 @@ const rows = open.map((s) => ({
     --lap: calc(var(--bar) / 2);
   }
 
-  .segment[data-state="soon"] {
+  /* A segment whose deadline is over takes the colour of the next deadline's, which comes before it
+     in the markup (latest first): the days past are one colour along the whole bar. */
+  .segment[data-state="soon"],
+  .segment[data-state="soon"] ~ .segment[data-state="over"] {
     --solid: var(--color-background-calendar-soon);
     --past: var(--color-background-calendar-soon-past);
   }
@@ -842,7 +846,7 @@ const rows = open.map((s) => ({
   }
 
   .segment.capped[data-state="over"]::after {
-    background-color: var(--color-background-accent);
+    background-color: var(--solid);
   }
 
   /* The line of today, down the middle of its day and over the rule above the row. */

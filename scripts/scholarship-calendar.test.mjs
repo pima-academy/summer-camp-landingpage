@@ -247,6 +247,25 @@ test("once the first of a scholarship's deadlines is over, it stands by its next
   }
 });
 
+test("the bar up to a deadline that is over has the colour of the next deadline's", { skip }, async () => {
+  const fills = [];
+  for (const [time, state] of [
+    ["2026-12-05T09:00:00+07:00", "ahead"],
+    ["2026-12-10T09:00:00+07:00", "soon"],
+  ]) {
+    const page = await openWithSecondDeadline(time);
+    const segments = await page
+      .locator(".row", { hasText: DONG_HANH })
+      .locator(".segment")
+      .evaluateAll((all) => all.map((s) => [s.dataset.state, getComputedStyle(s).backgroundImage.match(/color\([^)]*\)|rgba?\([^)]*\)/g).join()]));
+    assert.deepEqual(segments.map(([s]) => s), [state, "over"], time);
+    assert.equal(segments[1][1], segments[0][1], `${time}: one colour`);
+    fills.push(segments[1][1]);
+    await page.context().close();
+  }
+  assert.notEqual(fills[0], fills[1], "green while the next deadline is far, orange once it is close");
+});
+
 test("a clock before the snapshot's date changes nothing", { skip }, async () => {
   const page = await openAt("2026-10-01T09:00:00+07:00");
   assert.deepEqual((await shown(page)).today, ["2026-12-01"]);
