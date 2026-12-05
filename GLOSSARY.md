@@ -1,6 +1,6 @@
 # pimavn.com
 
-The PiMA Academy website: first moved off its Webflow export onto a code-only build without changing how it looked (the rebuild), restructured for agents (the refactor), then brought in line with PiMA's brand guidelines (brand alignment).
+The PiMA Academy website: first moved off its Webflow export onto a code-only build without changing how it looked (the rebuild), restructured for agents (the refactor), then brought in line with PiMA's brand guidelines.
 
 ## Language
 
@@ -17,7 +17,7 @@ The product PiMA Academy runs: in full Trại hè Toán học và Ứng dụng P
 _Avoid_: Trại hè Toán học PiMA, PiMA camp, trại hè (alone, as a name)
 
 **Old site**:
-The Webflow export in `site/`, as served at pimavn.com before the switch-over. The reference for what the rebuild had to look like; once brand alignment starts, only an archive.
+The Webflow export in `site/`, as served at pimavn.com before the switch-over. The reference for what the rebuild had to look like; now only an archive.
 _Avoid_: legacy site, current site, baseline
 
 **Jekyll site**:
@@ -45,7 +45,7 @@ PiMA's rules for how the brand looks on the website (naming, logo, colour, typog
 _Avoid_: style guide, design system, brand book
 
 **Section**:
-A full-width band of a page with one purpose (hero, partners, press, contact form). A page is an ordered list of sections; brand alignment keeps that list, a redesign changes it.
+A full-width band of a page with one purpose (hero, partners, press, contact form). A page is an ordered list of sections.
 _Avoid_: block, module, row
 
 **Primitive**:
@@ -57,8 +57,16 @@ A reusable component with behaviour or a fixed structure of its own but no brand
 _Avoid_: primitive (for these), plugin
 
 **Tone**:
-One of the four backgrounds a section or a card may have (`white`, `surface`, `pale-lime`, `dark-green`), together with the text colours that pass WCAG AA on it. A section takes it with `Section`'s `tone`, a card with the `data-tone` attribute; neither paints a background of its own.
+One of the five backgrounds a section may have (`white`, `surface`, `pale-lime`, `dark-green`, `black-grid`), together with the text colours that pass WCAG AA on it. A card may have any of them but `black-grid`. A section takes it with `Section`'s `tone`, a card with the `data-tone` attribute; neither paints a background of its own.
 _Avoid_: theme, background colour, variant
+
+**Signature element**:
+The one thing on a page a visitor remembers, such as the home hero's sphere or the talent network's "250+". A page has one, and everything around it stays quiet.
+_Avoid_: key moment, highlight, hero element
+
+**Sphere**:
+The home hero's figure and the home page's signature element: a snub dodecahedron, the solid of PiMA's symbol, turning over a square of grid that takes its projection from above.
+_Avoid_: globe, ball, 3D model, snub
 
 **Kicker**:
 The short uppercase line above a heading, under a short PiMA Green rule (a tagline or a breadcrumb such as "PiMA academy > giới thiệu"). Not a heading itself.
@@ -105,20 +113,8 @@ One of the places a camp year was held (Hà Nội, TP.HCM), each with its own da
 _Avoid_: site, location, branch
 
 **Refactor**:
-The restructuring of the rebuild's code between the rebuild and brand alignment, so that an agent changes one section by reading one file: scoped CSS, one tokens file, section files, a fixed set of primitives. It aims to change nothing visible; small drift is accepted, broken behaviour is not.
+The restructuring of the rebuild's code after the rebuild, so that an agent changes one section by reading one file: scoped CSS, one tokens file, section files, a fixed set of primitives. It aims to change nothing visible; small drift is accepted, broken behaviour is not.
 _Avoid_: cleanup, rewrite, migration (for this phase)
-
-**Brand alignment**:
-A change that brings a page's look in line with the brand guidelines (colour, type weight and size, heading style, corner radius, logo, icons, spacing) while keeping its structure: the same sections in the same order, the same grid, the same content.
-_Avoid_: redesign, restyle, polish
-
-**Redesign**:
-Any change to a page's structure: adding, removing or reordering sections, changing a layout grid, a new component or a new page. Deferred to a separate effort after brand alignment.
-_Avoid_: design tweak, cleanup
-
-**Change log**:
-The one GitHub issue, in Vietnamese, that tells PiMA in plain words what the redesign changed on each page compared with before, with screenshots before and after. Written for readers who are not developers.
-_Avoid_: release notes, changelog (the file), diff
 
 **Expert**:
 A person from outside PiMA who taught, spoke or advised at a PiMA activity ("chuyên gia đồng hành"), named with the title and post they had then. The website names only experts PiMA knows agreed to be shown.
@@ -129,7 +125,7 @@ PiMA's alumni, mentors and organizers taken together ("mạng lưới nhân tài
 _Avoid_: community (also covers learners and followers), members, alumni (only one part of it)
 
 **Design defect**:
-A flaw in the site's design (not a bug, not missing content) noticed along the way and logged for the redesign rather than fixed.
+A flaw in the site's design (not a bug, not missing content) noticed along the way and logged rather than fixed on the spot.
 _Avoid_: design bug, UX issue
 
 **Content gap**:

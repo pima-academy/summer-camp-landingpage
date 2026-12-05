@@ -77,13 +77,29 @@ test("docTokens finds each --token once and skips dashes", () => {
   ]);
 });
 
-test("every --token named in docs/brand.md exists in tokens.css", () => {
+/** The tokens a Markdown text marks as not in tokens.css yet, as "`--font-size-x` (planned)". */
+const plannedTokens = (md) => [...new Set([...md.matchAll(/`(--[a-z][a-z0-9]*(?:-[a-z0-9]+)*)` \(planned\)/g)].map(([, name]) => name))];
+
+test("plannedTokens finds only the tokens marked (planned)", () => {
+  assert.deepEqual(plannedTokens("`--font-size-x` (planned), `--gray-1`, then `--font-size-x` (planned) and --gray-2 (planned)."), [
+    "--font-size-x",
+  ]);
+});
+
+test("every --token named in docs/brand.md exists in tokens.css or is marked (planned)", () => {
   const path = join(root, "docs/brand.md");
   assert.ok(existsSync(path), "docs/brand.md is missing");
   const named = docTokens(readFileSync(path, "utf8"));
   assert.ok(named.length > 0, "docs/brand.md names no token");
   const declared = tokenNames(tokensCss);
-  assert.deepEqual(named.filter((name) => !declared.has(name)), []);
+  const planned = new Set(plannedTokens(readFileSync(path, "utf8")));
+  assert.deepEqual(named.filter((name) => !declared.has(name) && !planned.has(name)), []);
+});
+
+test("a token marked (planned) in docs/brand.md is not in tokens.css yet: the mark goes when the token lands", () => {
+  const declared = tokenNames(tokensCss);
+  const planned = plannedTokens(readFileSync(join(root, "docs/brand.md"), "utf8"));
+  assert.deepEqual(planned.filter((name) => declared.has(name)), []);
 });
 
 test("CLAUDE.md's Building UI section starts by sending agents to docs/brand.md", () => {

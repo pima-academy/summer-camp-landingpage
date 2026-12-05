@@ -1,10 +1,11 @@
 # Brand guidelines
 
-How PiMA looks on this site: naming, colour, type, shapes, logo, icons, photos and data graphics. Every rule names its colour, weight, size or radius by token; the values live only in `src/styles/tokens.css`.
+How PiMA looks on this site: naming, colour, type, shapes, graphic motifs, page composition, motion, logo, icons, photos and data graphics. Every rule names its colour, weight, size or radius by token; the values live only in `src/styles/tokens.css`.
 
 ## Using these rules
 
 - Colours below are brand palette tokens (`--pima-green`, `--gray-1`, …). Component CSS uses role tokens such as `--color-text`, and each role token points at a palette token in `tokens.css`. When no role token fits, add one there that points at the palette, named by its role.
+- A token marked (planned) is not in `tokens.css` yet. The first change that uses it adds it there and removes the mark; `scripts/brand.test.mjs` checks both.
 - Readability decides every conflict: a pair that fails the contrast rule is replaced, whatever another rule says.
 - PiMA Green carries the brand. Every page shows it, as a fill (see [PiMA Green](#pima-green)).
 
@@ -50,7 +51,7 @@ Secondary colours, for charts, tables, infographics and code highlighting only (
 
 - Every text pair meets WCAG AA: 4.5:1, or 3:1 for large text (24 px and up, or 18.66 px and up at bold).
 - An icon that is a control's only label (hamburger, slider arrows, lightbox close, dropdown caret) meets 3:1 against its background.
-- Check the ratio of any pair outside the table below before using it. `scripts/contrast.test.mjs` checks every text pair of every aligned page at 390 and 1440 px.
+- Check the ratio of any pair outside the table below before using it. `scripts/contrast.test.mjs` checks every text pair of every published page at 390 and 1440 px.
 
 ### Text pairs that pass
 
@@ -65,18 +66,21 @@ Secondary colours, for charts, tables, infographics and code highlighting only (
 
 ### PiMA Green
 
-PiMA Green appears as a fill: buttons, kicker rules, the timeline, the logo, decorative icons, icon circles on black, and the footer's column headings on black. As text it is too light on white, `--gray-5` and Pale Lime, and white text on it is too light as well. So green text on a light background is `--pima-dark-green`, and text on a PiMA Green fill is `--black`.
+PiMA Green appears as a fill: buttons, kicker rules, the timeline, the logo, decorative icons, icon circles on black, and, on black, the footer's column headings and the large headings of the `black-grid` tone. As text it is too light on white, `--gray-5` and Pale Lime, and white text on it is too light as well. So green text on a light background is `--pima-dark-green`, and text on a PiMA Green fill is `--black`.
 
 ## Sections, buttons and footer
 
-`Section` takes a `tone`, which sets the background and the passing text colours on it. A section whose background is none of these takes the nearest one. A section never sets its own background, and neither does a card: a card with a fill of its own takes one of the four tones with the `data-tone` attribute (`surface` cards on white, `white` cards on Pale Lime or surface). Every tone declares the full set of text, link, icon and focus roles, so a card reads as its tone wherever it sits (a Pale Lime tag on the dark-green cover keeps black text). Only small marks that are no tone keep a fill of their own, from a role token: the timeline's axis and dots. `scripts/sections.test.mjs` checks.
+`Section` takes a `tone`, which sets the background and the passing text colours on it. A section whose background is none of these takes the nearest one. A section never sets its own background, and neither does a card: a card with a fill of its own takes one of the four card tones (every tone but `black-grid`) with the `data-tone` attribute (`surface` cards on white, `white` cards on Pale Lime or surface). Every tone declares the full set of text, link, icon and focus roles, so a card reads as its tone wherever it sits (a Pale Lime tag on the dark-green cover keeps black text). Only small marks that are no tone keep a fill of their own, from a role token: the timeline's axis and dots, the four squares (see [Graphic motifs](#graphic-motifs)). `scripts/sections.test.mjs` checks.
 
 | `tone` | Background | Text | Used for |
 |---|---|---|---|
 | `white` (default) | `--white` | `--black`, headings `--pima-dark-green` | most sections |
-| `surface` | `--gray-5` | `--black`, headings `--pima-dark-green` | the Khóa học opening (its "Khóa học sắp mở" card `white`), home programmes and blog teaser, the camp overview page's activities and seasons, camp archive projects, Về chúng tôi founder story and experts, the action cards of its vision and mission |
-| `pale-lime` | `--pima-pale-lime` | `--black`, headings `--pima-dark-green` | Về chúng tôi opening, the blog's header (`BlogHeader`), testimonials, the contact block (`ContactSection`), the Về chúng tôi mission card and talent network achievement tiles |
-| `dark-green` | `--pima-dark-green` | `--white`, accents `--pima-pale-lime` | home hero, the camp overview page's opening, Về chúng tôi talent network, the Liên hệ page (`ContactSection variant="page"`), the camp archive cover (a card), the Về chúng tôi vision card |
+| `surface` | `--gray-5` | `--black`, headings `--pima-dark-green` | the Khóa học opening (its "Khóa học sắp mở" card `white`), home programmes and blog teaser, partners, the camp overview page's activities and seasons, camp archive projects, Về chúng tôi founder story and experts, the action cards of its vision and mission |
+| `pale-lime` | `--pima-pale-lime` | `--black`, headings `--pima-dark-green` | Về chúng tôi opening, the blog's header (`BlogHeader`), the testimonials' quote bubbles, the contact block (`ContactSection`), the Về chúng tôi mission card and talent network achievement tiles |
+| `dark-green` | `--pima-dark-green` | `--white`, accents `--pima-pale-lime` | home hero, the camp overview page's opening, the Liên hệ page (`ContactSection variant="page"`), the camp archive cover (a card), the Về chúng tôi vision card |
+| `black-grid` (sections only) | `--black` under a square grid of thin `--pima-dark-green` lines | `--white`, large headings `--pima-green`, accents `--pima-pale-lime` | the section that holds the page's signature element (see [Composing a page](#composing-a-page)), at most once a page, never right above the footer, which is black too: Về chúng tôi talent network |
+
+`Section` draws the grid and the four squares of `black-grid` itself. Axe cannot rate text over the grid, so `scripts/contrast.test.mjs` checks each of its text roles against both colours of the ground, the black and the lines.
 
 `Button` takes a `variant`. Every button has `--radius` corners and `--font-weight-bold` text.
 
@@ -84,7 +88,7 @@ PiMA Green appears as a fill: buttons, kicker rules, the timeline, the logo, dec
 |---|---|---|
 | `primary` | `--pima-green` fill, `--black` text; `--pima-dark-green` fill, `--white` text on hover | `white`, `surface`, `pale-lime` |
 | `secondary` | `--black` fill, `--white` text | `white`, `surface`, `pale-lime` |
-| `on-dark` | `--pima-pale-lime` fill, `--black` text | `dark-green` |
+| `on-dark` | `--pima-pale-lime` fill, `--black` text | `dark-green`, `black-grid` |
 | `link` | text with a chevron icon, in the surrounding text colour | any tone |
 
 The footer is a `--black` band: column headings `--pima-green`, text and links `--gray-4`, logo as in [Placement](#placement).
@@ -106,6 +110,8 @@ The footer is a `--black` band: column headings `--pima-green`, text and links `
 | Role | Size | Line height | Weight | Colour |
 |---|---|---|---|---|
 | h1 | `--font-size-h1` | `--line-height-h1` | `--font-weight-h1` (extrabold) | `--pima-dark-green` |
+| Hero title (the home page's h1 only) | `--font-size-hero`, between `--font-size-display-2` and `--font-size-display`, so that no other page's title is larger | `--line-height-display` | `--font-weight-black`, `--letter-spacing-display` | a text role of its tone |
+| Lead (the paragraph under a page's h1, one a page; a paragraph under a section's h2 is body text) | `--font-size-h3` | `--line-height-h3` | regular | `--color-text` |
 | h2 | `--font-size-h2` | `--line-height-h2` | `--font-weight-h2` (extrabold) | `--pima-dark-green` |
 | h3 | `--font-size-h3` | `--line-height-h3` | `--font-weight-h3` (extrabold) | `--black`, `--white` on dark |
 | Body | `--font-size-body` | `--line-height-body` | regular | `--black` |
@@ -135,10 +141,38 @@ The footer is a `--black` band: column headings `--pima-green`, text and links `
 ## Shapes
 
 - One corner radius, `--radius`, for buttons, cards, panels, inputs, tags, menus and every photo and video, portraits and avatars included. Base CSS gives every `img` `--radius`.
-- Square corners for full-width bands (sections, the footer), rules and dividers (the kicker rule too), chart bars and legend swatches.
+- Square corners for full-width bands (sections, the footer), rules and dividers (the kicker rule too), chart bars, legend swatches and the four squares (see [Graphic motifs](#graphic-motifs)).
 - The only other radius token, `--radius-circle`, is for shapes that are not photos: icon circles, the timeline's dots, the slider's dots and arrows.
 - Logos (PiMA's, partners', newspapers', universities') are never rounded or cropped: the logo's `img` carries `data-logo`, which base CSS keeps square, and a logo in a fixed box takes `object-fit: contain`.
-- `scripts/radius.test.mjs` checks every aligned page: `--radius` or a circle on any rounded element, `--radius` on every photo, square logos.
+- `scripts/radius.test.mjs` checks every published page: `--radius` or a circle on any rounded element, `--radius` on every photo, square logos.
+
+## Graphic motifs
+
+PiMA's look is mathematical. A page's main sections carry it through these motifs, not through colour alone.
+
+- **Square grid**: the ground of the `black-grid` tone, or thin `--gray-4` lines behind a figure on white. Never behind body text on a light tone.
+- **Four squares** (■■■■): a row of four small `--pima-green` squares, bottom left of a `black-grid` section. Nowhere else.
+- **Step numbers** (`01.`): only where the order is real, such as selection rounds or chapters. A big number is a figure (`250+`), never a step.
+- **Mathematical figures**: function graphs, node-and-edge graphs, plane geometry, wireframe solids.
+  - Drawn as SVG or canvas, in one text or accent role colour.
+  - An inline `<svg>` that is a figure, not an icon, carries `data-figure` (`scripts/icons.test.mjs` lets no other past `Icon`). The first is the home hero's `Sphere`: a snub dodecahedron, the solid of PiMA's symbol, over a square of grid that takes its projection.
+  - Mathematically correct: a curve is plotted from its function, a solid from its vertices.
+  - Related to the section's content, at most one per section, never behind text.
+  - Detailed illustrations come from PiMA's design team.
+- **Quote bubbles**: a testimonial may be a `pale-lime` card with a tail, on `white` or `surface`.
+
+## Composing a page
+
+- Each page has one signature element, the thing a visitor remembers (on the home page, the hero's sphere; on the camp overview page, the newest camp year's poster; on Về chúng tôi, the talent network's "250+"). Everything around it stays quiet.
+- The `black-grid` tone, where a page uses it, is the tone of the section that holds the signature element. A page may have a signature element and no `black-grid` section.
+- Two neighbouring sections do not share the same layout.
+- A kicker adds something its heading does not say. Otherwise leave it out.
+
+## Motion
+
+- Content shows at once: no scroll reveal, no marquee.
+- Motion answers an action, or belongs to the page's signature element. Two kinds that run on their own stay, since they pause under the pointer and on keyboard focus: a slider's autoplay and the crossfade of the home page's camp photo.
+- When the visitor's device asks for reduced motion (`prefers-reduced-motion`), nothing moves on its own: the signature element is still shown, but stands still.
 
 ## Logo
 

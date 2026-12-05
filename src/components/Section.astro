@@ -13,9 +13,13 @@
     spacing none 0 | small --space-12 (--space-8 ≤ 767) | medium --space-20 (--space-16
             ≤ 991, --space-12 ≤ 767) (default) | large --space-28 (--space-24 ≤ 991,
             --space-16 ≤ 767), top and bottom
-    tone    white (default) | surface | pale-lime | dark-green: the band's background and
-            the text, heading, accent, link and focus colours that pass WCAG AA on it
-            (docs/brand.md, "Sections, buttons and footer"). A section never sets its own
+    tone    white (default) | surface | pale-lime | dark-green | black-grid: the band's
+            background and the text, heading, accent, link and focus colours that pass WCAG
+            AA on it (docs/brand.md, "Sections, buttons and footer"). black-grid is black
+            under a square grid of thin lines, for the section that holds the page's
+            signature element, at most once a page and never for a card; it draws the four
+            squares at its bottom left itself (docs/brand.md, "Graphic motifs") and takes
+            `spacing` medium or large, which leaves them room. A section never sets its own
             background. Inside the section, use the role tokens (--color-text,
             --color-text-heading, --color-text-accent, --color-text-muted, --color-link): every
             tone declares the full set (the dark-green tone the `-on-dark` values, the light
@@ -44,7 +48,7 @@ interface Props extends HTMLAttributes<"section"> {
   /** Vertical padding of the content column. */
   spacing?: "none" | "small" | "medium" | "large";
   /** Background and the passing text colours on it. */
-  tone?: "white" | "surface" | "pale-lime" | "dark-green";
+  tone?: "white" | "surface" | "pale-lime" | "dark-green" | "black-grid";
 }
 
 const {
@@ -124,6 +128,48 @@ const {
     background-color: var(--color-background-dark-green);
   }
 
+  /* Black-grid tone (the Về chúng tôi talent network): the dark-green tone's roles, with large
+     headings in PiMA Green, on black under a square grid of 1 px lines, --space-12 a cell. */
+  :global([data-tone="black-grid"]) {
+    --color-text: var(--color-text-on-dark);
+    --color-text-heading: var(--color-text-on-black-grid-heading);
+    --color-text-accent: var(--color-text-on-dark-accent);
+    --color-text-muted: var(--color-text-on-dark-muted);
+    --color-link: var(--color-link-on-dark);
+    --color-link-hover: var(--color-link-on-dark-hover);
+    --color-icon-control: var(--color-text-on-dark);
+    --color-icon-circle: var(--color-icon-circle-on-dark);
+    --color-icon-circle-glyph: var(--color-icon-circle-glyph-on-dark);
+    --color-focus-ring: var(--color-focus-ring-on-dark);
+    background-color: var(--color-background-black-grid);
+    background-image:
+      linear-gradient(to right, var(--color-border-black-grid) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--color-border-black-grid) 1px, transparent 1px);
+    background-size: var(--space-12) var(--space-12);
+    background-position: center top;
+  }
+
+  /* The four squares: a row of four PiMA Green squares at the bottom left of the black-grid
+     section's column, inside its bottom padding. Square corners, a fill from a role token. */
+  .band[data-tone="black-grid"] .column {
+    position: relative;
+  }
+
+  .band[data-tone="black-grid"] .column::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: var(--space-10);
+    width: calc(4 * var(--space-3) + 3 * var(--space-2));
+    height: var(--space-3);
+    background-image: linear-gradient(to right, var(--color-background-accent) var(--space-3), transparent var(--space-3));
+    background-size: calc(var(--space-3) + var(--space-2)) 100%;
+  }
+
+  .band[data-tone="black-grid"] .column[data-width="medium"]::after {
+    left: var(--gutter-medium);
+  }
+
   .band {
     padding-left: var(--gutter-page);
     padding-right: var(--gutter-page);
@@ -177,6 +223,10 @@ const {
   }
 
   @media screen and (max-width: 767px) {
+    .band[data-tone="black-grid"] .column::after {
+      bottom: var(--space-6);
+    }
+
     .column[data-spacing="small"] {
       padding-top: var(--space-8);
       padding-bottom: var(--space-8);

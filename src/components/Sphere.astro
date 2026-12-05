@@ -1,0 +1,202 @@
+---
+/*
+  Sphere: the home page's signature element (docs/brand.md, "Composing a page"), drawn by Hero
+  only. A snub dodecahedron, the solid of PiMA's symbol, turns slowly over a square of
+  isometric grid that takes its projection from above, drawn as that view: the edges seen from
+  above, and fainter the hidden ones. Decoration: aria-hidden, no control, no text.
+
+  One SVG in currentColor, set to the accent text role. The geometry is src/lib/snub-dodecahedron.ts
+  and every line of a frame comes from src/lib/sphere-drawing.ts: the first frame is rendered
+  here at build time, so the figure shows without JS, and the script below draws the next ones.
+  It is the one inline <svg> outside Icon (scripts/icons.test.mjs lets data-figure="sphere"
+  through): a figure, not an icon. Strokes do not scale with the figure, so lines keep their weight on a phone.
+
+  Behaviour (script below):
+  - It turns on its own, and stands still under prefers-reduced-motion and while off screen.
+  - With a mouse or a pen, a drag turns it and it keeps turning a moment after the release;
+    the face under the pointer is filled, on the solid and in the projection, with rays from
+    its corners down to the floor. A finger does nothing, so the page scrolls as usual.
+*/
+import { START, VIEW, draw, floor } from "../lib/sphere-drawing";
+
+const first = draw(START);
+---
+
+<div class="sphere" aria-hidden="true" data-sphere>
+  <svg class="figure" data-figure="sphere" viewBox={`0 0 ${VIEW} ${VIEW}`} fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+    <path class="stroke" d={floor.grid} stroke-width="0.75" stroke-opacity="0.3"></path>
+    <path class="stroke" d={floor.rim} stroke-width="1" stroke-opacity="0.75"></path>
+    <polygon class="stroke" data-part="outline" points={first.outline} fill="currentColor" fill-opacity="0.09" stroke-width="1.1" stroke-opacity="0.75"
+    ></polygon>
+    <path class="stroke" data-part="hidden" d={first.hidden} stroke-width="0.5" stroke-opacity="0.14"></path>
+    <path class="stroke" data-part="seen" d={first.seen} stroke-width="0.7" stroke-opacity="0.5"></path>
+    <polygon data-part="mark-on-floor" points="" fill="currentColor" fill-opacity="0.55" stroke="none"></polygon>
+    <path class="stroke" data-part="rays" d={first.rays} stroke-width="0.75" stroke-opacity="0.55" stroke-dasharray="3.5 3.5"></path>
+    <g data-part="edges">
+      {first.edges.map((e) => <line class="stroke" x1={e.x1} y1={e.y1} x2={e.x2} y2={e.y2} stroke-opacity={e.opacity} stroke-width={e.width} />)}
+    </g>
+    <polygon data-part="mark" points="" fill="currentColor" fill-opacity="0.92" stroke="none"></polygon>
+  </svg>
+</div>
+
+<script>
+  import { RADIUS, START, VIEW, draw, ease, faceAt, outermost, spin, turn, type Frame, type Mat3 } from "../lib/sphere-drawing";
+
+  const SPIN = 0.13; // rad/s on its own
+  const COAST = 0.9; // seconds a drag's turn takes to die out
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  function setup(root: HTMLElement) {
+    const svg = root.querySelector("svg")!;
+    const part = (name: string) => svg.querySelector(`[data-part="${name}"]`)!;
+    const lines = [...part("edges").children];
+    const outline = part("outline");
+    const hidden = part("hidden");
+    const seen = part("seen");
+    const rays = part("rays");
+    const mark = part("mark");
+    const markOnFloor = part("mark-on-floor");
+
+    let orientation: Mat3 = START;
+    let tips = outermost(orientation);
+    let coast = [0, 0]; // rad/s about the screen's x and y, left over from a drag
+    let spinning = reducedMotion.matches ? 0 : 1; // 0 to 1: how much of the idle spin is on
+    let dragging = false;
+    let last: { x: number; y: number; time: number } | null = null;
+    let pointer: { x: number; y: number } | null = null; // in viewBox units, a mouse or pen over the figure
+    let onScreen = true;
+    let running = false;
+    let previous = 0;
+    let painted: { orientation: Mat3; marked: number } | null = null;
+
+    function paint(frame: Frame) {
+      frame.edges.forEach((e, i) => {
+        const line = lines[i];
+        line.setAttribute("x1", e.x1);
+        line.setAttribute("y1", e.y1);
+        line.setAttribute("x2", e.x2);
+        line.setAttribute("y2", e.y2);
+        line.setAttribute("stroke-opacity", e.opacity);
+        line.setAttribute("stroke-width", e.width);
+      });
+      outline.setAttribute("points", frame.outline);
+      hidden.setAttribute("d", frame.hidden);
+      seen.setAttribute("d", frame.seen);
+      rays.setAttribute("d", frame.rays);
+      mark.setAttribute("points", frame.mark);
+      markOnFloor.setAttribute("points", frame.markOnFloor);
+    }
+
+    function tick(now: number) {
+      if (!running) return;
+      requestAnimationFrame(tick);
+      const dt = Math.min(0.05, (now - previous) / 1000);
+      previous = now;
+
+      // A drag's leftover turn dies out, then the idle spin comes back.
+      if (!dragging && (coast[0] || coast[1])) {
+        orientation = turn(orientation, coast[0] * dt, coast[1] * dt);
+        const left = Math.exp(-dt / COAST);
+        coast = Math.hypot(coast[0], coast[1]) < 0.01 ? [0, 0] : [coast[0] * left, coast[1] * left];
+      }
+      const free = !dragging && Math.hypot(coast[0], coast[1]) < 0.2 && !reducedMotion.matches;
+      spinning += ((free ? 1 : 0) - spinning) * (1 - Math.exp(-dt / 0.8));
+      if (spinning > 0.001) orientation = spin(orientation, SPIN * spinning * dt);
+
+      const marked = pointer && !dragging ? faceAt(orientation, pointer.x, pointer.y) : -1;
+      const goal = outermost(orientation);
+      const settled = goal.every((w, i) => Math.hypot(w[0] - tips[i][0], w[1] - tips[i][1], w[2] - tips[i][2]) < 1e-3);
+      // Nothing moved since the last frame (reduced motion, or a still solid): nothing to draw.
+      if (painted && painted.orientation === orientation && painted.marked === marked && settled) return;
+      tips = settled ? goal : ease(tips, goal, 1 - Math.exp(-dt / 0.1));
+      paint(draw(orientation, marked, tips));
+      painted = { orientation, marked };
+    }
+
+    function run() {
+      const should = onScreen && !document.hidden;
+      if (should && !running) {
+        running = true;
+        previous = performance.now();
+        requestAnimationFrame(tick);
+      } else if (!should) running = false;
+    }
+
+    // Only a mouse or a pen turns the solid and marks a face: a finger scrolls the page.
+    const fine = (e: PointerEvent) => e.pointerType !== "touch";
+    window.addEventListener("pointermove", (e) => {
+      if (!fine(e)) return;
+      const box = svg.getBoundingClientRect();
+      const x = ((e.clientX - box.left) * VIEW) / box.width;
+      const y = ((e.clientY - box.top) * VIEW) / box.height;
+      pointer = x >= 0 && x <= VIEW && y >= 0 && y <= VIEW ? { x, y } : null;
+      if (!dragging || !last) return;
+      // Radians per CSS px such that the solid's surface follows the pointer.
+      const step = VIEW / box.width / RADIUS;
+      const turnX = (e.clientY - last.y) * step;
+      const turnY = (e.clientX - last.x) * step;
+      orientation = turn(orientation, turnX, turnY);
+      const seconds = Math.max(1, e.timeStamp - last.time) / 1000;
+      coast = [coast[0] * 0.6 + (turnX / seconds) * 0.4, coast[1] * 0.6 + (turnY / seconds) * 0.4];
+      last = { x: e.clientX, y: e.clientY, time: e.timeStamp };
+    });
+    svg.addEventListener("pointerdown", (e) => {
+      if (!fine(e) || e.button !== 0) return;
+      dragging = true;
+      coast = [0, 0];
+      last = { x: e.clientX, y: e.clientY, time: e.timeStamp };
+      svg.setPointerCapture(e.pointerId);
+      root.toggleAttribute("data-dragging", true);
+    });
+    const release = (e: PointerEvent) => {
+      if (!dragging) return;
+      dragging = false;
+      root.toggleAttribute("data-dragging", false);
+      // A pointer that rested before the release leaves no turn behind.
+      if (!last || e.timeStamp - last.time > 90) coast = [0, 0];
+    };
+    window.addEventListener("pointerup", release);
+    window.addEventListener("pointercancel", release);
+    document.documentElement.addEventListener("pointerleave", () => (pointer = null));
+
+    new IntersectionObserver((entries) => {
+      onScreen = entries.at(-1)!.isIntersecting;
+      run();
+    }).observe(root);
+    document.addEventListener("visibilitychange", run);
+    run();
+  }
+
+  document.querySelectorAll<HTMLElement>("[data-sphere]").forEach(setup);
+</script>
+
+<style>
+  /* Line art in the accent colour, painted like an icon: in currentColor. */
+  .sphere {
+    width: 100%;
+    aspect-ratio: 1;
+    color: var(--color-text-accent);
+    user-select: none;
+  }
+
+  .figure {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  /* Stroke widths are CSS px at every size of the figure. */
+  .stroke {
+    vector-effect: non-scaling-stroke;
+  }
+
+  /* A mouse or a pen can turn the solid. */
+  .figure {
+    cursor: grab;
+  }
+
+  .sphere[data-dragging] .figure {
+    cursor: grabbing;
+  }
+</style>

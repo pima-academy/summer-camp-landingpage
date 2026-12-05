@@ -19,6 +19,8 @@ const aligned = walk(join(root, "src"))
   .filter((p) => /\.(astro|ts)$/.test(p))
   .map((p) => [p, readFileSync(join(root, p), "utf8")]);
 const iconComponent = "src/components/Icon.astro";
+// The home hero's sphere is a mathematical figure, not an icon: the one other inline <svg>.
+const figureComponent = "src/components/Sphere.astro";
 const cataloguePage = "src/pages/catalogue/[...path].astro";
 
 // The old raster and SVG icons (the inventory's icon list), all deleted.
@@ -59,7 +61,7 @@ test("every icon file draws in currentColor only, outline icons at stroke 1.5 on
 test("no file draws an icon itself: no inline <svg>, no old icon image", () => {
   for (const [path, text] of aligned) {
     if (path === iconComponent) continue;
-    assert.doesNotMatch(text, /<svg[\s>]/, `${path} has an inline <svg>: use <Icon>`);
+    if (path !== figureComponent) assert.doesNotMatch(text, /<svg[\s>]/, `${path} has an inline <svg>: use <Icon>`);
     for (const old of OLD_ICONS) assert.ok(!text.includes(`/${old}`), `${path} imports ${old}: use <Icon>`);
   }
 });
@@ -86,11 +88,12 @@ const pages = builtUrls;
 const KATEX_SVG_PARENT =
   /<span class="(?:katex-[\w-]+|svg-align|hide-tail|stretchy)\b[^"]*"[^>]*>$|<span class="pstrut" style="height:[\d.]+em;"><\/span><span style="(?:width|height):[\d.]+em;(?:width|height):[\d.]+em;">$/;
 
-test("every <svg> on a published page is an Icon (or part of a formula)", { skip }, () => {
+test("every <svg> on a published page is an Icon (or the home hero's figure, or part of a formula)", { skip }, () => {
   for (const page of pages()) {
     const html = builtFile(page);
     for (const { 0: svg, index } of html.matchAll(/<svg\b[^>]*>/g)) {
       if (page.startsWith("/blog/") && KATEX_SVG_PARENT.test(html.slice(Math.max(0, index - 200), index))) continue;
+      if (page === "/" && /\bdata-figure="sphere"/.test(svg)) continue;
       assert.match(svg, /\bdata-icon="[\w-]+"/, `${page}: ${svg.slice(0, 120)}`);
     }
   }

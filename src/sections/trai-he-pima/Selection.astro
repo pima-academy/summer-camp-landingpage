@@ -1,12 +1,12 @@
 ---
 // Selection: "Tuyển chọn trại sinh", how the 2025 and 2026 camp years selected campers, from the
 // removed recruitment pages of those years (spec #140; PiMA is asked to confirm it in #130,
-// question 6). A 4/8 grid: kicker, h2 and who may apply left; right, the two rounds as a
-// numbered pair of columns (a real sequence) under a PiMA Green rule, then a line leading to the
+// question 6). A 4/8 grid: h2 and who may apply left; right, the two rounds as a pair of
+// columns under a PiMA Green rule, each under its step number (docs/brand.md, Graphic motifs:
+// the order is real; the list itself tells a screen reader the order), then a line leading to the
 // latest entrance exam: the PDF on Drive of the newest camp year whose archive lists one. No
 // cost, intake, scholarship or phone number. Used by trai-he-pima only.
 import Button from "../../components/Button.astro";
-import Kicker from "../../components/Kicker.astro";
 import Section from "../../components/Section.astro";
 import { campYears } from "../camp-archive/camp-years";
 
@@ -16,12 +16,10 @@ const examPdf = examYear?.entranceExam?.flatMap((d) => d.files).find((f) => f.la
 
 const rounds = [
   {
-    step: "Vòng 1",
     title: "Vòng đơn",
     text: "Học sinh hoàn thành đơn ứng tuyển và đề tuyển sinh. Ban tổ chức thông báo kết quả vòng đơn.",
   },
   {
-    step: "Vòng 2",
     title: "Vòng phỏng vấn",
     text: "Học sinh qua vòng đơn tham gia phỏng vấn, trực tuyến ở mùa trại 2026. Ban tổ chức thông báo kết quả tuyển sinh sau vòng này.",
   },
@@ -31,7 +29,6 @@ const rounds = [
 <Section name="selection" width="large" spacing="medium" id="tuyen-chon">
   <div class="grid">
     <div>
-      <Kicker flush>tuyển chọn</Kicker>
       <h2 class="title">Tuyển chọn trại sinh</h2>
       <p class="who">
         Trại hè dành cho học sinh THPT trong và ngoài nước. Ở hai mùa trại 2025 và 2026, trại sinh được tuyển chọn qua
@@ -41,9 +38,9 @@ const rounds = [
     <div>
       <ol role="list" class="rounds">
         {
-          rounds.map((r) => (
+          rounds.map((r, i) => (
             <li class="round">
-              <span class="step">{r.step}</span>
+              <span class="step" aria-hidden="true">{String(i + 1).padStart(2, "0")}.</span>
               <h3 class="round-title">{r.title}</h3>
               <p class="round-text">{r.text}</p>
             </li>
@@ -72,7 +69,7 @@ const rounds = [
   }
 
   .title {
-    margin: var(--space-4) 0;
+    margin: 0 0 var(--space-4);
   }
 
   .who {
@@ -95,12 +92,16 @@ const rounds = [
 
   .step {
     display: block;
-    color: var(--color-text-accent);
-    font-weight: var(--font-weight-extrabold);
+    color: var(--color-text-heading);
+    font-size: var(--font-size-display-2);
+    font-weight: var(--font-weight-black);
+    letter-spacing: var(--letter-spacing-display);
+    line-height: var(--line-height-display);
+    font-variant-numeric: tabular-nums;
   }
 
   .round-title {
-    margin: var(--space-1) 0 var(--space-3);
+    margin: var(--space-3) 0;
   }
 
   .round-text {

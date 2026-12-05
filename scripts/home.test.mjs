@@ -79,10 +79,10 @@ test("every image is an optimized asset with its size", { skip }, () => {
   }
 });
 
-test("the hero: dark-green, kicker, the h1, the lead, two buttons, and no photo", { skip }, () => {
+test("the hero: dark-green, no kicker, the h1, the lead, two buttons, and no photo", { skip }, () => {
   const hero = sectionOf("hero");
   assert.match(hero, /data-tone="dark-green"/);
-  assert.match(textOf(hero.match(/<p\b[^>]*class="kicker[^>]*>[\s\S]*?<\/p>/)?.[0] ?? ""), /^PiMA Academy$/i);
+  assert.doesNotMatch(hero, /class="kicker/, "the lead already names PiMA Academy");
   assert.equal(textOf(hero.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/)?.[1] ?? ""), "Khám phá những biên giới mới của toán học và ứng dụng");
   assert.match(textOf(hero), /PiMA Academy là tổ chức giáo dục toán học và ứng dụng, khởi đầu năm 2016 từ PiMA \(Projects in Mathematics and Applications\)/);
   const links = linksIn(hero).map(({ href, text }) => [href, text]);
@@ -90,7 +90,19 @@ test("the hero: dark-green, kicker, the h1, the lead, two buttons, and no photo"
     ["#programs", "Xem các chương trình"],
     ["/ve-chung-toi/", "Về PiMA Academy"],
   ]);
-  assert.doesNotMatch(hero, /<img\b/, "the sphere is a CSS mask, not an image");
+  assert.doesNotMatch(hero, /<img\b/, "the sphere is a drawing, not an image");
+});
+
+test("the hero's sphere is drawn at build time: its first frame shows without JS, as decoration", { skip }, () => {
+  const sphere = sectionOf("hero").match(/<div\b[^>]*data-sphere[\s\S]*?<\/svg>/)?.[0] ?? "";
+  assert.match(sphere, /^<div\b[^>]*aria-hidden="true"/, "decoration: hidden from assistive technology");
+  assert.equal(sphere.match(/<line\b/g)?.length, 150, "the snub dodecahedron's 150 edges");
+  for (const part of ["outline", "seen", "hidden", "rays"]) {
+    assert.match(sphere, new RegExp(`data-part="${part}"[^>]*\\b(points|d)="[\\dM]`), `the projection's ${part}`);
+  }
+  for (const [, attr, value] of sphere.matchAll(/\b(fill|stroke)="([^"]*)"/g)) {
+    assert.ok(["currentColor", "none"].includes(value), `${attr}="${value}": one role colour, through currentColor`);
+  }
 });
 
 // The expected posts come from the content folder's front matter, not from the page: adding a
