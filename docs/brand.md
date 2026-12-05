@@ -155,6 +155,7 @@ PiMA's look is mathematical. A page's main sections carry it through these motif
 - **Step numbers** (`01.`): only where the order is real, such as selection rounds or chapters. A big number is a figure (`250+`), never a step.
 - **Mathematical figures**: function graphs, node-and-edge graphs, plane geometry, wireframe solids.
   - Drawn as SVG or canvas, in one text or accent role colour.
+  - An inline `<svg>` that is a figure, not an icon, carries `data-figure` (`scripts/icons.test.mjs` lets no other past `Icon`). The first is the home hero's `Sphere`: a snub dodecahedron, the solid of PiMA's symbol, over a square of grid that takes its projection.
   - Mathematically correct: a curve is plotted from its function, a solid from its vertices.
   - Related to the section's content, at most one per section, never behind text.
   - Detailed illustrations come from PiMA's design team.

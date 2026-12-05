@@ -3,15 +3,15 @@
 // slogan) as the hero title, the report's what-PiMA-is text (ch. 02), its first sentence as the
 // lead and its second as body text, a button to #programs and a link to Về chúng tôi. No
 // kicker: the lead names PiMA Academy. Used by index only.
-// At right, bleeding off the band, the report's geodesic sphere line art: a white-on-transparent
-// PNG (src/assets/images/sphere-mask.png) used as a CSS mask over currentColor, set to
-// --color-text-accent, so its colour stays a role token. Under the text at ≤ 991 px, smaller
-// at ≤ 767 px so the impact figures come up sooner on a phone. No photo.
+// At right, in its column, the page's signature element: the Sphere, a snub dodecahedron that
+// turns over a square of grid and casts its projection on it. Under the text at ≤ 991 px,
+// smaller at ≤ 767 px so the impact figures come up sooner on a phone. No photo.
 import Button from "../../components/Button.astro";
 import Section from "../../components/Section.astro";
+import Sphere from "../../components/Sphere.astro";
 ---
 
-<Section name="hero" tone="dark-green" width="large" spacing="large" class="hero">
+<Section name="hero" tone="dark-green" width="large" spacing="large">
   <div class="grid">
     <div class="text">
       <h1 class="title">Khám phá những biên giới mới của toán học và ứng dụng</h1>
@@ -27,17 +27,13 @@ import Section from "../../components/Section.astro";
         <Button href="/ve-chung-toi/" variant="link">Về PiMA Academy</Button>
       </div>
     </div>
-    <div class="art" aria-hidden="true"></div>
+    <div class="art">
+      <Sphere />
+    </div>
   </div>
 </Section>
 
 <style>
-  /* The sphere's box is wider than its column: its grid runs off the band's right edge, while
-     the sphere itself (the box's left three quarters) stays inside it from 992 px up. */
-  .hero {
-    overflow: clip;
-  }
-
   .grid {
     display: grid;
     grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
@@ -74,15 +70,6 @@ import Section from "../../components/Section.astro";
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-8);
-  }
-
-  /* Line art in the accent colour, painted like an icon: in currentColor, through the mask. */
-  .art {
-    width: 125%;
-    aspect-ratio: 1;
-    color: var(--color-text-accent);
-    background-color: currentColor;
-    mask: url("../../assets/images/sphere-mask.png") center / contain no-repeat;
   }
 
   @media screen and (max-width: 991px) {

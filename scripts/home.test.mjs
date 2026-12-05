@@ -90,7 +90,19 @@ test("the hero: dark-green, no kicker, the h1, the lead, two buttons, and no pho
     ["#programs", "Xem các chương trình"],
     ["/ve-chung-toi/", "Về PiMA Academy"],
   ]);
-  assert.doesNotMatch(hero, /<img\b/, "the sphere is a CSS mask, not an image");
+  assert.doesNotMatch(hero, /<img\b/, "the sphere is a drawing, not an image");
+});
+
+test("the hero's sphere is drawn at build time: its first frame shows without JS, as decoration", { skip }, () => {
+  const sphere = sectionOf("hero").match(/<div\b[^>]*data-sphere[\s\S]*?<\/svg>/)?.[0] ?? "";
+  assert.match(sphere, /^<div\b[^>]*aria-hidden="true"/, "decoration: hidden from assistive technology");
+  assert.equal(sphere.match(/<line\b/g)?.length, 150, "the snub dodecahedron's 150 edges");
+  for (const part of ["outline", "seen", "hidden", "rays"]) {
+    assert.match(sphere, new RegExp(`data-part="${part}"[^>]*\\b(points|d)="[\\dM]`), `the projection's ${part}`);
+  }
+  for (const [, attr, value] of sphere.matchAll(/\b(fill|stroke)="([^"]*)"/g)) {
+    assert.ok(["currentColor", "none"].includes(value), `${attr}="${value}": one role colour, through currentColor`);
+  }
 });
 
 // The expected posts come from the content folder's front matter, not from the page: adding a

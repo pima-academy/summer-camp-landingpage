@@ -64,6 +64,10 @@ _Avoid_: theme, background colour, variant
 The one thing on a page a visitor remembers, such as the home hero's sphere or the talent network's "250+". A page has one, and everything around it stays quiet.
 _Avoid_: key moment, highlight, hero element
 
+**Sphere**:
+The home hero's figure and the home page's signature element: a snub dodecahedron, the solid of PiMA's symbol, turning over a square of grid that takes its projection from above.
+_Avoid_: globe, ball, 3D model, snub
+
 **Kicker**:
 The short uppercase line above a heading, under a short PiMA Green rule (a tagline or a breadcrumb such as "PiMA academy > giới thiệu"). Not a heading itself.
 _Avoid_: eyebrow, overline, tagline, subheading
