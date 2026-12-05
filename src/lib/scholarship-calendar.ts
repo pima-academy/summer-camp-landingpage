@@ -1,7 +1,8 @@
 // The scholarship calendar's arithmetic (GLOSSARY, ADR 0008): which days it covers, where a
-// scholarship's bar lies on them and what its row says on a given day; and what the same
-// scholarship's row in the list below says of its deadlines (`dueOf`). Pure and small, since it
-// runs twice: at build time, as of the snapshot's date (src/lib/scholarship-snapshot.ts,
+// scholarship's bar lies on them and what its row says on a given day; what the same scholarship's
+// row in the list below says of its deadlines, amounts and levels (`dueOf`, `amountsOf`, `levelsOf`); and
+// the order of the open and the closed ones (`byNextDeadline`, `byLatestDeadline`). Pure and small, since it runs twice: at build time, as
+// of the snapshot's date (src/lib/scholarship-snapshot.ts,
 // src/sections/hoc-bong/ScholarshipCalendar.astro, ScholarshipList.astro), and in the visitor's
 // browser, as of the real date (those sections' scripts). Tested by
 // scripts/scholarship-calendar.test.mjs.
@@ -35,6 +36,27 @@ export function calendarDays(start: string, latest?: string): number {
 
 /** Whether a scholarship still takes applications on `today`: no deadline is stated, or the latest is not over. */
 export const isOpen = (deadlines: string[], today: string) => (deadlines.at(-1) ?? today) >= today;
+
+/** What the order of the scholarships goes by. */
+interface Dated {
+  title: string;
+  deadlines: string[];
+}
+
+const byTitle = (a: Dated, b: Dated) => a.title.localeCompare(b.title, "vi");
+
+/** The order of the open scholarships on `today`: nearest deadline still ahead first, those without one last, ties by title. */
+export const byNextDeadline = (today: string) => (a: Dated, b: Dated) => {
+  const [nextA, nextB] = [a, b].map((s) => s.deadlines.find((d) => d >= today));
+  if (nextA === nextB) return byTitle(a, b);
+  if (!nextA) return 1;
+  if (!nextB) return -1;
+  return nextA < nextB ? -1 : 1;
+};
+
+/** The order of the closed scholarships: latest deadline first, ties by title. */
+export const byLatestDeadline = (a: Dated, b: Dated) =>
+  b.deadlines.at(-1)!.localeCompare(a.deadlines.at(-1)!) || byTitle(a, b);
 
 /** Where `date` starts in a calendar of `days` days from `start`; undefined when it is not one of them. */
 export function dayOf(date: string, start: string, days: number): number | undefined {
@@ -126,6 +148,59 @@ export function dueOf(deadlines: string[], today: string) {
     state: deadlineState(date, today),
     countdown: ahead.length ? countdownOf(daysBetween(today, date)) : "",
     others: others.length ? `Nguồn khác: ${others.map(dayMonthYear).join(", ")}` : "",
+  };
+}
+
+/** The levels of study, as the list words them. */
+export const LEVELS = { undergraduate: "Đại học", graduate: "Sau đại học" };
+export type Level = keyof typeof LEVELS;
+export const LEVEL_KEYS = Object.keys(LEVELS) as Level[];
+
+/** What one source states of a scholarship, as far as its row in the list gives it. */
+export interface ListingFacts {
+  deadline?: string;
+  amount?: string;
+  level?: Level;
+}
+
+/**
+ * The listings a scholarship's row in the list speaks of on `today`: those that are not over, or every
+ * one once the scholarship is closed. In the order the row gives their deadlines (`dueOf`): first the
+ * one whose deadline it gives first, then by deadline, those without one last.
+ */
+function listingsOn(listings: ListingFacts[], today: string): ListingFacts[] {
+  const deadlines = listings.flatMap((l) => l.deadline ?? []).sort();
+  const first = dueOf(deadlines, today)?.date;
+  const left = isOpen(deadlines, today) ? listings.filter((l) => !l.deadline || l.deadline >= today) : listings;
+  const place = (l: ListingFacts) => (l.deadline === first ? "" : (l.deadline ?? "9999"));
+  return [...left].sort((a, b) => place(a).localeCompare(place(b)));
+}
+
+/**
+ * The amounts a scholarship's row in the list gives on `today`, each once: the first beside the
+ * deadline the row gives first, the others as "Nguồn khác: 5.000.000 VND" (`listingsOn`). When none of
+ * those listings states one, the amounts of every listing; empty when none does.
+ */
+export function amountsOf(listings: ListingFacts[], today: string): string[] {
+  const stated = (from: ListingFacts[]) => [...new Set(from.flatMap((l) => l.amount ?? []))];
+  const now = stated(listingsOn(listings, today));
+  return (now.length ? now : stated(listings)).map((amount, i) => (i ? `Nguồn khác: ${amount}` : amount));
+}
+
+/**
+ * The levels a scholarship's row in the list is for on `today`, by the same listings (`listingsOn`).
+ *
+ * - `words`: every level they state, "Đại học, Sau đại học"; when they state none, those of every
+ *   listing; "" when none does.
+ * - `filter`: the levels the list's filter shows the row under: both when one of them states none.
+ */
+export function levelsOf(listings: ListingFacts[], today: string) {
+  const now = listingsOn(listings, today);
+  const stated = (from: ListingFacts[]) => LEVEL_KEYS.filter((key) => from.some((l) => l.level === key));
+  const levels = stated(now);
+  return {
+    words: (levels.length ? levels : stated(listings)).map((key) => LEVELS[key]).join(", "),
+    filter: now.every((l) => l.level) ? levels : LEVEL_KEYS,
   };
 }
 

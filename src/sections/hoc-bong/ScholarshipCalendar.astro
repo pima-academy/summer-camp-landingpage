@@ -5,15 +5,17 @@
 // two columns that stay put, the titles and the deadlines. A row per open scholarship in the list's
 // order, however many sources called for it: a bar from its earliest call through its latest
 // deadline, lighter over the days already past, with a dot at the end of every deadline's day and
-// orange up to a deadline that is close. Its deadline column gives the next deadline, the days
+// orange up to a deadline that is close; the days past take the colour of the next deadline, those up
+// to a deadline already over included. Its deadline column gives the next deadline, the days
 // left, and the deadlines of its other sources. A scholarship without a deadline has no bar. Each
 // row links to its card in ScholarshipList (#<id>), whose button leads back to the heading here. At 991 px and below each title and its
 // deadlines stand over its bar, and the days go from edge to edge of the page.
 //
-// Built as of the snapshot's date, then brought to the real date in Vietnam by the script below: the
-// line of today, the countdowns and colours; a scholarship whose last deadline is over since leaves
-// the calendar, and its card moves to the list's closed group. The days shown and the order stay
-// the build's. The same script pages the days by the week, and pins the head (months, days, paging)
+// Built as of the snapshot's date, then brought to the real date in Vietnam by the script below, and to
+// each later one on which the page is still open (src/lib/real-date.ts): the line of today, the countdowns and colours; a scholarship whose last deadline is over since leaves
+// the calendar, and its card moves to the list's closed group; the others, here and in the list, take
+// that day's order, since a scholarship's next deadline may be a later one by then. The days shown
+// stay the build's. The same script pages the days by the week, and pins the head (months, days, paging)
 // under the site nav while the rows scroll by. The places and words are
 // src/lib/scholarship-calendar.ts. Used by hoc-bong only.
 import Icon from "../../components/Icon.astro";
@@ -186,25 +188,24 @@ const rows = open.map((s) => ({
 }
 
 <script>
-  import { dayOf, deadlineState, isOpen, summaryOf, wordsOf } from "../../lib/scholarship-calendar";
-  import { vietnamDate } from "../../lib/vietnam-date";
+  import { byLatestDeadline, byNextDeadline, dayOf, deadlineState, isOpen, summaryOf, wordsOf } from "../../lib/scholarship-calendar";
+  import { onEachDate } from "../../lib/real-date";
 
   const section = document.querySelector<HTMLElement>("[data-section=scholarship-calendar]");
   const chart = section?.querySelector<HTMLElement>("[data-start]");
 
   if (section && chart) {
-    // Never before the snapshot's date: a clock set wrong must not reopen what the build closed.
-    const now = vietnamDate(Date.now());
-    const today = now > chart.dataset.today! ? now : chart.dataset.today!;
-    if (today !== chart.dataset.today) bringTo(section, chart, today);
-    page(chart, pin(chart));
+    const showToday = page(chart, pin(chart));
+    onEachDate(chart.dataset.today!, (today) => {
+      bringTo(section, chart, today);
+      showToday();
+    });
   }
 
-  /** Brings the calendar, and the list's two groups, from the snapshot's date to `today`. */
+  /** Brings the calendar, and the list's two groups, to `today` from the snapshot's date or an earlier one it was brought to. */
   function bringTo(section: HTMLElement, chart: HTMLElement, today: string) {
     const start = chart.dataset.start!;
     const days = Number(chart.dataset.days);
-    chart.dataset.today = today;
     for (const day of chart.querySelectorAll<HTMLElement>("[data-day]")) {
       const number = day.querySelector<HTMLElement>(".number")!;
       if (day.dataset.day === today) number.dataset.tone = "dark-green";
@@ -215,16 +216,24 @@ const rows = open.map((s) => ({
     chart.style.setProperty("--calendar-today", String(place === undefined ? days : place + 0.5));
     chart.toggleAttribute("data-after", place === undefined);
 
-    const ended: { card: HTMLElement; deadline: string }[] = [];
-    const left: string[][] = [];
+    /** A scholarship's place in the calendar (`item`) and in the list (`card`). */
+    type Entry = { title: string; deadlines: string[]; item: HTMLElement; card: HTMLElement };
+    const ended: Entry[] = [];
+    const left: Entry[] = [];
     for (const row of chart.querySelectorAll<HTMLAnchorElement>(".row")) {
       const deadlines = row.dataset.deadlines!.split(" ").filter(Boolean);
+      const entry = {
+        title: row.querySelector(".text")!.textContent!,
+        deadlines,
+        item: row.parentElement!,
+        card: document.getElementById(row.hash.slice(1))!,
+      };
       if (!isOpen(deadlines, today)) {
-        ended.push({ card: document.getElementById(row.hash.slice(1))!, deadline: deadlines.at(-1)! });
-        row.parentElement!.remove();
+        ended.push(entry);
+        entry.item.remove();
         continue;
       }
-      left.push(deadlines);
+      left.push(entry);
       const due = wordsOf(deadlines, today, start, days);
       if (!due) continue;
       const countdown = row.querySelector<HTMLElement>("[data-countdown]")!;
@@ -236,12 +245,16 @@ const rows = open.map((s) => ({
         segment.dataset.state = deadlineState(segment.dataset.deadline!, today);
       }
     }
-    section.querySelector("[data-summary]")!.textContent = summaryOf(left, today);
+    section.querySelector("[data-summary]")!.textContent = summaryOf(left.map((e) => e.deadlines), today);
+
+    const group = (name: string) => document.querySelector<HTMLElement>(`[data-group=${name}]`)!;
+    left.sort(byNextDeadline(today));
+    chart.querySelector(".rows")!.append(...left.map((e) => e.item));
+    group("open").querySelector("ul")!.append(...left.map((e) => e.card));
     if (!ended.length) return;
 
-    // They ended after every scholarship the build closed, so they come first, latest deadline first.
-    ended.sort((a, b) => b.deadline.localeCompare(a.deadline));
-    const group = (name: string) => document.querySelector<HTMLElement>(`[data-group=${name}]`)!;
+    // They ended after every scholarship closed before, so they come first.
+    ended.sort(byLatestDeadline);
     group("closed").querySelector("ul")!.prepend(...ended.map((e) => e.card));
     group("closed").hidden = false;
     if (!left.length) {
@@ -283,7 +296,8 @@ const rows = open.map((s) => ({
 
   /**
    * The paging: two arrows that move the days by a week, and "Hôm nay", back to the week of today.
-   * `leader` is the box to scroll.
+   * `leader` is the box to scroll. Returns what shows the week of today once the calendar is at a new
+   * date, unless the reader has moved the days elsewhere.
    */
   function page(chart: HTMLElement, leader: () => HTMLElement) {
     const pager = chart.querySelector<HTMLElement>("[data-pager]")!;
@@ -296,22 +310,42 @@ const rows = open.map((s) => ({
       const today = chart.hasAttribute("data-after") ? 0 : parseFloat(chart.style.getPropertyValue("--calendar-today"));
       return Math.min(Math.floor(today / 7) * week(), end());
     };
-    const behavior = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
     const update = () => {
       const at = leader().scrollLeft;
       for (const arrow of arrows) arrow.setAttribute("aria-disabled", String(arrow.dataset.step === "1" ? at >= end() - 1 : at <= 1));
       reset.hidden = Math.abs(at - home()) <= 1;
     };
 
+    /** Where the days are on their way to; undefined once they stand still. */
+    let goal: number | undefined;
+    let still = 0;
+    /** The days stand still once this was not called for a while: not every browser in use has `scrollend`. */
+    const moving = () => {
+      clearTimeout(still);
+      still = window.setTimeout(() => (goal = undefined), 150);
+    };
+    const go = (left: number) => {
+      goal = Math.min(Math.max(left, 0), end());
+      leader().scrollTo({ left: goal, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      moving();
+    };
+
+    // Pressed again on the way, an arrow goes a week on from the goal, not from wherever the days are by then.
     for (const arrow of arrows) {
-      arrow.addEventListener("click", () => leader().scrollBy({ left: Number(arrow.dataset.step) * week(), behavior: behavior() }));
+      arrow.addEventListener("click", () => go((goal ?? leader().scrollLeft) + Number(arrow.dataset.step) * week()));
     }
-    reset.addEventListener("click", () => leader().scrollTo({ left: home(), behavior: behavior() }));
-    chart.addEventListener("scroll", update, { passive: true, capture: true });
+    reset.addEventListener("click", () => go(home()));
+    const scrolled = () => {
+      update();
+      moving();
+    };
+    chart.addEventListener("scroll", scrolled, { passive: true, capture: true });
     addEventListener("resize", update);
     pager.hidden = false;
-    leader().scrollLeft = home();
-    update();
+    return () => {
+      if (reset.hidden) leader().scrollLeft = home();
+      update();
+    };
   }
 </script>
 
@@ -639,6 +673,14 @@ const rows = open.map((s) => ({
     display: none;
   }
 
+  /* The paging stands in the scroller's scroll padding, which Chrome takes for out of view: to focus a
+     button there it would scroll to the first day. The margins put it beside the titles, in view. */
+  .pager button {
+    --fixed: calc(var(--ring) + var(--names) + var(--gap));
+    scroll-margin-right: var(--fixed);
+    scroll-margin-left: calc(-1 * var(--fixed));
+  }
+
   .pair {
     display: flex;
   }
@@ -801,7 +843,10 @@ const rows = open.map((s) => ({
     --lap: calc(var(--bar) / 2);
   }
 
-  .segment[data-state="soon"] {
+  /* A segment whose deadline is over takes the colour of the next deadline's, which comes before it
+     in the markup (latest first): the days past are one colour along the whole bar. */
+  .segment[data-state="soon"],
+  .segment[data-state="soon"] ~ .segment[data-state="over"] {
     --solid: var(--color-background-calendar-soon);
     --past: var(--color-background-calendar-soon-past);
   }
@@ -829,7 +874,7 @@ const rows = open.map((s) => ({
   }
 
   .segment.capped[data-state="over"]::after {
-    background-color: var(--color-background-accent);
+    background-color: var(--solid);
   }
 
   /* The line of today, down the middle of its day and over the rule above the row. */
@@ -1045,6 +1090,10 @@ const rows = open.map((s) => ({
     .pager {
       flex-direction: row-reverse;
       padding-left: var(--space-3);
+    }
+
+    .pager button {
+      scroll-margin: 0;
     }
 
     .month-name {

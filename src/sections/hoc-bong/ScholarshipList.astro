@@ -6,19 +6,19 @@
 // below the head is gone and every fact stands after its label.
 //
 // A row is the target of its calendar row (its id is the scholarship's). It gives what a reader
-// compares: the first source's amount, with the other sources' wordings under it; every level its
-// sources state; the next deadline with the calendar's countdown, then the other sources'
-// (dueOf). Unfolded, it gives a line per source (entriesOf) on the table's own columns: the
+// compares: the amount of the source with the next deadline, with the other sources' wordings under it
+// (amountsOf); every level its sources state (levelsOf); that deadline with the calendar's countdown,
+// then the other sources' (dueOf). An open row speaks of the sources that are not over. Unfolded, it gives a line per source (entriesOf) on the table's own columns: the
 // source's name and its call as "Xem thông báo" with its date under the title, and beside them the
 // facts that source gave where they differ between sources, who may apply, its schools, and its
 // updates and results under their own titles. Every value is snapshot text, rendered as plain text
 // (never set:html).
 //
-// The calendar's script moves a row to the closed group once its last deadline is over
-// (ScholarshipCalendar; `data-group`, `data-empty`, the group's first `ul`), so what a closed row
-// looks like hangs on its group, never on where the build put it. The script here brings the
-// countdowns and the tabs' numbers to the real date after it, switches the tabs, filters, and goes
-// to the row the address names. Without JavaScript both groups show, one under the other.
+// ScholarshipCalendar's script moves a row to the closed group once its last deadline is over, and puts the
+// open ones in the order of the real date (`data-group`, `data-empty`, the group's first `ul`), so
+// what a closed row looks like hangs on its group, never on where the build put it. The script here
+// brings the rows' facts and the tabs' numbers to the same date after it (src/lib/real-date.ts), switches
+// the tabs, filters, and goes to the row the address names. Without JavaScript both groups show, one under the other.
 //
 // A button stays in the window's lower right corner from the middle of the calendar to the end of
 // the list, and leads back to the top of the calendar to choose another scholarship. Used by
@@ -26,7 +26,7 @@
 import Button from "../../components/Button.astro";
 import Icon from "../../components/Icon.astro";
 import Section from "../../components/Section.astro";
-import { dueOf } from "../../lib/scholarship-calendar";
+import { amountsOf, dueOf, LEVEL_KEYS, LEVELS, levelsOf } from "../../lib/scholarship-calendar";
 import type { ListedScholarship } from "../../lib/scholarship-snapshot";
 import { dayMonthYear } from "../../lib/vietnam-date";
 import type { ListedScholarships } from "./scholarships";
@@ -38,11 +38,6 @@ interface Props {
 
 const { open, closed, today } = Astro.props.list;
 
-type Listing = ListedScholarship["listings"][number];
-type Level = NonNullable<Listing["level"]>;
-
-const LEVELS: Record<Level, string> = { undergraduate: "Đại học", graduate: "Sau đại học" };
-const LEVEL_KEYS = Object.keys(LEVELS) as Level[];
 const KINDS = { call: "Thông báo", update: "Cập nhật", result: "Kết quả" };
 
 /** What a cell says when no source states its fact. */
@@ -77,8 +72,8 @@ const entriesOf = (s: ListedScholarship) => [
 
 /** One row: what its listings say together, then its entries. */
 const rowOf = (s: ListedScholarship) => {
-  const [amount, ...otherAmounts] = [...new Set(s.listings.flatMap((l) => l.amount ?? []))];
-  const levels = LEVEL_KEYS.filter((key) => s.listings.some((l) => l.level === key));
+  const amounts = amountsOf(s.listings, today);
+  const levels = levelsOf(s.listings, today);
   return {
     id: s.id,
     // A span of years ("2026-2027") never breaks at its hyphen, as in the calendar.
@@ -86,13 +81,11 @@ const rowOf = (s: ListedScholarship) => {
     provider: s.provider,
     deadlines: s.deadlines,
     due: dueOf(s.deadlines, today),
-    /** The first listing's amount, then the other listings' wordings. */
-    amount,
-    otherAmounts,
-    /** Every level its listings state. */
+    /** What `amountsOf` and `levelsOf` take of the listings, for the script. */
+    listings: JSON.stringify(s.listings.map(({ deadline, amount, level }) => ({ deadline, amount, level }))),
+    /** A place per amount its listings state: on another date the row may give more of them than now. */
+    amounts: [...new Set(s.listings.flatMap((l) => l.amount ?? []))].map((_, i) => amounts[i] ?? ""),
     levels,
-    /** The levels the filter shows it for: both when a listing states none. */
-    filterLevels: s.listings.every((l) => l.level) ? levels : LEVEL_KEYS,
     entries: entriesOf(s),
   };
 };
@@ -103,7 +96,7 @@ const groups = [
 ];
 
 /** The filter is worth its room only when there is something to tell apart. */
-const filterable = new Set(groups.flatMap((g) => g.rows.flatMap((r) => r.levels))).size > 1;
+const filterable = LEVEL_KEYS.every((key) => [...open, ...closed].some((s) => s.listings.some((l) => l.level === key)));
 ---
 
 <Section name="scholarship-list" width="large" spacing="medium" class="list">
@@ -169,7 +162,7 @@ const filterable = new Set(groups.flatMap((g) => g.rows.flatMap((r) => r.levels)
             </p>
             <ul role="list" class="rows">
               {rows.map((s) => (
-                <li id={s.id} data-deadlines={s.deadlines.join(" ")} data-state={s.due?.state} data-levels={s.filterLevels.join(" ")}>
+                <li id={s.id} data-deadlines={s.deadlines.join(" ")} data-listings={s.listings} data-state={s.due?.state} data-levels={s.levels.filter.join(" ")}>
                   <details>
                     <summary class="summary">
                       <span class="name">
@@ -177,10 +170,19 @@ const filterable = new Set(groups.flatMap((g) => g.rows.flatMap((r) => r.levels)
                         {s.provider && <span class="provider">{s.provider}</span>}
                       </span>{" "}
                       <span class="facts">
-                        <span class:list={["fact", { absent: !s.amount }]}>
+                        <span class:list={["fact", { absent: !s.amounts.length }]}>
                           <span class="label">Giá trị</span>{" "}
                           <span class="value">
-                            {s.amount ?? (
+                            {s.amounts.length ? (
+                              s.amounts.map((amount, k) => (
+                                <>
+                                  {" "}
+                                  <span class:list={{ other: k > 0 }} data-amount>
+                                    {amount}
+                                  </span>
+                                </>
+                              ))
+                            ) : (
                               <>
                                 <span class="none" aria-hidden="true">
                                   –
@@ -188,19 +190,13 @@ const filterable = new Set(groups.flatMap((g) => g.rows.flatMap((r) => r.levels)
                                 <span class="unseen">{NOT_STATED}</span>
                               </>
                             )}
-                            {s.otherAmounts.map((other) => (
-                              <>
-                                {" "}
-                                <span class="other">Nguồn khác: {other}</span>
-                              </>
-                            ))}
                           </span>
                         </span>{" "}
-                        <span class:list={["fact", { absent: !s.levels.length }]}>
+                        <span class:list={["fact", { absent: !s.levels.words }]}>
                           <span class="label">Bậc học</span>{" "}
                           <span class="value">
-                            {s.levels.length ? (
-                              s.levels.map((key) => LEVELS[key]).join(", ")
+                            {s.levels.words ? (
+                              <span data-level-words>{s.levels.words}</span>
                             ) : (
                               <>
                                 <span class="none" aria-hidden="true">
@@ -320,8 +316,9 @@ const filterable = new Set(groups.flatMap((g) => g.rows.flatMap((r) => r.levels)
 </Section>
 
 <script>
-  import { dueOf } from "../../lib/scholarship-calendar";
-  import { dayMonthYear, vietnamDate } from "../../lib/vietnam-date";
+  import { amountsOf, dueOf, levelsOf } from "../../lib/scholarship-calendar";
+  import { onEachDate } from "../../lib/real-date";
+  import { dayMonthYear } from "../../lib/vietnam-date";
 
   const section = document.querySelector<HTMLElement>("[data-section=scholarship-list]");
   const table = section?.querySelector<HTMLElement>("[data-today]");
@@ -367,11 +364,18 @@ const filterable = new Set(groups.flatMap((g) => g.rows.flatMap((r) => r.levels)
       }
     };
 
-    /** Brings every row's deadline, countdown and colour to `today`. */
+    /** Brings every row's amounts, levels, deadline, countdown and colour to `today`. */
     const bringTo = (today: string) => {
       for (const row of rowsOf(section)) {
         const due = dueOf(row.dataset.deadlines!.split(" ").filter(Boolean), today);
         if (!due) continue;
+        const listings = JSON.parse(row.dataset.listings!);
+        const amounts = amountsOf(listings, today);
+        for (const [i, place] of row.querySelectorAll("[data-amount]").entries()) place.textContent = amounts[i] ?? "";
+        const levels = levelsOf(listings, today);
+        row.dataset.levels = levels.filter.join(" ");
+        const words = row.querySelector("[data-level-words]");
+        if (words) words.textContent = levels.words;
         row.dataset.state = due.state;
         const date = row.querySelector<HTMLTimeElement>("[data-due]")!;
         date.dateTime = due.date;
@@ -392,11 +396,11 @@ const filterable = new Set(groups.flatMap((g) => g.rows.flatMap((r) => r.levels)
       row.scrollIntoView();
     };
 
-    /** Shows the button back to the calendar once the calendar's middle has gone under the nav; never when it has no row left. */
+    /** Shows the button back to the calendar once the calendar's middle has gone under the nav. */
     const offerCalendar = () => {
       const back = section.querySelector<HTMLElement>("[data-back]");
       const calendar = document.querySelector<HTMLElement>("[data-section=scholarship-calendar]");
-      if (!back || !calendar || calendar.hidden) return;
+      if (!back || !calendar) return;
       // Seen from the nav down without end, the calendar is half in view when its middle is at the nav.
       const nav = document.querySelector<HTMLElement>("header")!.offsetHeight;
       new IntersectionObserver((entries) => back.toggleAttribute("data-away", entries.at(-1)!.intersectionRatio >= 0.5), {
@@ -406,10 +410,11 @@ const filterable = new Set(groups.flatMap((g) => g.rows.flatMap((r) => r.levels)
     };
 
     for (const tab of tabs) tab.addEventListener("click", () => show(tab.dataset.tab!));
-    // Arrow keys move between the tabs, as on any tab list.
-    section.querySelector("[data-tabs]")!.addEventListener("keydown", (event) => {
+    // Arrow keys move between the tabs, as on any tab list; with a modifier they are the browser's (Alt+← goes back).
+    section.querySelector<HTMLElement>("[data-tabs]")!.addEventListener("keydown", (event) => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       const at = tabs.findIndex((tab) => tab.getAttribute("aria-selected") === "true");
-      const to = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: tabs.length - 1 }[(event as KeyboardEvent).key];
+      const to = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: tabs.length - 1 }[event.key];
       if (to === undefined) return;
       event.preventDefault();
       show(tabs[(to + tabs.length) % tabs.length].dataset.tab!, true);
@@ -417,15 +422,23 @@ const filterable = new Set(groups.flatMap((g) => g.rows.flatMap((r) => r.levels)
     for (const button of levels) button.addEventListener("click", () => filter(button.dataset.level!));
     for (const button of section.querySelectorAll("[data-level-reset]")) button.addEventListener("click", () => filter(""));
 
-    // After the calendar's script, which moves the rows that ended since the snapshot to the closed
-    // group. Never before the snapshot's date: a clock set wrong must not reopen what the build closed.
-    window.addEventListener("load", () => {
-      offerCalendar();
-      const now = vietnamDate(Date.now());
-      if (now > table.dataset.today!) bringTo(now);
+    // After the calendar's script, which moves the rows that ended to the closed group: module scripts run
+    // in the page's order, and so do their parts of a new date.
+    onEachDate(table.dataset.today!, (today) => {
+      bringTo(today);
       filter();
-      showTarget();
+      // Nothing to lead back to once every scholarship of the calendar is over.
+      if (document.querySelector<HTMLElement>("[data-section=scholarship-calendar]")?.hidden) section.querySelector("[data-back]")?.remove();
     });
+    offerCalendar();
+    showTarget();
+    // What is still on its way (the fonts) can move the row: it comes into view again, unless the reader
+    // has done anything by then.
+    const reader = new AbortController();
+    for (const act of ["pointerdown", "wheel", "keydown"]) {
+      window.addEventListener(act, () => reader.abort(), { passive: true, signal: reader.signal });
+    }
+    window.addEventListener("load", showTarget, { signal: reader.signal });
     window.addEventListener("hashchange", showTarget);
     // A link to the row the address already names changes no hash: the row may be hidden or folded since.
     document.addEventListener("click", (event) => {
