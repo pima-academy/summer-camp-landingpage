@@ -132,9 +132,9 @@ export interface Edge {
   y1: string;
   x2: string;
   y2: string;
-  /** Stroke opacity, 0 to 1: edges fade towards the back of the solid. */
+  /** Stroke opacity, 0 to 1: full in front and on the silhouette, faint behind it. */
   opacity: string;
-  /** Stroke width in CSS px: edges thin towards the back. */
+  /** Stroke width in CSS px: thinner behind the silhouette. */
   width: string;
 }
 
@@ -164,10 +164,15 @@ export function draw(orientation: Mat3, marked = -1, tips: Vec3[] = outermost(or
   const screen = world.map(project);
   const shadow = world.map(onFloor);
 
-  const drawn = edges.map(([a, b]) => {
+  // An edge is in front when one of its two faces looks at the visitor, so the edges of the
+  // silhouette are as bold as the nearest ones. Past the silhouette an edge fades over a short
+  // turn instead of dropping at once.
+  const toView = mul(CAMERA, orientation);
+  const facing = normals.map((n) => apply(toView, n)[2]);
+  const drawn = edges.map(([a, b], i) => {
     const p = screen[a];
     const q = screen[b];
-    const near = smoothstep(-0.35, 0.35, (p[2] + q[2]) / 2);
+    const near = smoothstep(-0.16, 0, Math.max(facing[edgeFaces[i][0]], facing[edgeFaces[i][1]]));
     return { x1: n1(p[0]), y1: n1(p[1]), x2: n1(q[0]), y2: n1(q[1]), opacity: (0.22 + 0.78 * near).toFixed(3), width: (0.8 + 1.45 * near).toFixed(2) };
   });
 
