@@ -110,7 +110,7 @@ The footer is a `--black` band: column headings `--pima-green`, text and links `
 | Role | Size | Line height | Weight | Colour |
 |---|---|---|---|---|
 | h1 | `--font-size-h1` | `--line-height-h1` | `--font-weight-h1` (extrabold) | `--pima-dark-green` |
-| Hero title (the home page's h1 only) | `--font-size-hero`, between `--font-size-display-2` and `--font-size-display`, so that no other page's title is larger | `--line-height-display` | `--font-weight-black`, `--letter-spacing-display` | a text role of its tone |
+| Hero title (the home page's h1 only) | `--font-size-hero`, between `--font-size-display-2` and `--font-size-display` up to 1428 px, so that no other page's title is larger; capped at 60 px so its last line fits the hero's text column on a wide screen | `--line-height-display` | `--font-weight-black`, `--letter-spacing-display` | a text role of its tone |
 | Lead (the paragraph under a page's h1, one a page; a paragraph under a section's h2 is body text) | `--font-size-h3` | `--line-height-h3` | regular | `--color-text` |
 | h2 | `--font-size-h2` | `--line-height-h2` | `--font-weight-h2` (extrabold) | `--pima-dark-green` |
 | h3 | `--font-size-h3` | `--line-height-h3` | `--font-weight-h3` (extrabold) | `--black`, `--white` on dark |
@@ -266,7 +266,7 @@ Prefer the green logo; where the background is not green, prefer black or white.
 - Bars run horizontally with the value at the end of the bar, on a thin tick axis. Parts of a whole are one 100 % stacked bar with a legend.
 - Light swatches (`--pima-pale-lime`, `--gray-5`) in a legend on white get a thin `--black` border.
 - The chart title goes under the chart: small, `--gray-1`, centred.
-- The scholarship calendar's bars are `--pima-green`, `--secondary-orange` up to a deadline that is three days away or less, and a lighter mix of either with `--white` over the days already past, in the colour of the next deadline along the whole bar. Every deadline is a `--pima-dark-green` dot at the end of its day, in the bar's own colour once it is over. Its bars scroll, so the values stand in a column of their own beside them, not at the end of each bar, and its axis of days stays under the site nav while the rows scroll by; a thin `--gray-4` line starts every day, a `--gray-3` one every month, and Saturday and Sunday lie on a `--gray-5` band. The labels and the legend say in words what the colours mean.
+- The scholarship calendar's bars are `--pima-green`, `--secondary-orange` up to a deadline that is three days away or less, and a lighter mix of either with `--white` over the days already past, in the colour of the next deadline along the whole bar. Every deadline is a `--pima-dark-green` dot at the end of its day, in the bar's own colour once it is over. Its bars scroll, so the values stand in a column of their own beside them, not at the end of each bar, and its axis of days stays under the site nav while the rows scroll by; a thin `--gray-4` line starts every day, a `--gray-3` one every month, and Saturday and Sunday lie on a `--gray-5` band. At 991 px and below, where each title stands over its bar, a `--gray-3` rule parts two rows, with white space between it and the lines of the days above it. The labels and the legend say in words what the colours mean.
 - Length or area is proportional to the value, and the chart states what the values are based on.
 - An org chart puts the top level in `--pima-dark-green` boxes with `--white` text and lower levels in `--pima-pale-lime` boxes or boxes outlined in `--pima-green`, joined by thin lines.
 

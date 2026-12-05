@@ -1101,13 +1101,16 @@ const rows = open.map((s) => ({
       padding-left: 0;
     }
 
+    /* The lines of the days stop short of the rule between two rows, and that rule is darker than
+       theirs: each scholarship reads as one block, its lane apart from the next title. */
     .row {
       min-height: 0;
-      border-top: var(--border-width-calendar-grid) solid var(--color-border);
+      padding-bottom: var(--space-4);
+      border-top: var(--border-width-calendar-grid) solid var(--color-border-calendar-row);
     }
 
     li:last-child .row {
-      border-bottom: var(--border-width-calendar-grid) solid var(--color-border);
+      border-bottom: var(--border-width-calendar-grid) solid var(--color-border-calendar-row);
     }
 
     .title,
@@ -1134,7 +1137,7 @@ const rows = open.map((s) => ({
     }
 
     .title {
-      padding: var(--space-3) 0 0;
+      padding: var(--space-4) 0 0;
     }
 
     .due {
@@ -1156,7 +1159,7 @@ const rows = open.map((s) => ({
     }
 
     .open-ended .due {
-      padding-bottom: var(--space-3);
+      padding-bottom: 0;
     }
   }
 
