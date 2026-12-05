@@ -671,6 +671,14 @@ const rows = open.map((s) => ({
     display: none;
   }
 
+  /* The paging stands in the scroller's scroll padding, which Chrome takes for out of view: to focus a
+     button there it would scroll to the first day. The margins put it beside the titles, in view. */
+  .pager button {
+    --fixed: calc(var(--ring) + var(--names) + var(--gap));
+    scroll-margin-right: var(--fixed);
+    scroll-margin-left: calc(-1 * var(--fixed));
+  }
+
   .pair {
     display: flex;
   }
@@ -1080,6 +1088,10 @@ const rows = open.map((s) => ({
     .pager {
       flex-direction: row-reverse;
       padding-left: var(--space-3);
+    }
+
+    .pager button {
+      scroll-margin: 0;
     }
 
     .month-name {

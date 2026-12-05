@@ -503,6 +503,36 @@ test("an arrow pressed again while the days still move goes a week on from where
   await page.context().close();
 });
 
+test("the keyboard reaches the calendar's arrows, \"Hôm nay\" and rows without moving the days", { skip }, async () => {
+  for (const width of [390, 1000, 1440]) {
+    const page = await openAt("2026-12-01T09:00:00+07:00", { width });
+    /** The first day in view, once the rows have followed the head. */
+    const at = () =>
+      page.evaluate(async () => {
+        for (let i = 0; i < 3; i++) await new Promise((ok) => requestAnimationFrame(ok));
+        return document.querySelector("[data-scroller]").scrollLeft / document.querySelector("[data-day]").getBoundingClientRect().width;
+      });
+    const focused = () => page.evaluate(() => document.activeElement.ariaLabel ?? document.activeElement.textContent.replace(/\s+/g, " ").trim());
+    // By the mouse, as the keyboard's own way to the arrow is what is tested.
+    const next = page.getByRole("button", { name: "Xem tuần sau" });
+    await next.scrollIntoViewIfNeeded();
+    const { x, y } = await next.boundingBox();
+    for (let i = 0; i < 2; i++) await page.mouse.click(x + 5, y + 5);
+    assert.equal(await at(), 14, `${width} px: two weeks on`);
+    await page.keyboard.press("Shift+Tab");
+    assert.deepEqual([await focused(), await at()], ["Xem tuần trước", 14], `${width} px`);
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    assert.deepEqual([await focused(), await at()], ["Hôm nay", 14], `${width} px`);
+    // The box of the days, then the first row.
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    assert.match(await focused(), new RegExp(DONG_HANH), `${width} px`);
+    assert.equal(await at(), 14, `${width} px: a row`);
+    await page.context().close();
+  }
+});
+
 /** The fixture's few rows repeated below themselves: a calendar taller than the window. */
 const lengthen = (page) =>
   page.evaluate(() => {
