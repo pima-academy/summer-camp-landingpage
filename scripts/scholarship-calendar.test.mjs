@@ -420,6 +420,9 @@ test("the list's tabs show one group each, by a click or the arrow keys", { skip
   await page.keyboard.press("ArrowLeft");
   assert.equal(await page.getByRole("tab", { name: "Đang nhận hồ sơ" }).evaluate((tab) => tab === document.activeElement), true);
   assert.equal((await listed(page)).rows.length, 3);
+  // With a modifier the keys are the browser's: Alt and the left arrow go back a page.
+  await page.keyboard.press("Alt+ArrowRight");
+  assert.equal((await listed(page)).rows.length, 3, "Alt and an arrow leave the tabs alone");
   await page.context().close();
 });
 

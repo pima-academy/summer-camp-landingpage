@@ -406,10 +406,11 @@ const filterable = new Set(groups.flatMap((g) => g.rows.flatMap((r) => r.levels)
     };
 
     for (const tab of tabs) tab.addEventListener("click", () => show(tab.dataset.tab!));
-    // Arrow keys move between the tabs, as on any tab list.
-    section.querySelector("[data-tabs]")!.addEventListener("keydown", (event) => {
+    // Arrow keys move between the tabs, as on any tab list; with a modifier they are the browser's (Alt+← goes back).
+    section.querySelector<HTMLElement>("[data-tabs]")!.addEventListener("keydown", (event) => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       const at = tabs.findIndex((tab) => tab.getAttribute("aria-selected") === "true");
-      const to = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: tabs.length - 1 }[(event as KeyboardEvent).key];
+      const to = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: tabs.length - 1 }[event.key];
       if (to === undefined) return;
       event.preventDefault();
       show(tabs[(to + tabs.length) % tabs.length].dataset.tab!, true);
