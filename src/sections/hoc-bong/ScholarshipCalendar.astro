@@ -11,8 +11,8 @@
 // row links to its card in ScholarshipList (#<id>), whose button leads back to the heading here. At 991 px and below each title and its
 // deadlines stand over its bar, and the days go from edge to edge of the page.
 //
-// Built as of the snapshot's date, then brought to the real date in Vietnam by the script below: the
-// line of today, the countdowns and colours; a scholarship whose last deadline is over since leaves
+// Built as of the snapshot's date, then brought to the real date in Vietnam by the script below, and to
+// each later one on which the page is still open (src/lib/real-date.ts): the line of today, the countdowns and colours; a scholarship whose last deadline is over since leaves
 // the calendar, and its card moves to the list's closed group; the others, here and in the list, take
 // that day's order, since a scholarship's next deadline may be a later one by then. The days shown
 // stay the build's. The same script pages the days by the week, and pins the head (months, days, paging)
@@ -189,24 +189,23 @@ const rows = open.map((s) => ({
 
 <script>
   import { byLatestDeadline, byNextDeadline, dayOf, deadlineState, isOpen, summaryOf, wordsOf } from "../../lib/scholarship-calendar";
-  import { vietnamDate } from "../../lib/vietnam-date";
+  import { onEachDate } from "../../lib/real-date";
 
   const section = document.querySelector<HTMLElement>("[data-section=scholarship-calendar]");
   const chart = section?.querySelector<HTMLElement>("[data-start]");
 
   if (section && chart) {
-    // Never before the snapshot's date: a clock set wrong must not reopen what the build closed.
-    const now = vietnamDate(Date.now());
-    const today = now > chart.dataset.today! ? now : chart.dataset.today!;
-    if (today !== chart.dataset.today) bringTo(section, chart, today);
-    page(chart, pin(chart));
+    const showToday = page(chart, pin(chart));
+    onEachDate(chart.dataset.today!, (today) => {
+      bringTo(section, chart, today);
+      showToday();
+    });
   }
 
-  /** Brings the calendar, and the list's two groups, from the snapshot's date to `today`. */
+  /** Brings the calendar, and the list's two groups, to `today` from the snapshot's date or an earlier one it was brought to. */
   function bringTo(section: HTMLElement, chart: HTMLElement, today: string) {
     const start = chart.dataset.start!;
     const days = Number(chart.dataset.days);
-    chart.dataset.today = today;
     for (const day of chart.querySelectorAll<HTMLElement>("[data-day]")) {
       const number = day.querySelector<HTMLElement>(".number")!;
       if (day.dataset.day === today) number.dataset.tone = "dark-green";
@@ -254,7 +253,7 @@ const rows = open.map((s) => ({
     group("open").querySelector("ul")!.append(...left.map((e) => e.card));
     if (!ended.length) return;
 
-    // They ended after every scholarship the build closed, so they come first.
+    // They ended after every scholarship closed before, so they come first.
     ended.sort(byLatestDeadline);
     group("closed").querySelector("ul")!.prepend(...ended.map((e) => e.card));
     group("closed").hidden = false;
@@ -297,7 +296,8 @@ const rows = open.map((s) => ({
 
   /**
    * The paging: two arrows that move the days by a week, and "Hôm nay", back to the week of today.
-   * `leader` is the box to scroll.
+   * `leader` is the box to scroll. Returns what shows the week of today once the calendar is at a new
+   * date, unless the reader has moved the days elsewhere.
    */
   function page(chart: HTMLElement, leader: () => HTMLElement) {
     const pager = chart.querySelector<HTMLElement>("[data-pager]")!;
@@ -342,8 +342,10 @@ const rows = open.map((s) => ({
     chart.addEventListener("scroll", scrolled, { passive: true, capture: true });
     addEventListener("resize", update);
     pager.hidden = false;
-    leader().scrollLeft = home();
-    update();
+    return () => {
+      if (reset.hidden) leader().scrollLeft = home();
+      update();
+    };
   }
 </script>
 

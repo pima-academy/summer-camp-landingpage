@@ -1,6 +1,6 @@
 // Calendar dates in Vietnam time, as YYYY-MM-DD strings. Nothing is imported here, so a script in
-// the browser may use it: src/lib/scholarship-snapshot.ts (build) and src/lib/scholarship-calendar.ts
-// (build and browser) do.
+// the browser may use it: src/lib/scholarship-snapshot.ts (build), src/lib/scholarship-calendar.ts (build
+// and browser) and src/lib/real-date.ts (browser) do.
 
 /** Vietnam's offset from UTC, in milliseconds (UTC+7, no daylight saving). */
 const VIETNAM_OFFSET = 7 * 60 * 60 * 1000;

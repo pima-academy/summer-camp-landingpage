@@ -17,8 +17,8 @@
 // ScholarshipCalendar's script moves a row to the closed group once its last deadline is over, and puts the
 // open ones in the order of the real date (`data-group`, `data-empty`, the group's first `ul`), so
 // what a closed row looks like hangs on its group, never on where the build put it. The script here
-// brings the countdowns and the tabs' numbers to the real date after it, switches the tabs, filters,
-// and goes to the row the address names. Without JavaScript both groups show, one under the other.
+// brings the countdowns and the tabs' numbers to the same date after it (src/lib/real-date.ts), switches
+// the tabs, filters, and goes to the row the address names. Without JavaScript both groups show, one under the other.
 //
 // A button stays in the window's lower right corner from the middle of the calendar to the end of
 // the list, and leads back to the top of the calendar to choose another scholarship. Used by
@@ -321,7 +321,8 @@ const filterable = new Set(groups.flatMap((g) => g.rows.flatMap((r) => r.levels)
 
 <script>
   import { dueOf } from "../../lib/scholarship-calendar";
-  import { dayMonthYear, vietnamDate } from "../../lib/vietnam-date";
+  import { onEachDate } from "../../lib/real-date";
+  import { dayMonthYear } from "../../lib/vietnam-date";
 
   const section = document.querySelector<HTMLElement>("[data-section=scholarship-list]");
   const table = section?.querySelector<HTMLElement>("[data-today]");
@@ -392,11 +393,11 @@ const filterable = new Set(groups.flatMap((g) => g.rows.flatMap((r) => r.levels)
       row.scrollIntoView();
     };
 
-    /** Shows the button back to the calendar once the calendar's middle has gone under the nav; never when it has no row left. */
+    /** Shows the button back to the calendar once the calendar's middle has gone under the nav. */
     const offerCalendar = () => {
       const back = section.querySelector<HTMLElement>("[data-back]");
       const calendar = document.querySelector<HTMLElement>("[data-section=scholarship-calendar]");
-      if (!back || !calendar || calendar.hidden) return;
+      if (!back || !calendar) return;
       // Seen from the nav down without end, the calendar is half in view when its middle is at the nav.
       const nav = document.querySelector<HTMLElement>("header")!.offsetHeight;
       new IntersectionObserver((entries) => back.toggleAttribute("data-away", entries.at(-1)!.intersectionRatio >= 0.5), {
@@ -418,12 +419,14 @@ const filterable = new Set(groups.flatMap((g) => g.rows.flatMap((r) => r.levels)
     for (const button of levels) button.addEventListener("click", () => filter(button.dataset.level!));
     for (const button of section.querySelectorAll("[data-level-reset]")) button.addEventListener("click", () => filter(""));
 
-    // The calendar's script has run by now, and moved the rows that ended since the snapshot to the closed
-    // group: module scripts run in the page's order. Never before the snapshot's date: a clock set wrong
-    // must not reopen what the build closed.
-    const now = vietnamDate(Date.now());
-    if (now > table.dataset.today!) bringTo(now);
-    filter();
+    // After the calendar's script, which moves the rows that ended to the closed group: module scripts run
+    // in the page's order, and so do their parts of a new date.
+    onEachDate(table.dataset.today!, (today) => {
+      bringTo(today);
+      filter();
+      // Nothing to lead back to once every scholarship of the calendar is over.
+      if (document.querySelector<HTMLElement>("[data-section=scholarship-calendar]")?.hidden) section.querySelector("[data-back]")?.remove();
+    });
     offerCalendar();
     showTarget();
     // What is still on its way (the fonts) can move the row: it comes into view again, unless the reader
