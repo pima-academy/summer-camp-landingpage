@@ -40,6 +40,8 @@ Update (2026-12): the script also orders the open scholarships, which the build 
 
 Update (2026-12): the script follows the date for as long as the page is open, where it took it once, as the page loaded. Phones keep a tab for days, and a reader who came back to one read "Hạn cuối hôm nay" of a deadline three days over. It brings the page there in place rather than reloading it, which keeps the reader's tab, filter and unfolded rows and works offline.
 
+Update (2026-12): an open scholarship's row in the list, and the list's filter, go by the listings whose deadline is not over, and its amount is that of the listing with the next deadline. The amount was that of the source that called first, which stood beside another source's deadline, and the filter showed a scholarship under a level whose only source had closed.
+
 ## Considered Options
 
 - **Fetch in the browser**: the newest data at once, but it needs an endpoint with CORS and a script on the page, search engines see nothing, and a failed fetch shows readers an empty list.

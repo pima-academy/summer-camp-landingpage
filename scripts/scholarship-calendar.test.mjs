@@ -3,7 +3,7 @@
 // later dates. The browser tests need a fresh `npm run build`; skipped when dist/ is missing.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { amountsOf, barOf, byLatestDeadline, byNextDeadline, calendarDays, calendarStart, dayOf, deadlineState, dueOf, isOpen, summaryOf, wordsOf } from "../src/lib/scholarship-calendar.ts";
+import { amountsOf, barOf, byLatestDeadline, byNextDeadline, calendarDays, calendarStart, dayOf, deadlineState, dueOf, isOpen, levelsOf, summaryOf, wordsOf } from "../src/lib/scholarship-calendar.ts";
 import { vietnamDate } from "../src/lib/vietnam-date.ts";
 import { distSkip as skip, pagesInBrowser } from "./built-site.mjs";
 
@@ -145,6 +145,19 @@ test("a row of the list gives each amount once, in the order of the calls when n
   assert.deepEqual(amountsOf([{ deadline: "2026-12-09" }], "2026-12-01"), []);
 });
 
+test("a row of the list is for the levels of its sources that are not over, and for both when one of them states none", () => {
+  const [U, G] = ["undergraduate", "graduate"];
+  const levels = (today, ...listings) => Object.values(levelsOf(listings.map(([deadline, level]) => ({ deadline, level })), today));
+  const both = [["2026-12-04", U], ["2026-12-12", G]];
+  assert.deepEqual(levels("2026-12-04", ...both), ["Đại học, Sau đại học", [U, G]]);
+  assert.deepEqual(levels("2026-12-05", ...both), ["Sau đại học", [G]], "the undergraduate source is over");
+  assert.deepEqual(levels("2026-12-13", ...both), ["Đại học, Sau đại học", [U, G]], "closed: every source's");
+  assert.deepEqual(levels("2026-12-01", ["2026-12-04", U], ["2026-12-12"]), ["Đại học", [U, G]]);
+  assert.deepEqual(levels("2026-12-05", ["2026-12-04", U], ["2026-12-12"]), ["Đại học", [U, G]], "only a source that is over states one");
+  assert.deepEqual(levels("2026-12-05", ["2026-12-04"], ["2026-12-12", U]), ["Đại học", [U]], "the source that states none is over");
+  assert.deepEqual(levels("2026-12-01", [undefined, undefined]), ["", [U, G]]);
+});
+
 test("open scholarships are ordered by the deadline still ahead on the day, closed ones by their latest", () => {
   const all = [
     { title: "C", deadlines: [] },
@@ -235,7 +248,7 @@ test("several that ended come latest deadline first; after the calendar's last d
 });
 
 /** The second source of openWithSecondDeadline, as a listing. */
-const SECOND = { deadline: "2026-12-12", amount: "5.000.000 VND" };
+const SECOND = { deadline: "2026-12-12", amount: "5.000.000 VND", level: "graduate" };
 
 /**
  * /hoc-bong/ at `time`, with a second source (SECOND), due on 12/12, for the scholarship due on 4/12:
@@ -351,6 +364,24 @@ test("once the first of a scholarship's sources is over, its row in the list giv
     const page = await openWithSecondDeadline(time);
     const cell = await listRow(page, DONG_HANH).locator(".fact").first().textContent();
     assert.equal(cell.replace(/\s+/g, " ").trim(), amount, time);
+    await page.context().close();
+  }
+});
+
+test("once a scholarship's only source for a level is over, its row and the filter no longer give it for that level", { skip }, async () => {
+  for (const [time, level, shows] of [
+    ["2026-12-04T09:00:00+07:00", "Bậc học Đại học, Sau đại học", [true, true]],
+    ["2026-12-05T09:00:00+07:00", "Bậc học Sau đại học", [false, true]],
+  ]) {
+    const page = await openWithSecondDeadline(time);
+    const row = listRow(page, DONG_HANH);
+    assert.equal((await row.locator(".fact").nth(1).textContent()).replace(/\s+/g, " ").trim(), level, time);
+    const seen = [];
+    for (const name of ["Đại học", "Sau đại học"]) {
+      await page.getByRole("button", { name, exact: true }).click();
+      seen.push(await row.isVisible());
+    }
+    assert.deepEqual(seen, shows, time);
     await page.context().close();
   }
 });

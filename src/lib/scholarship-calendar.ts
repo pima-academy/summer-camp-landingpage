@@ -1,7 +1,7 @@
 // The scholarship calendar's arithmetic (GLOSSARY, ADR 0008): which days it covers, where a
 // scholarship's bar lies on them and what its row says on a given day; what the same scholarship's
-// row in the list below says of its deadlines and amounts (`dueOf`, `amountsOf`); and the order of the
-// open and the closed ones (`byNextDeadline`, `byLatestDeadline`). Pure and small, since it runs twice: at build time, as
+// row in the list below says of its deadlines, amounts and levels (`dueOf`, `amountsOf`, `levelsOf`); and
+// the order of the open and the closed ones (`byNextDeadline`, `byLatestDeadline`). Pure and small, since it runs twice: at build time, as
 // of the snapshot's date (src/lib/scholarship-snapshot.ts,
 // src/sections/hoc-bong/ScholarshipCalendar.astro, ScholarshipList.astro), and in the visitor's
 // browser, as of the real date (those sections' scripts). Tested by
@@ -151,10 +151,16 @@ export function dueOf(deadlines: string[], today: string) {
   };
 }
 
+/** The levels of study, as the list words them. */
+export const LEVELS = { undergraduate: "Đại học", graduate: "Sau đại học" };
+export type Level = keyof typeof LEVELS;
+export const LEVEL_KEYS = Object.keys(LEVELS) as Level[];
+
 /** What one source states of a scholarship, as far as its row in the list gives it. */
 export interface ListingFacts {
   deadline?: string;
   amount?: string;
+  level?: Level;
 }
 
 /**
@@ -179,6 +185,23 @@ export function amountsOf(listings: ListingFacts[], today: string): string[] {
   const stated = (from: ListingFacts[]) => [...new Set(from.flatMap((l) => l.amount ?? []))];
   const now = stated(listingsOn(listings, today));
   return (now.length ? now : stated(listings)).map((amount, i) => (i ? `Nguồn khác: ${amount}` : amount));
+}
+
+/**
+ * The levels a scholarship's row in the list is for on `today`, by the same listings (`listingsOn`).
+ *
+ * - `words`: every level they state, "Đại học, Sau đại học"; when they state none, those of every
+ *   listing; "" when none does.
+ * - `filter`: the levels the list's filter shows the row under: both when one of them states none.
+ */
+export function levelsOf(listings: ListingFacts[], today: string) {
+  const now = listingsOn(listings, today);
+  const stated = (from: ListingFacts[]) => LEVEL_KEYS.filter((key) => from.some((l) => l.level === key));
+  const levels = stated(now);
+  return {
+    words: (levels.length ? levels : stated(listings)).map((key) => LEVELS[key]).join(", "),
+    filter: now.every((l) => l.level) ? levels : LEVEL_KEYS,
+  };
 }
 
 const WEEKDAYS = ["Chủ nhật", "thứ Hai", "thứ Ba", "thứ Tư", "thứ Năm", "thứ Sáu", "thứ Bảy"];
