@@ -25,7 +25,12 @@ function fontFaces(css) {
 const KATEX_FAMILY = /^KaTeX_[A-Za-z0-9]+$/;
 const sheets = walk(join(dist, "_astro")).filter((f) => f.endsWith(".css"));
 const facesOf = (file) => fontFaces(readFileSync(file, "utf8"));
-const hasKatexFaces = (file) => facesOf(file).some((f) => KATEX_FAMILY.test(f.family));
+/** Whether a stylesheet declares KaTeX's faces; each sheet is read once, as most pages share it. */
+const katexSheets = new Map();
+const hasKatexFaces = (file) => {
+  if (!katexSheets.has(file)) katexSheets.set(file, facesOf(file).some((f) => KATEX_FAMILY.test(f.family)));
+  return katexSheets.get(file);
+};
 
 test("every font face in the build is Nunito Sans or KaTeX's own, served from the build", { skip }, () => {
   const faces = sheets.flatMap(facesOf);
