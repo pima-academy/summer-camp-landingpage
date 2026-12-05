@@ -445,6 +445,62 @@ test("days later the list counts down from the real date, and what ended stands 
   await page.context().close();
 });
 
+/** /hoc-bong/ at `time` as openAt gives it, but while its fonts are still on their way; `finish` lets them come and waits for the page. */
+const openLoading = async (time, options = {}) => {
+  const started = Promise.withResolvers();
+  const fonts = Promise.withResolvers();
+  const opened = openAt(time, {
+    ...options,
+    setup: async (page) => {
+      await page.clock.setFixedTime(new Date(time));
+      await page.route("**/*.woff2", async (route) => {
+        await fonts.promise;
+        await route.continue();
+      });
+      // Every module script has run by then.
+      page.once("domcontentloaded", () => started.resolve(page));
+    },
+  });
+  const page = await started.promise;
+  const finish = async () => {
+    fonts.resolve();
+    await opened;
+  };
+  return { page, finish };
+};
+
+test("the list is at the real date as soon as the calendar is, not once the page has loaded", { skip }, async () => {
+  const { page, finish } = await openLoading("2026-12-05T09:00:00+07:00");
+  const { tabs, rows } = await listed(page);
+  assert.deepEqual(tabs, ["Đang nhận hồ sơ 2", "Đã hết hạn 8"]);
+  assert.deepEqual(rows[0], [GIAC_NGO, "11/12/2026 còn 6 ngày"]);
+  await finish();
+  await page.context().close();
+});
+
+test("the address's row comes into view again once the page has loaded, unless the reader has moved on by then", { skip }, async () => {
+  const hash = "#bao-giac-ngo-2026";
+  const seen = (page) => page.evaluate((hash) => ({ y: Math.round(scrollY), open: document.querySelector(hash).querySelector("details").open, tab: document.querySelector("[role=tab][aria-selected=true]").dataset.tab }), hash);
+  for (const width of [390, 1440]) {
+    const still = await openLoading("2026-12-01T09:00:00+07:00", { width, hash });
+    assert.equal((await seen(still.page)).open, true, `${width} px: unfolded while loading`);
+    // As fonts of other widths do: the calendar above grows.
+    await still.page.evaluate(() => (document.querySelector("[data-section=scholarship-calendar]").style.paddingTop = "300px"));
+    await still.finish();
+    const top = await still.page.locator(hash).evaluate((row) => row.getBoundingClientRect().top);
+    assert.ok(top >= 0 && top < 900, `${width} px: in view (${top})`);
+    await still.page.context().close();
+
+    const moved = await openLoading("2026-12-01T09:00:00+07:00", { width, hash });
+    await moved.page.locator("[data-tab=closed]").click();
+    await moved.page.mouse.wheel(0, -5000);
+    await moved.page.waitForFunction(() => scrollY === 0);
+    await moved.finish();
+    assert.deepEqual(await seen(moved.page), { y: 0, open: true, tab: "closed" }, `${width} px: where the reader went`);
+    await moved.page.context().close();
+  }
+});
+
 test("the list's filter keeps the rows of one level, those that state none among them, and the tabs count what is left", { skip }, async () => {
   const page = await openAt("2026-12-01T09:00:00+07:00");
   await page.getByRole("button", { name: "Sau đại học", exact: true }).click();

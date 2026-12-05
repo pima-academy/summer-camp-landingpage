@@ -418,15 +418,21 @@ const filterable = new Set(groups.flatMap((g) => g.rows.flatMap((r) => r.levels)
     for (const button of levels) button.addEventListener("click", () => filter(button.dataset.level!));
     for (const button of section.querySelectorAll("[data-level-reset]")) button.addEventListener("click", () => filter(""));
 
-    // After the calendar's script, which moves the rows that ended since the snapshot to the closed
-    // group. Never before the snapshot's date: a clock set wrong must not reopen what the build closed.
-    window.addEventListener("load", () => {
-      offerCalendar();
-      const now = vietnamDate(Date.now());
-      if (now > table.dataset.today!) bringTo(now);
-      filter();
-      showTarget();
-    });
+    // The calendar's script has run by now, and moved the rows that ended since the snapshot to the closed
+    // group: module scripts run in the page's order. Never before the snapshot's date: a clock set wrong
+    // must not reopen what the build closed.
+    const now = vietnamDate(Date.now());
+    if (now > table.dataset.today!) bringTo(now);
+    filter();
+    offerCalendar();
+    showTarget();
+    // What is still on its way (the fonts) can move the row: it comes into view again, unless the reader
+    // has done anything by then.
+    const reader = new AbortController();
+    for (const act of ["pointerdown", "wheel", "keydown"]) {
+      window.addEventListener(act, () => reader.abort(), { passive: true, signal: reader.signal });
+    }
+    window.addEventListener("load", showTarget, { signal: reader.signal });
     window.addEventListener("hashchange", showTarget);
     // A link to the row the address already names changes no hash: the row may be hidden or folded since.
     document.addEventListener("click", (event) => {
