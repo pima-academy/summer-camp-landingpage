@@ -1,26 +1,26 @@
 ---
-// Hero: the home page's opening section, on the dark-green tone: the "PiMA Academy" kicker,
-// the h1 (the impact report's slogan), the report's what-PiMA-is lead (ch. 02), a button to
-// #programs and a link to Về chúng tôi. Used by index only.
+// Hero: the home page's opening section, on the dark-green tone: the h1 (the impact report's
+// slogan) as the hero title, the report's what-PiMA-is text (ch. 02), its first sentence as the
+// lead and its second as body text, a button to #programs and a link to Về chúng tôi. No
+// kicker: the lead names PiMA Academy. Used by index only.
 // At right, bleeding off the band, the report's geodesic sphere line art: a white-on-transparent
 // PNG (src/assets/images/sphere-mask.png) used as a CSS mask over currentColor, set to
 // --color-text-accent, so its colour stays a role token. Under the text at ≤ 991 px, smaller
 // at ≤ 767 px so the impact figures come up sooner on a phone. No photo.
-import BrandName from "../../components/BrandName.astro";
 import Button from "../../components/Button.astro";
-import Kicker from "../../components/Kicker.astro";
 import Section from "../../components/Section.astro";
 ---
 
 <Section name="hero" tone="dark-green" width="large" spacing="large" class="hero">
   <div class="grid">
     <div class="text">
-      <Kicker flush><BrandName /> Academy</Kicker>
-      <h1>Khám phá những biên giới mới của toán học và ứng dụng</h1>
+      <h1 class="title">Khám phá những biên giới mới của toán học và ứng dụng</h1>
       <p class="lead">
         PiMA Academy là tổ chức giáo dục toán học và ứng dụng, khởi đầu năm 2016 từ PiMA (Projects in Mathematics and
-        Applications), một dự án của các nhà toán học Việt Nam. PiMA Academy là cầu nối giữa tri thức học thuật và các ứng
-        dụng trong khoa học, công nghệ và đời sống.
+        Applications), một dự án của các nhà toán học Việt Nam.
+      </p>
+      <p class="more">
+        PiMA Academy là cầu nối giữa tri thức học thuật và các ứng dụng trong khoa học, công nghệ và đời sống.
       </p>
       <div class="actions">
         <Button href="#programs" variant="on-dark">Xem các chương trình</Button>
@@ -45,14 +45,28 @@ import Section from "../../components/Section.astro";
     gap: var(--space-12);
   }
 
-  .text h1 {
-    margin-top: var(--space-6);
-    margin-bottom: var(--space-6);
+  /* The hero title role (docs/brand.md, Typography): the site's largest page title. */
+  .title {
+    margin-top: 0;
+    margin-bottom: var(--space-8);
+    font-size: var(--font-size-hero);
+    font-weight: var(--font-weight-black);
+    letter-spacing: var(--letter-spacing-display);
+    line-height: var(--line-height-display);
   }
 
   .lead {
     max-width: 36rem;
-    margin-bottom: var(--space-8);
+    margin: 0 0 var(--space-4);
+    font-size: var(--font-size-h3);
+    line-height: var(--line-height-h3);
+    text-wrap: pretty;
+  }
+
+  .more {
+    max-width: 36rem;
+    margin: 0 0 var(--space-8);
+    text-wrap: pretty;
   }
 
   .actions {
@@ -82,7 +96,7 @@ import Section from "../../components/Section.astro";
       margin: 0 auto;
     }
 
-    /* The 72 px fixed nav is taller than the section's top padding here: the kicker clears it. */
+    /* The 72 px fixed nav is taller than the section's top padding here: the title clears it. */
     .text {
       padding-top: var(--space-8);
     }

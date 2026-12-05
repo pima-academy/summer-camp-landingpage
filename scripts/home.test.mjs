@@ -79,10 +79,10 @@ test("every image is an optimized asset with its size", { skip }, () => {
   }
 });
 
-test("the hero: dark-green, kicker, the h1, the lead, two buttons, and no photo", { skip }, () => {
+test("the hero: dark-green, no kicker, the h1, the lead, two buttons, and no photo", { skip }, () => {
   const hero = sectionOf("hero");
   assert.match(hero, /data-tone="dark-green"/);
-  assert.match(textOf(hero.match(/<p\b[^>]*class="kicker[^>]*>[\s\S]*?<\/p>/)?.[0] ?? ""), /^PiMA Academy$/i);
+  assert.doesNotMatch(hero, /class="kicker/, "the lead already names PiMA Academy");
   assert.equal(textOf(hero.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/)?.[1] ?? ""), "Khám phá những biên giới mới của toán học và ứng dụng");
   assert.match(textOf(hero), /PiMA Academy là tổ chức giáo dục toán học và ứng dụng, khởi đầu năm 2016 từ PiMA \(Projects in Mathematics and Applications\)/);
   const links = linksIn(hero).map(({ href, text }) => [href, text]);
