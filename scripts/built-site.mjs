@@ -165,8 +165,8 @@ export async function serveDist(dir = dist) {
  *
  * Options: `width` (required), `height` (900), `motion` ("reduce"; "no-preference" for a test of
  * motion), `touch` (false), `javaScript` (true), `offline` (true: every request not to the local
- * server is aborted), `loadImages` (false: true scrolls through the page once so lazy images
- * load, then back to the top), `setup(page)` (runs before the page loads and after the offline
+ * server is aborted), `loadImages` (false: true loads the lazy images where they are, as if
+ * scrolled to, and waits until each has loaded or failed), `setup(page)` (runs before the page loads and after the offline
  * rule, so a route it adds wins: mock an endpoint, install a clock). Fails unless the page answers
  * 200.
  */
@@ -208,13 +208,14 @@ export function pagesInBrowser() {
       throw new Error(`${url} answered ${response.status()} (dist/${fileOf(url)})`);
     }
     if (loadImages) {
-      await page.evaluate(async () => {
-        for (let y = 0; y < document.body.scrollHeight; y += 600) {
-          window.scrollTo(0, y);
-          await new Promise((r) => requestAnimationFrame(r));
-        }
-        window.scrollTo(0, 0);
-      });
+      await page.evaluate(() =>
+        Promise.all(
+          [...document.images].map((img) => {
+            img.loading = "eager";
+            return img.decode().catch(() => {});
+          }),
+        ),
+      );
     }
     return page;
   };
