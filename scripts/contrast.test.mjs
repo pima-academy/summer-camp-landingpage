@@ -4,9 +4,10 @@
 // control's only label (hamburger, caret, slider and calendar arrows). No known failures are allowed.
 //
 // Which pages: every kind of element of the site, a tag with one of its classes in a page's <main>
-// ("span.katex", "div.bookcover"), is checked on the first page that has it (PAGES). A page made of
-// kinds already checked (another camp year, another post) adds nothing a colour could fail on; a new
-// page or post with a new kind is covered by itself. Each page loads once, is checked at 390 px and
+// ("div.bookcover", "pre.css-variables"), is checked on the first page that has it (PAGES). A page
+// made of kinds already checked (another camp year, another post) adds nothing a colour could fail
+// on; a new page or post with a new kind is covered by itself. A formula is one kind, "span.katex":
+// the spans inside it are KaTeX's layout, in the formula's colour. Each page loads once, is checked at 390 px and
 // then again resized to 1440 px; the pages are checked side by side.
 //
 // Text axe cannot decide (over an image, a gradient or a pseudo-element: its "incomplete"
@@ -19,14 +20,22 @@ import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 import { builtPage, distSkip as skip, pagesInBrowser, publishedPages } from "./built-site.mjs";
 
-/** The kinds of element in a page's <main>: each tag with each of its classes ("span.katex"). */
-const kindsOf = (url) =>
-  [...builtPage(url).main.matchAll(/<([a-z][\w-]*)\b[^>]*?\sclass="([^"]*)"/g)].flatMap(([, tag, classes]) =>
-    classes
-      .split(/\s+/)
-      .filter((c) => c && !c.startsWith("astro-"))
-      .map((c) => `${tag}.${c}`),
-  );
+/** The kinds of element in a page's <main>: each tag with each of its classes ("div.bookcover"). */
+function kindsOf(url) {
+  const kinds = [];
+  let formula = 0; // inside a formula: how many of its <span>s are open
+  for (const [, close, tag, attributes] of builtPage(url).main.matchAll(/<(\/?)([a-z][\w-]*)\b([^>]*)>/g)) {
+    if (formula) {
+      if (tag === "span") formula += close ? -1 : 1;
+      continue;
+    }
+    if (close) continue;
+    const classes = (attributes.match(/\sclass="([^"]*)"/)?.[1] ?? "").split(/\s+/).filter((c) => c && !c.startsWith("astro-"));
+    kinds.push(...classes.map((c) => `${tag}.${c}`));
+    if (tag === "span" && classes.includes("katex")) formula = 1;
+  }
+  return kinds;
+}
 
 /** The published pages that have a kind of element no page before them has. */
 function pagesToCheck() {
@@ -47,12 +56,13 @@ const openPage = pagesInBrowser();
 
 /**
  * Opens `path` at `width` with motion reduced (so no section is caught half-faded in), offline
- * apart from the local server, its lazy images loaded, every <details> unfolded, with axe loaded.
+ * apart from the local server, every <details> unfolded, with axe loaded. Its lazy images need not
+ * load: axe leaves text over an <img> undecided whether it has loaded or not.
  */
 async function open(path, width) {
   // The scholarships page follows the real date: the fixture's own, so its open ones stay open.
   const setup = path === "/hoc-bong/" ? (page) => page.clock.setFixedTime(new Date("2026-12-01T09:00:00+07:00")) : undefined;
-  const page = await openPage(path, { width, loadImages: true, setup });
+  const page = await openPage(path, { width, setup });
   // Folded text is text too.
   await page.evaluate(() => document.querySelectorAll("main details").forEach((d) => (d.open = true)));
   await page.addScriptTag({ content: axeSource });

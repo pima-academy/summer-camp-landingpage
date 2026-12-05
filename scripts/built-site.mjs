@@ -163,12 +163,13 @@ export async function serveDist(dir = dist) {
  * headless Chromium, in a context of its own, and resolves to the Playwright page once it loaded.
  * The server and the browser start on the first `open` and close after the file's tests.
  *
+ * The pages are offline: the browser resolves no host name, so nothing but the local server (an
+ * IP address) answers, and no request waits on the test to let it through.
+ *
  * Options: `width` (required), `height` (900), `motion` ("reduce"; "no-preference" for a test of
- * motion), `touch` (false), `javaScript` (true), `offline` (true: every request not to the local
- * server is aborted), `loadImages` (false: true loads the lazy images where they are, as if
- * scrolled to, and waits until each has loaded or failed), `setup(page)` (runs before the page loads and after the offline
- * rule, so a route it adds wins: mock an endpoint, install a clock). Fails unless the page answers
- * 200.
+ * motion), `touch` (false), `javaScript` (true), `setup(page)` (runs before the page loads, so a
+ * route it adds answers before the network would: mock an endpoint, install a clock). Fails unless
+ * the page answers 200.
  */
 export function pagesInBrowser() {
   let started;
@@ -180,12 +181,13 @@ export function pagesInBrowser() {
   });
   return async function open(
     url,
-    { width, height = 900, motion = "reduce", touch = false, javaScript = true, offline = true, loadImages = false, setup } = {},
+    { width, height = 900, motion = "reduce", touch = false, javaScript = true, setup } = {},
   ) {
     if (!width) throw new Error(`open(${url}): width is required`);
     started ??= (async () => {
       const { chromium } = await import("playwright");
-      const [server, browser] = await Promise.all([serveDist(), chromium.launch()]);
+      const offline = ["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"];
+      const [server, browser] = await Promise.all([serveDist(), chromium.launch({ args: offline })]);
       return { server, browser };
     })();
     const { server, browser } = await started;
@@ -196,26 +198,11 @@ export function pagesInBrowser() {
       javaScriptEnabled: javaScript,
     });
     const page = await context.newPage();
-    if (offline) {
-      await page.route("**/*", (route) =>
-        route.request().url().startsWith(`${server.origin}/`) ? route.continue() : route.abort(),
-      );
-    }
     await setup?.(page);
     const response = await page.goto(server.origin + url, { waitUntil: "load" });
     if (response.status() !== 200) {
       await context.close();
       throw new Error(`${url} answered ${response.status()} (dist/${fileOf(url)})`);
-    }
-    if (loadImages) {
-      await page.evaluate(() =>
-        Promise.all(
-          [...document.images].map((img) => {
-            img.loading = "eager";
-            return img.decode().catch(() => {});
-          }),
-        ),
-      );
     }
     return page;
   };
