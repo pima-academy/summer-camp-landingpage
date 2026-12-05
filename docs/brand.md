@@ -5,6 +5,7 @@ How PiMA looks on this site: naming, colour, type, shapes, graphic motifs, page 
 ## Using these rules
 
 - Colours below are brand palette tokens (`--pima-green`, `--gray-1`, …). Component CSS uses role tokens such as `--color-text`, and each role token points at a palette token in `tokens.css`. When no role token fits, add one there that points at the palette, named by its role.
+- A token marked (planned) is not in `tokens.css` yet. The first change that uses it adds it there and removes the mark; `scripts/brand.test.mjs` checks both.
 - Readability decides every conflict: a pair that fails the contrast rule is replaced, whatever another rule says.
 - PiMA Green carries the brand. Every page shows it, as a fill (see [PiMA Green](#pima-green)).
 
@@ -109,7 +110,7 @@ The footer is a `--black` band: column headings `--pima-green`, text and links `
 | Role | Size | Line height | Weight | Colour |
 |---|---|---|---|---|
 | h1 | `--font-size-h1` | `--line-height-h1` | `--font-weight-h1` (extrabold) | `--pima-dark-green` |
-| Hero title (the home page's h1 only) | between `--font-size-display-2` and `--font-size-display`, so that no other page's title is larger; its token comes with the hero that first uses it | `--line-height-display` | `--font-weight-black`, `--letter-spacing-display` | a text role of its tone |
+| Hero title (the home page's h1 only) | `--font-size-hero` (planned), between `--font-size-display-2` and `--font-size-display`, so that no other page's title is larger | `--line-height-display` | `--font-weight-black`, `--letter-spacing-display` | a text role of its tone |
 | Lead (the paragraph under a page's title) | `--font-size-h3` | `--line-height-h3` | regular | `--color-text` |
 | h2 | `--font-size-h2` | `--line-height-h2` | `--font-weight-h2` (extrabold) | `--pima-dark-green` |
 | h3 | `--font-size-h3` | `--line-height-h3` | `--font-weight-h3` (extrabold) | `--black`, `--white` on dark |
