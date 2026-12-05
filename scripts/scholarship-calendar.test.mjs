@@ -476,6 +476,33 @@ test("the days scroll sideways inside the calendar, a week at a time by its arro
   await page.context().close();
 });
 
+test("an arrow pressed again while the days still move goes a week on from where they were going", { skip }, async () => {
+  const page = await openAt("2026-12-01T09:00:00+07:00", { motion: "no-preference" });
+  const scroller = page.locator("[data-scroller]");
+  const day = await page.locator("[data-day]").first().evaluate((d) => d.getBoundingClientRect().width);
+  const arrivesAt = (days) => page.waitForFunction(([s, left]) => Math.abs(document.querySelector(s).scrollLeft - left) < 1, ["[data-scroller]", days * day]);
+  /** Presses an arrow `times` times, each before the days have got there. */
+  const press = (name, times) =>
+    page.getByRole("button", { name }).evaluate(async (arrow, times) => {
+      for (let i = 0; i < times; i++) {
+        arrow.click();
+        await new Promise((ok) => setTimeout(ok, 120));
+      }
+    }, times);
+  await press("Xem tuần sau", 2);
+  await arrivesAt(14);
+  await press("Xem tuần trước", 2);
+  await arrivesAt(0);
+  // Moved by hand in between, they go on from there.
+  await press("Xem tuần sau", 1);
+  await arrivesAt(7);
+  await scroller.evaluate((s, left) => s.scrollTo({ left, behavior: "instant" }), 3 * day);
+  await page.waitForTimeout(400);
+  await press("Xem tuần sau", 1);
+  await arrivesAt(10);
+  await page.context().close();
+});
+
 /** The fixture's few rows repeated below themselves: a calendar taller than the window. */
 const lengthen = (page) =>
   page.evaluate(() => {

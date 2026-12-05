@@ -310,18 +310,36 @@ const rows = open.map((s) => ({
       const today = chart.hasAttribute("data-after") ? 0 : parseFloat(chart.style.getPropertyValue("--calendar-today"));
       return Math.min(Math.floor(today / 7) * week(), end());
     };
-    const behavior = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
     const update = () => {
       const at = leader().scrollLeft;
       for (const arrow of arrows) arrow.setAttribute("aria-disabled", String(arrow.dataset.step === "1" ? at >= end() - 1 : at <= 1));
       reset.hidden = Math.abs(at - home()) <= 1;
     };
 
+    /** Where the days are on their way to; undefined once they stand still. */
+    let goal: number | undefined;
+    let still = 0;
+    /** The days stand still once this was not called for a while: not every browser in use has `scrollend`. */
+    const moving = () => {
+      clearTimeout(still);
+      still = window.setTimeout(() => (goal = undefined), 150);
+    };
+    const go = (left: number) => {
+      goal = Math.min(Math.max(left, 0), end());
+      leader().scrollTo({ left: goal, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      moving();
+    };
+
+    // Pressed again on the way, an arrow goes a week on from the goal, not from wherever the days are by then.
     for (const arrow of arrows) {
-      arrow.addEventListener("click", () => leader().scrollBy({ left: Number(arrow.dataset.step) * week(), behavior: behavior() }));
+      arrow.addEventListener("click", () => go((goal ?? leader().scrollLeft) + Number(arrow.dataset.step) * week()));
     }
-    reset.addEventListener("click", () => leader().scrollTo({ left: home(), behavior: behavior() }));
-    chart.addEventListener("scroll", update, { passive: true, capture: true });
+    reset.addEventListener("click", () => go(home()));
+    const scrolled = () => {
+      update();
+      moving();
+    };
+    chart.addEventListener("scroll", scrolled, { passive: true, capture: true });
     addEventListener("resize", update);
     pager.hidden = false;
     leader().scrollLeft = home();
