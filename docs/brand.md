@@ -77,10 +77,10 @@ PiMA Green appears as a fill: buttons, kicker rules, the timeline, the logo, dec
 | `white` (default) | `--white` | `--black`, headings `--pima-dark-green` | most sections |
 | `surface` | `--gray-5` | `--black`, headings `--pima-dark-green` | the Khóa học opening (its "Khóa học sắp mở" card `white`), home programmes and blog teaser, the camp overview page's activities and seasons, camp archive projects, Về chúng tôi founder story and experts, the action cards of its vision and mission |
 | `pale-lime` | `--pima-pale-lime` | `--black`, headings `--pima-dark-green` | Về chúng tôi opening, the blog's header (`BlogHeader`), testimonials, the contact block (`ContactSection`), the Về chúng tôi mission card and talent network achievement tiles |
-| `dark-green` | `--pima-dark-green` | `--white`, accents `--pima-pale-lime` | home hero, the camp overview page's opening, Về chúng tôi talent network, the Liên hệ page (`ContactSection variant="page"`), the camp archive cover (a card), the Về chúng tôi vision card |
-| `black-grid` (sections only) | `--black` under a square grid of thin `--pima-dark-green` lines | `--white`, large headings `--pima-green`, accents `--pima-pale-lime` | the section that holds the page's signature element (see [Composing a page](#composing-a-page)), at most once a page, never right above the footer, which is black too |
+| `dark-green` | `--pima-dark-green` | `--white`, accents `--pima-pale-lime` | home hero, the camp overview page's opening, the Liên hệ page (`ContactSection variant="page"`), the camp archive cover (a card), the Về chúng tôi vision card |
+| `black-grid` (sections only) | `--black` under a square grid of thin `--pima-dark-green` lines | `--white`, large headings `--pima-green`, accents `--pima-pale-lime` | the section that holds the page's signature element (see [Composing a page](#composing-a-page)), at most once a page, never right above the footer, which is black too: Về chúng tôi talent network |
 
-`black-grid` is not in `Section` yet. The first section that uses it adds it there, with its role tokens, its catalogue entry and its contrast check.
+`Section` draws the grid and the four squares of `black-grid` itself. Axe cannot rate text over the grid, so `scripts/contrast.test.mjs` checks each of its text roles against both colours of the ground, the black and the lines.
 
 `Button` takes a `variant`. Every button has `--radius` corners and `--font-weight-bold` text.
 
@@ -162,7 +162,7 @@ PiMA's look is mathematical. A page's main sections carry it through these motif
 
 ## Composing a page
 
-- Each page has one signature element, the thing a visitor remembers (on the home page, the hero's sphere). Everything around it stays quiet.
+- Each page has one signature element, the thing a visitor remembers (on the home page, the hero's sphere; on the camp overview page, the newest camp year's poster; on Về chúng tôi, the talent network's "250+"). Everything around it stays quiet.
 - The `black-grid` tone, where a page uses it, is the tone of the section that holds the signature element. A page may have a signature element and no `black-grid` section.
 - Two neighbouring sections do not share the same layout.
 - A kicker adds something its heading does not say. Otherwise leave it out.

@@ -1,6 +1,6 @@
 ---
-// TalentNetwork: "Mạng lưới nhân tài", the page's one bold moment on a dark-green band.
-// "250+" in Pale Lime display type with who and where beside it; under a rule, where members
+// TalentNetwork: "Mạng lưới nhân tài", the section of the page's signature element, on the
+// black-grid tone: "250+" in PiMA Green display type with who and where beside it; under a rule, where members
 // study and work in two columns, universities and institutes by region, then companies, one
 // name per cell (no logos, no count); the members' achievements as Pale Lime stat tiles, the
 // IMO medals the large one; under a rule, the two ch. 07 paragraphs left and, right, the
@@ -16,7 +16,7 @@ import { report } from "../impact";
 import { achievements, community, companies, headline, paragraphs, source, universities } from "./talent-network";
 ---
 
-<Section name="talent-network" tone="dark-green" width="large" spacing="large" id={aboutAnchors.talentNetwork}>
+<Section name="talent-network" tone="black-grid" width="large" spacing="large" id={aboutAnchors.talentNetwork}>
   <Kicker flush>cộng đồng <BrandName /> academy</Kicker>
   <h2 class="title">Mạng lưới nhân tài</h2>
   <div class="headline">
@@ -114,7 +114,7 @@ import { achievements, community, companies, headline, paragraphs, source, unive
   }
 
   .big {
-    color: var(--color-text-accent);
+    color: var(--color-text-heading);
     font-size: var(--font-size-display);
     font-weight: var(--font-weight-black);
     letter-spacing: var(--letter-spacing-display);

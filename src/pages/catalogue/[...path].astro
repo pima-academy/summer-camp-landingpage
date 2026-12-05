@@ -26,7 +26,8 @@ export function getStaticPaths() {
 
 const widths = ["small", "medium", "large"] as const;
 const spacings = ["none", "small", "medium", "large"] as const;
-const tones = ["white", "surface", "pale-lime", "dark-green"] as const;
+const tones = ["white", "surface", "pale-lime", "dark-green", "black-grid"] as const;
+const darkTones: readonly string[] = ["dark-green", "black-grid"];
 const icons = [
   "arrow-left",
   "arrow-right",
@@ -114,7 +115,7 @@ const spaceSteps = [1, 2, 3, 4, 5, 6, 8, 10, 12, 16, 20, 24, 28, 32] as const;
           <a href="#">A link</a>.
         </p>
         <div class="row">
-          {tone === "dark-green" ? (
+          {darkTones.includes(tone) ? (
             <Button href="#" variant="on-dark">on-dark</Button>
           ) : (
             <>

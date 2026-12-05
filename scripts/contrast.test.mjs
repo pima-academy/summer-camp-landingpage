@@ -129,6 +129,44 @@ test("every icon that is a control's only label has 3:1 against its background",
   }
 });
 
+// The black-grid tone (docs/brand.md, "Sections, buttons and footer"): its ground is two
+// colours, the black and the grid's lines, and axe leaves text over a background image undecided.
+// So each text role is checked against both: 4.5:1, or 3:1 for the heading role, which the tone
+// keeps for large headings.
+test("every text role of the black-grid tone passes against the black and against the grid's lines", { skip }, async () => {
+  const page = await open("/ve-chung-toi/", 1440);
+  const ratios = await page.evaluate(() => {
+    const band = document.querySelector('[data-tone="black-grid"]');
+    if (!band) return null;
+    const probe = document.createElement("span");
+    band.append(probe);
+    /** [r, g, b] (0–1) of a role token, as the band resolves it. */
+    const rgb = (token) => {
+      probe.style.color = `var(${token})`;
+      const c = getComputedStyle(probe).color;
+      const n = c.match(/[\d.]+/g).map(Number);
+      return c.startsWith("color(") ? n.slice(0, 3) : n.slice(0, 3).map((v) => v / 255);
+    };
+    const lum = (c) =>
+      c.map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+    const ratio = (a, b) => {
+      const [hi, lo] = [lum(rgb(a)), lum(rgb(b))].sort((x, y) => y - x);
+      return (hi + 0.05) / (lo + 0.05);
+    };
+    const grounds = ["--color-background-black-grid", "--color-border-black-grid"];
+    const roles = ["--color-text", "--color-text-heading", "--color-text-accent", "--color-text-muted", "--color-link", "--color-link-hover"];
+    const found = roles.flatMap((role) => grounds.map((ground) => [role, ground, ratio(role, ground)]));
+    probe.remove();
+    return found;
+  });
+  assert.ok(ratios, "/ve-chung-toi/ has no black-grid section");
+  for (const [role, ground, ratio] of ratios) {
+    const min = role === "--color-text-heading" ? 3 : 4.5;
+    assert.ok(ratio >= min, `${role} on ${ground} is ${ratio.toFixed(2)}:1, under ${min}:1`);
+  }
+  await page.context().close();
+});
+
 // Section tones (src/components/Section.astro): a card takes a tone with data-tone wherever it
 // sits, so a light card inside a dark-green section has the roles it has on the page itself.
 const ROLES = [
