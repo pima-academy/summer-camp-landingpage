@@ -13,11 +13,12 @@ after(() => rmSync(work, { recursive: true, force: true }));
 
 const run = (...args) => spawnSync(process.execPath, [join(root, "scripts/camp-photos.mjs"), ...args], { encoding: "utf8" });
 
-/** A noisy photo-like JPEG of the given size, with optional EXIF orientation. */
+/**
+ * A JPEG of the given size, with optional EXIF orientation. One colour: what is checked is its size,
+ * orientation and metadata, and a flat photo encodes and decodes in a fraction of a noisy one's time.
+ */
 async function photo(path, width, height, orientation) {
-  const noise = Buffer.alloc(width * height * 3);
-  for (let i = 0; i < noise.length; i++) noise[i] = (i * 7919) % 251;
-  let img = sharp(noise, { raw: { width, height, channels: 3 } });
+  let img = sharp({ create: { width, height, channels: 3, background: { r: 120, g: 160, b: 90 } } });
   if (orientation) img = img.withMetadata({ orientation });
   await img.jpeg({ quality: 95 }).toFile(path);
 }
