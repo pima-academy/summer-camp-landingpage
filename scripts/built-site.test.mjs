@@ -85,7 +85,7 @@ test("a page opens offline, at the asked width, with motion reduced by default",
   await page.context().close();
 });
 
-test("setup runs before the page loads, after the offline rule, so it can answer a route", { skip }, async () => {
+test("setup runs before the page loads, so a route it adds answers offline", { skip }, async () => {
   const page = await open("/", {
     width: 1440,
     motion: "no-preference",

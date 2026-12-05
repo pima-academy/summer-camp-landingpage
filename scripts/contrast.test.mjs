@@ -1,25 +1,53 @@
 // Text contrast (spec #56, "Readability beats the guidelines"): axe-core's `color-contrast` rule
-// (WCAG AA: 4.5:1, 3:1 for large text) over every brand-aligned published page, at 390 and
-// 1440 px, plus the open "Chương trình" nav dropdown, which is hidden on page load, and 3:1 for
-// every icon that is a control's only label (hamburger, caret, slider and calendar arrows). No known
-// failures are allowed.
+// (WCAG AA: 4.5:1, 3:1 for large text) over the published pages, at 390 and 1440 px, plus the open
+// "Chương trình" nav dropdown, which is hidden on page load, and 3:1 for every icon that is a
+// control's only label (hamburger, caret, slider and calendar arrows). No known failures are allowed.
+//
+// Which pages: every kind of element of the site, a tag with one of its classes in a page's <main>
+// ("div.bookcover", "pre.css-variables"), is checked on the first page that has it (PAGES). A page
+// made of kinds already checked (another camp year, another post) adds nothing a colour could fail
+// on; a new page or post with a new kind is covered by itself. A formula is one kind, "span.katex":
+// the spans inside it are KaTeX's layout, in the formula's colour. Each page loads once, is checked at 390 px and
+// then again resized to 1440 px; the pages are checked side by side.
 //
 // Text axe cannot decide (over an image, a gradient or a pseudo-element: its "incomplete"
 // results) is listed as a test diagnostic and checked by eye.
 //
-// A new page is covered once it is in the sitemap; a new kind of post goes into SAMPLE_POSTS.
 // Needs a fresh `npm run build`; skipped when dist/ is missing or stale (fails in CI).
-import { test } from "node:test";
+import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
-import { distSkip as skip, pagesInBrowser, publishedPages } from "./built-site.mjs";
+import { builtPage, distSkip as skip, pagesInBrowser, publishedPages } from "./built-site.mjs";
 
-// Every published page but the blog posts, and sample posts: the blog list, a post page with an
-// author and a cover, one with captioned figures, one with formulas, display and inline (KaTeX),
-// and one with highlighted code, a table, formulas and figures (the Jupyter introduction).
-const SAMPLE_POSTS = ["/blog/phat-hien-gian-lan/", "/blog/plato-2/", "/blog/softmax/", "/blog/introduction-to-jupyter-and-python/"];
-const PAGES = skip ? [] : [...publishedPages().filter((url) => !/^\/blog\/.+/.test(url)), ...SAMPLE_POSTS];
+/** The kinds of element in a page's <main>: each tag with each of its classes ("div.bookcover"). */
+function kindsOf(url) {
+  const kinds = [];
+  let formula = 0; // inside a formula: how many of its <span>s are open
+  for (const [, close, tag, attributes] of builtPage(url).main.matchAll(/<(\/?)([a-z][\w-]*)\b([^>]*)>/g)) {
+    if (formula) {
+      if (tag === "span") formula += close ? -1 : 1;
+      continue;
+    }
+    if (close) continue;
+    const classes = (attributes.match(/\sclass="([^"]*)"/)?.[1] ?? "").split(/\s+/).filter((c) => c && !c.startsWith("astro-"));
+    kinds.push(...classes.map((c) => `${tag}.${c}`));
+    if (tag === "span" && classes.includes("katex")) formula = 1;
+  }
+  return kinds;
+}
+
+/** The published pages that have a kind of element no page before them has. */
+function pagesToCheck() {
+  const seen = new Set();
+  return publishedPages().filter((url) => {
+    const fresh = kindsOf(url).filter((k) => !seen.has(k));
+    fresh.forEach((k) => seen.add(k));
+    return fresh.length > 0;
+  });
+}
+
+const PAGES = skip ? [] : pagesToCheck();
 const WIDTHS = [390, 1440];
 
 const axeSource = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
@@ -28,16 +56,23 @@ const openPage = pagesInBrowser();
 
 /**
  * Opens `path` at `width` with motion reduced (so no section is caught half-faded in), offline
- * apart from the local server, scrolled through once so lazy images load, every <details> unfolded, with axe loaded.
+ * apart from the local server, every <details> unfolded, with axe loaded. Its lazy images need not
+ * load: axe leaves text over an <img> undecided whether it has loaded or not.
  */
 async function open(path, width) {
   // The scholarships page follows the real date: the fixture's own, so its open ones stay open.
   const setup = path === "/hoc-bong/" ? (page) => page.clock.setFixedTime(new Date("2026-12-01T09:00:00+07:00")) : undefined;
-  const page = await openPage(path, { width, loadImages: true, setup });
+  const page = await openPage(path, { width, setup });
   // Folded text is text too.
   await page.evaluate(() => document.querySelectorAll("main details").forEach((d) => (d.open = true)));
   await page.addScriptTag({ content: axeSource });
   return page;
+}
+
+/** Resizes an open page to `width` and waits until it has laid out again. */
+async function resize(page, width) {
+  await page.setViewportSize({ width, height: 900 });
+  await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
 }
 
 /** axe's color-contrast results for the page (or `include`, a selector) as it stands. */
@@ -57,17 +92,20 @@ const contrast = (page, include) =>
     return { violations: list(violations), incomplete: list(incomplete) };
   }, include);
 
-for (const path of PAGES) {
-  for (const width of WIDTHS) {
-    test(`every text pair on ${path} at ${width} px passes WCAG AA`, { skip }, async (t) => {
-      const page = await open(path, width);
-      const { violations, incomplete } = await contrast(page);
-      for (const line of incomplete) t.diagnostic(`check by eye: ${line}`);
-      assert.deepEqual(violations, [], `failing pairs on ${path} at ${width} px`);
+describe("every text pair passes WCAG AA", { concurrency: true }, () => {
+  for (const path of PAGES) {
+    test(`on ${path} at ${WIDTHS.join(" and ")} px`, { skip }, async (t) => {
+      const page = await open(path, WIDTHS[0]);
+      for (const width of WIDTHS) {
+        if (width !== WIDTHS[0]) await resize(page, width);
+        const { violations, incomplete } = await contrast(page);
+        for (const line of incomplete) t.diagnostic(`check by eye at ${width} px: ${line}`);
+        assert.deepEqual(violations, [], `failing pairs on ${path} at ${width} px`);
+      }
       await page.context().close();
     });
   }
-}
+});
 
 test("every text pair of the open nav dropdown passes WCAG AA", { skip }, async () => {
   for (const width of WIDTHS) {

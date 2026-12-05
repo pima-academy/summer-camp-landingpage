@@ -46,8 +46,10 @@ test("the channels: email, Facebook, LinkedIn and YouTube as links, the address 
 });
 
 test("the channels and the form card stay on the page at every width", { skip }, async () => {
+  // One load, resized across the breakpoints.
+  const page = await open(320);
   for (const width of [320, 390, 479, 480, 767, 768, 991, 992, 1440, 1920]) {
-    const page = await open(width);
+    await page.setViewportSize({ width, height: 900 });
     const m = await page.evaluate(() => {
       const card = document.querySelector('[data-section="contact-section"] [data-tone="white"]').getBoundingClientRect();
       const rows = document.querySelector('[data-section="contact-section"] [data-channels]').getBoundingClientRect();
@@ -58,8 +60,8 @@ test("the channels and the form card stay on the page at every width", { skip },
     // One column at ≤ 991 px: the card after the channels.
     if (width <= 991) assert.ok(m.cardTop >= m.rowsBottom, `${width} px: the card follows the channels`);
     else assert.ok(m.cardTop < m.rowsBottom, `${width} px: the card sits beside the channels`);
-    await page.context().close();
   }
+  await page.context().close();
 });
 
 test("at 390 px the kicker clears the fixed nav", { skip }, async () => {
