@@ -1,0 +1,142 @@
+---
+// ScholarshipFilter: the filters of /hoc-bong/ (src/pages/hoc-bong.astro; GLOSSARY), above the calendar. What is
+// pressed here holds for the calendar and the list alike. A group of buttons per filter of
+// src/lib/scholarship-filter.ts, which says what filters there are and holds the reader's choice; a new
+// one added there shows here by itself. A filter shows only when the snapshot has something to
+// tell apart by it, and the section only when a filter does. The script here sets the choice and
+// shows what is pressed; ScholarshipCalendar and ScholarshipList each hide their own rows. Any
+// `data-filter-clear` button of the page clears every filter. Without JavaScript nothing filters, and the
+// section is gone. Used by hoc-bong only.
+import Section from "../../components/Section.astro";
+import { filtersFor } from "../../lib/scholarship-filter";
+import type { ListedScholarships } from "./scholarships";
+
+interface Props {
+  /** The page's view of the snapshot (loadScholarships). */
+  list: ListedScholarships;
+}
+
+const { open, closed } = Astro.props.list;
+const filters = filtersFor([...open, ...closed].map((s) => s.listings));
+---
+
+{
+  filters.length > 0 && (
+    <Section name="scholarship-filter" width="large" spacing="none" class="band-filter">
+      <div class="filters">
+        {filters.map(({ name, label, options }) => (
+          <div class="filter" role="group" aria-label={`Lọc theo ${label.toLowerCase()}`}>
+            <span class="label" aria-hidden="true">
+              {label}
+            </span>
+            {[{ value: "", label: "Tất cả" }, ...options].map((option) => (
+              <button
+                type="button"
+                aria-pressed={option.value ? "false" : "true"}
+                data-filter={name}
+                data-value={option.value}
+                data-tone={option.value ? undefined : "dark-green"}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        ))}
+      </div>
+    </Section>
+  )
+}
+
+<script>
+  import { choose, chosen, onChoice } from "../../lib/scholarship-filter";
+
+  const buttons = [...document.querySelectorAll<HTMLElement>("[data-section=scholarship-filter] [data-filter]")];
+
+  onChoice(() => {
+    for (const button of buttons) {
+      const pressed = button.dataset.value === (chosen()[button.dataset.filter!] ?? "");
+      button.setAttribute("aria-pressed", String(pressed));
+      if (pressed) button.dataset.tone = "dark-green";
+      else delete button.dataset.tone;
+    }
+  });
+
+  for (const button of buttons) {
+    button.addEventListener("click", () => choose({ ...chosen(), [button.dataset.filter!]: button.dataset.value! }));
+  }
+  for (const button of document.querySelectorAll("[data-filter-clear]")) button.addEventListener("click", () => choose({}));
+</script>
+
+<style>
+  /* The calendar below continues this section on the same white. */
+  .band-filter {
+    padding-top: var(--space-8);
+  }
+
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3) var(--space-8);
+  }
+
+  .filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .label {
+    margin-right: var(--space-1);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-small);
+  }
+
+  /* The pressed one takes the dark-green tone (data-tone), which fills it to its border. */
+  button {
+    padding: var(--space-1) var(--space-3);
+    border: 1px solid var(--color-border-field);
+    border-radius: var(--radius);
+    font: inherit;
+    font-size: var(--font-size-small);
+    font-weight: var(--font-weight-semibold);
+    cursor: pointer;
+  }
+
+  /* A button with a tone keeps the tone's fill and text colour. */
+  button:not([data-tone]) {
+    background: none;
+    color: inherit;
+  }
+
+  button:hover {
+    border-color: var(--color-border-field-focus);
+  }
+
+  button[aria-pressed="true"] {
+    border-color: transparent;
+  }
+
+  /* The ring stands on the section's white, whatever tone the button itself takes. */
+  button:focus-visible {
+    outline: 0.125rem solid var(--color-focus-ring-on-light);
+    outline-offset: 0.125rem;
+  }
+
+  @media screen and (max-width: 767px) {
+    .band-filter {
+      padding-top: var(--space-6);
+    }
+
+    button {
+      padding-block: var(--space-2);
+    }
+  }
+
+  /* breakpoint-exception: without JavaScript nothing filters. */
+  @media (scripting: none) {
+    .band-filter {
+      display: none;
+    }
+  }
+</style>

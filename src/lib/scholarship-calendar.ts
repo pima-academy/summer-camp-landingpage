@@ -164,7 +164,7 @@ export interface ListingFacts {
  * one once the scholarship is closed. First the one whose deadline the row gives (`dueOf`), then by
  * deadline, those without one last.
  */
-function listingsOn(listings: ListingFacts[], today: string): ListingFacts[] {
+export function listingsOn(listings: ListingFacts[], today: string): ListingFacts[] {
   const deadlines = listings.flatMap((l) => l.deadline ?? []).sort();
   const first = dueOf(deadlines, today)?.date;
   const left = isOpen(deadlines, today) ? listings.filter((l) => !l.deadline || l.deadline >= today) : listings;
@@ -181,20 +181,14 @@ export const amountOf = (listings: ListingFacts[], today: string): string =>
   [...listingsOn(listings, today), ...listings].find((l) => l.amount)?.amount ?? "";
 
 /**
- * The levels a scholarship's row in the list is for on `today`, by the same listings (`listingsOn`).
- *
- * - `words`: every level they state, "Đại học, Sau đại học"; when they state none, those of every
- *   listing; "" when none does.
- * - `filter`: the levels the list's filter shows the row under: both when one of them states none.
+ * The levels a scholarship's row in the list gives on `today`: every one the same listings
+ * (`listingsOn`) state, "Đại học, Sau đại học"; when they state none, those of every listing; "" when
+ * none does.
  */
-export function levelsOf(listings: ListingFacts[], today: string) {
-  const now = listingsOn(listings, today);
+export function levelsOf(listings: ListingFacts[], today: string): string {
   const stated = (from: ListingFacts[]) => LEVEL_KEYS.filter((key) => from.some((l) => l.level === key));
-  const levels = stated(now);
-  return {
-    words: (levels.length ? levels : stated(listings)).map((key) => LEVELS[key]).join(", "),
-    filter: now.every((l) => l.level) ? levels : LEVEL_KEYS,
-  };
+  const levels = stated(listingsOn(listings, today));
+  return (levels.length ? levels : stated(listings)).map((key) => LEVELS[key]).join(", ");
 }
 
 const WEEKDAYS = ["Chủ nhật", "thứ Hai", "thứ Ba", "thứ Tư", "thứ Năm", "thứ Sáu", "thứ Bảy"];

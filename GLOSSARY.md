@@ -184,6 +184,10 @@ _Avoid_: timeline (that is the axis of milestones in the brand guidelines), Gant
 The table below the scholarship calendar ("chi tiết học bổng") that gives every scholarship of the snapshot one row, open ones under one tab and closed ones under the other. A row gives what a reader compares, the amount, the level and the next deadline, however many sources called for the scholarship; unfolded, it gives an entry per listing with what that source states and its announcements.
 _Avoid_: cards, grid, lookup table, directory
 
+**Scholarship filter**:
+A fact the reader narrows the scholarships page down by ("bộ lọc"), such as the level. The filters stand above the scholarship calendar and hold for it and the scholarship list alike: both show only the scholarships that pass every filter chosen. A scholarship whose source does not state the fact passes.
+_Avoid_: facet, search, tab (that is how the list parts open from closed)
+
 **Scholarship snapshot**:
 Everything the aggregator hands the website in one run: every scholarship to show at that moment, with the sources it comes from. Each snapshot replaces the previous one whole; a scholarship missing from it is gone from the website.
 _Avoid_: feed, delta, export, dump

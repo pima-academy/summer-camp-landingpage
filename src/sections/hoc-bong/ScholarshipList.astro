@@ -2,7 +2,7 @@
 // ScholarshipList: every scholarship of /hoc-bong/ (src/pages/hoc-bong.astro) as a row of one
 // table, below the calendar: its title and provider, amount, level and deadline in columns under a
 // Dark Green head. Two tabs stand for its two groups, "Đang nhận hồ sơ" and "Đã hết hạn", each with
-// its number of rows; a filter by level shows only when the snapshot has both levels. At 991 px and
+// its number of rows, those that pass the filters above the calendar (ScholarshipFilter). At 991 px and
 // below the head is gone and every fact stands after its label.
 //
 // A row is the target of its calendar row (its id is the scholarship's). It gives what a reader
@@ -19,7 +19,7 @@
 // open ones in the order of the real date (`data-group`, `data-empty`, the group's first `ul`), so
 // what a closed row looks like hangs on its group, never on where the build put it. The script here
 // brings the rows' facts and the tabs' numbers to the same date after it (src/lib/real-date.ts), switches
-// the tabs, filters, and goes to the row the address names. Without JavaScript both groups show, one under the other.
+// the tabs, hides the rows the filters leave out, and goes to the row the address names. Without JavaScript both groups show, one under the other.
 //
 // A button stays in the window's lower right corner from the middle of the calendar to the end of
 // the list, and leads back to the top of the calendar to choose another scholarship. Used by
@@ -27,7 +27,7 @@
 import Button from "../../components/Button.astro";
 import Icon from "../../components/Icon.astro";
 import Section from "../../components/Section.astro";
-import { amountOf, dueOf, LEVEL_KEYS, LEVELS, levelsOf } from "../../lib/scholarship-calendar";
+import { amountOf, dueOf, LEVELS, levelsOf } from "../../lib/scholarship-calendar";
 import type { ListedScholarship } from "../../lib/scholarship-snapshot";
 import { dayMonthYear } from "../../lib/vietnam-date";
 import type { ListedScholarships } from "./scholarships";
@@ -81,7 +81,7 @@ const rowOf = (s: ListedScholarship) => {
     provider: s.provider,
     deadlines: s.deadlines,
     due: dueOf(s.deadlines, today),
-    /** What `amountOf` and `levelsOf` take of the listings, for the script. */
+    /** The facts of its listings (ListingFacts), for the scripts here and of the calendar. */
     listings: JSON.stringify(s.listings.map(({ deadline, amount, level }) => ({ deadline, amount, level }))),
     amount: amountOf(s.listings, today),
     levels: levelsOf(s.listings, today),
@@ -95,9 +95,6 @@ const groups = [
   { name: "open", heading: "Đang nhận hồ sơ", empty: "Hiện chưa có học bổng nào đang nhận hồ sơ.", rows: open.map(rowOf) },
   { name: "closed", heading: "Đã hết hạn", empty: "Chưa có học bổng nào hết hạn.", rows: closed.map(rowOf) },
 ];
-
-/** The filter is worth its room only when there is something to tell apart. */
-const filterable = LEVEL_KEYS.every((key) => [...open, ...closed].some((s) => s.listings.some((l) => l.level === key)));
 ---
 
 <Section name="scholarship-list" width="large" spacing="medium" class="list">
@@ -125,23 +122,6 @@ const filterable = LEVEL_KEYS.every((key) => [...open, ...closed].some((s) => s.
         ))
       }
     </div>
-    {
-      filterable && (
-        <div class="filter" role="group" aria-label="Lọc theo bậc học">
-          <span class="filter-label" aria-hidden="true">
-            Bậc học
-          </span>
-          <button type="button" aria-pressed="true" data-level="" data-tone="dark-green">
-            Tất cả
-          </button>
-          {LEVEL_KEYS.map((key) => (
-            <button type="button" aria-pressed="false" data-level={key} data-level-name={LEVELS[key].toLowerCase()}>
-              {LEVELS[key]}
-            </button>
-          ))}
-        </div>
-      )
-    }
   </div>
 
   <div class="table" data-today={today}>
@@ -163,7 +143,7 @@ const filterable = LEVEL_KEYS.every((key) => [...open, ...closed].some((s) => s.
             </p>
             <ul role="list" class="rows">
               {rows.map((s) => (
-                <li id={s.id} data-deadlines={s.deadlines.join(" ")} data-listings={s.listings} data-state={s.due?.state} data-levels={s.levels.filter.join(" ")}>
+                <li id={s.id} data-deadlines={s.deadlines.join(" ")} data-listings={s.listings} data-state={s.due?.state}>
                   <details>
                     <summary class="summary">
                       <span class="name">
@@ -186,11 +166,11 @@ const filterable = LEVEL_KEYS.every((key) => [...open, ...closed].some((s) => s.
                             )}
                           </span>
                         </span>{" "}
-                        <span class:list={["fact", { absent: !s.levels.words }]}>
+                        <span class:list={["fact", { absent: !s.levels }]}>
                           <span class="label">Bậc học</span>{" "}
                           <span class="value">
-                            {s.levels.words ? (
-                              <span data-level-words>{s.levels.words}</span>
+                            {s.levels ? (
+                              <span data-level-words>{s.levels}</span>
                             ) : (
                               <>
                                 <span class="none" aria-hidden="true">
@@ -287,9 +267,9 @@ const filterable = LEVEL_KEYS.every((key) => [...open, ...closed].some((s) => s.
               ))}
             </ul>
             <p class="empty" data-filtered hidden>
-              Không có học bổng bậc <span data-filtered-level /> trong nhóm này.{" "}
-              <button type="button" class="reset" data-level-reset>
-                Xem tất cả bậc học
+              Không có học bổng nào trong nhóm này khớp với bộ lọc.{" "}
+              <button type="button" class="reset" data-filter-clear>
+                Xóa bộ lọc
               </button>
             </p>
           </div>
@@ -315,6 +295,7 @@ const filterable = LEVEL_KEYS.every((key) => [...open, ...closed].some((s) => s.
 <script>
   import { amountOf, dueOf, levelsOf } from "../../lib/scholarship-calendar";
   import { onEachDate } from "../../lib/real-date";
+  import { choose, chosen, onChoice, passes } from "../../lib/scholarship-filter";
   import { dayMonthYear } from "../../lib/vietnam-date";
 
   const section = document.querySelector<HTMLElement>("[data-section=scholarship-list]");
@@ -323,9 +304,9 @@ const filterable = LEVEL_KEYS.every((key) => [...open, ...closed].some((s) => s.
   if (section && table) {
     const tabs = [...section.querySelectorAll<HTMLElement>("[data-tab]")];
     const panels = [...section.querySelectorAll<HTMLElement>("[data-panel]")];
-    const levels = [...section.querySelectorAll<HTMLElement>("[data-level]")];
     const rowsOf = (panel: HTMLElement) => [...panel.querySelectorAll<HTMLElement>("li[data-deadlines]")];
-    let level = "";
+    /** The date the list stands at. */
+    let date = table.dataset.today!;
 
     /** Shows one group's panel; its tab takes the keyboard's place in the tab list. */
     const show = (name: string, focus = false) => {
@@ -339,23 +320,13 @@ const filterable = LEVEL_KEYS.every((key) => [...open, ...closed].some((s) => s.
       for (const panel of panels) panel.hidden = panel.dataset.panel !== name;
     };
 
-    /** Hides the rows that are not for the chosen level, and counts what is left in each tab. */
-    const filter = (chosen = level) => {
-      level = chosen;
-      const name = levels.find((button) => button.dataset.level === level)?.dataset.levelName ?? "";
-      for (const button of levels) {
-        const pressed = button.dataset.level === level;
-        button.setAttribute("aria-pressed", String(pressed));
-        if (pressed) button.dataset.tone = "dark-green";
-        else delete button.dataset.tone;
-      }
+    /** Hides the rows that do not pass the filters, and counts what is left in each tab. */
+    const filter = () => {
       for (const panel of panels) {
         const rows = rowsOf(panel);
-        for (const row of rows) row.hidden = level !== "" && !row.dataset.levels!.split(" ").includes(level);
+        for (const row of rows) row.hidden = !passes(JSON.parse(row.dataset.listings!), date, chosen());
         const left = rows.filter((row) => !row.hidden).length;
-        const none = panel.querySelector<HTMLElement>("[data-filtered]")!;
-        none.hidden = left > 0 || rows.length === 0;
-        none.querySelector("[data-filtered-level]")!.textContent = name;
+        panel.querySelector<HTMLElement>("[data-filtered]")!.hidden = left > 0 || rows.length === 0;
         panel.querySelector<HTMLElement>("[data-empty]")!.hidden = rows.length > 0;
         tabs.find((tab) => tab.dataset.tab === panel.dataset.panel)!.querySelector("[data-count]")!.textContent = String(left);
       }
@@ -369,24 +340,22 @@ const filterable = LEVEL_KEYS.every((key) => [...open, ...closed].some((s) => s.
         const listings = JSON.parse(row.dataset.listings!);
         const amount = row.querySelector("[data-amount]");
         if (amount) amount.textContent = amountOf(listings, today);
-        const levels = levelsOf(listings, today);
-        row.dataset.levels = levels.filter.join(" ");
         const words = row.querySelector("[data-level-words]");
-        if (words) words.textContent = levels.words;
+        if (words) words.textContent = levelsOf(listings, today);
         row.dataset.state = due.state;
-        const date = row.querySelector<HTMLTimeElement>("[data-due]")!;
-        date.dateTime = due.date;
-        date.textContent = dayMonthYear(due.date);
+        const deadline = row.querySelector<HTMLTimeElement>("[data-due]")!;
+        deadline.dateTime = due.date;
+        deadline.textContent = dayMonthYear(due.date);
         row.querySelector("[data-countdown]")!.textContent = due.countdown;
       }
     };
 
-    /** Goes to the row the address names: its tab, unfolded. The filter stays unless it hides the row. */
+    /** Goes to the row the address names: its tab, unfolded. The filters stay unless they hide the row. */
     const showTarget = () => {
       const row = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
       const panel = row && row.closest<HTMLElement>("[data-panel]");
       if (!panel || !section.contains(panel)) return;
-      if (row.hidden) filter("");
+      if (row.hidden) choose({});
       show(panel.dataset.panel!);
       row.querySelector("details")!.open = true;
       row.scrollIntoView();
@@ -415,12 +384,12 @@ const filterable = LEVEL_KEYS.every((key) => [...open, ...closed].some((s) => s.
       event.preventDefault();
       show(tabs[(to + tabs.length) % tabs.length].dataset.tab!, true);
     });
-    for (const button of levels) button.addEventListener("click", () => filter(button.dataset.level!));
-    for (const button of section.querySelectorAll("[data-level-reset]")) button.addEventListener("click", () => filter(""));
+    onChoice(filter);
 
     // After the calendar's script, which moves the rows that ended to the closed group: module scripts run
     // in the page's order, and so do their parts of a new date.
     onEachDate(table.dataset.today!, (today) => {
+      date = today;
       bringTo(today);
       filter();
       // Nothing to lead back to once every scholarship of the calendar is over.
@@ -484,14 +453,9 @@ const filterable = LEVEL_KEYS.every((key) => [...open, ...closed].some((s) => s.
     font-variant-numeric: tabular-nums;
   }
 
-  /* ---- Above the table: the two groups as tabs, and the filter ---- */
+  /* ---- Above the table: the two groups as tabs ---- */
 
   .bar {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: start;
-    gap: var(--space-3) var(--space-8);
     margin: var(--space-8) 0 var(--space-4);
   }
 
@@ -531,36 +495,6 @@ const filterable = LEVEL_KEYS.every((key) => [...open, ...closed].some((s) => s.
     font-weight: var(--font-weight-bold);
     line-height: var(--line-height-body);
     text-align: center;
-  }
-
-  .filter {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
-  }
-
-  .filter-label {
-    margin-right: var(--space-1);
-    color: var(--color-text-muted);
-    font-size: var(--font-size-small);
-  }
-
-  /* The pressed one takes the dark-green tone (data-tone), which fills it to its border. */
-  .filter button {
-    padding: var(--space-1) var(--space-3);
-    border: 1px solid var(--color-border-field);
-    border-radius: var(--radius);
-    font-size: var(--font-size-small);
-    font-weight: var(--font-weight-semibold);
-  }
-
-  .filter button:hover {
-    border-color: var(--color-border-field-focus);
-  }
-
-  .filter button[aria-pressed="true"] {
-    border-color: transparent;
   }
 
   /* ---- The table: every row lays its cells on the same columns ---- */
@@ -618,7 +552,7 @@ const filterable = LEVEL_KEYS.every((key) => [...open, ...closed].some((s) => s.
     scroll-margin-top: var(--space-4);
   }
 
-  /* A rule above every row but the first one in view (the filter hides rows). */
+  /* A rule above every row but the first one in view (the filters hide rows). */
   .rows > li:not([hidden]) ~ li:not([hidden]) {
     border-top: 1px solid var(--color-border);
   }
@@ -991,10 +925,6 @@ const filterable = LEVEL_KEYS.every((key) => [...open, ...closed].some((s) => s.
 
     [role="tab"] {
       font-size: var(--font-size-body);
-    }
-
-    .filter button {
-      padding-block: var(--space-2);
     }
 
     .summary {

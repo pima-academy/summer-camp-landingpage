@@ -17,7 +17,9 @@
 // that day's order, since a scholarship's next deadline may be a later one by then. The days shown
 // stay the build's. The same script pages the days by the week, and pins the head (months, days, paging)
 // under the site nav while the rows scroll by. The places and words are
-// src/lib/scholarship-calendar.ts. Used by hoc-bong only.
+// src/lib/scholarship-calendar.ts. Only the scholarships that pass the filters above it (ScholarshipFilter)
+// have a row in view and count in the line over it; when none does, a line says so in the chart's
+// place. Used by hoc-bong only.
 import Icon from "../../components/Icon.astro";
 import Section from "../../components/Section.astro";
 import { barOf, calendarDays, calendarStart, deadlineState, SOON_DAYS, summaryOf, wordsOf } from "../../lib/scholarship-calendar";
@@ -55,7 +57,7 @@ const rows = open.map((s) => ({
 
 {
   rows.length > 0 && (
-    <Section name="scholarship-calendar" width="large" spacing="medium" class="calendar">
+    <Section name="scholarship-calendar" width="large" spacing="none" class="calendar">
       <h2 id="lich-hoc-bong">Lịch học bổng</h2>
       <p class="summary" data-summary>
         {summaryOf(open.map((s) => s.deadlines), today)}
@@ -166,7 +168,13 @@ const rows = open.map((s) => ({
         <span class="edge" data-tone="white" />
         <span class="edge right" data-tone="white" />
       </div>
-      <div class="legend">
+      <p class="filtered" data-filtered hidden>
+        Không có học bổng nào đang nhận hồ sơ khớp với bộ lọc.{" "}
+        <button type="button" class="reset" data-filter-clear>
+          Xóa bộ lọc
+        </button>
+      </p>
+      <div class="legend" data-legend>
         <p>Mỗi thanh kéo dài từ ngày đăng thông báo đến hạn nộp hồ sơ.</p>
         <ul role="list">
           <li>
@@ -190,16 +198,40 @@ const rows = open.map((s) => ({
 <script>
   import { byLatestDeadline, byNextDeadline, dayOf, deadlineState, isOpen, summaryOf, wordsOf } from "../../lib/scholarship-calendar";
   import { onEachDate } from "../../lib/real-date";
+  import { chosen, onChoice, passes } from "../../lib/scholarship-filter";
 
   const section = document.querySelector<HTMLElement>("[data-section=scholarship-calendar]");
   const chart = section?.querySelector<HTMLElement>("[data-start]");
 
   if (section && chart) {
     const showToday = page(chart, pin(chart));
-    onEachDate(chart.dataset.today!, (today) => {
-      bringTo(section, chart, today);
+    let date = chart.dataset.today!;
+    const filtered = () => {
+      filter(section, chart, date);
       showToday();
+    };
+    onEachDate(date, (today) => {
+      date = today;
+      bringTo(section, chart, today);
+      filtered();
     });
+    onChoice(filtered);
+  }
+
+  /** Hides the rows that do not pass the filters on `today`, and says over the calendar what is left. */
+  function filter(section: HTMLElement, chart: HTMLElement, today: string) {
+    const left: string[][] = [];
+    for (const row of chart.querySelectorAll<HTMLAnchorElement>(".row")) {
+      // A scholarship's facts are with its row in the list.
+      const card = document.getElementById(row.hash.slice(1))!;
+      const shows = passes(JSON.parse(card.dataset.listings!), today, chosen());
+      row.parentElement!.hidden = !shows;
+      if (shows) left.push(row.dataset.deadlines!.split(" ").filter(Boolean));
+    }
+    const summary = section.querySelector<HTMLElement>("[data-summary]")!;
+    summary.textContent = summaryOf(left, today);
+    section.querySelector<HTMLElement>("[data-filtered]")!.hidden = left.length > 0;
+    for (const part of [summary, chart, section.querySelector<HTMLElement>("[data-legend]")!]) part.hidden = !left.length;
   }
 
   /** Brings the calendar, and the list's two groups, to `today` from the snapshot's date or an earlier one it was brought to. */
@@ -245,7 +277,6 @@ const rows = open.map((s) => ({
         segment.dataset.state = deadlineState(segment.dataset.deadline!, today);
       }
     }
-    section.querySelector("[data-summary]")!.textContent = summaryOf(left.map((e) => e.deadlines), today);
 
     const group = (name: string) => document.querySelector<HTMLElement>(`[data-group=${name}]`)!;
     left.sort(byNextDeadline(today));
@@ -350,9 +381,10 @@ const rows = open.map((s) => ({
 </script>
 
 <style>
+  /* The filters above and the list below are on the same white: less room than between two bands. */
   .calendar {
-    /* The list below continues this section on the same white. */
-    margin-bottom: calc(-1 * var(--space-16));
+    padding-top: var(--space-8);
+    padding-bottom: var(--space-4);
   }
 
   /* Lands a little below the site nav, as a row of the list does. */
@@ -364,6 +396,16 @@ const rows = open.map((s) => ({
   .summary {
     margin: var(--space-2) 0 0;
     color: var(--color-text-muted);
+  }
+
+  /* No scholarship passes the filters: in the summary's place. */
+  .filtered {
+    margin: var(--space-2) 0 0;
+    color: var(--color-text-muted);
+  }
+
+  .filtered .reset {
+    padding: 0;
   }
 
   /*
@@ -775,9 +817,9 @@ const rows = open.map((s) => ({
     left: 0;
   }
 
-  li:last-child .title,
-  li:last-child .track,
-  li:last-child .due {
+  li:not(:has(~ li:not([hidden]))) .title,
+  li:not(:has(~ li:not([hidden]))) .track,
+  li:not(:has(~ li:not([hidden]))) .due {
     border-bottom: var(--border-width-calendar-grid) solid var(--color-border);
   }
 
@@ -949,6 +991,10 @@ const rows = open.map((s) => ({
     font-size: var(--font-size-small);
   }
 
+  .legend[hidden] {
+    display: none;
+  }
+
   .legend p {
     margin: 0;
   }
@@ -1018,6 +1064,10 @@ const rows = open.map((s) => ({
    * 1/18 of the chart, which is the other 90 %.
    */
   @media screen and (max-width: 991px) {
+    .calendar {
+      padding-bottom: 0;
+    }
+
     .chart {
       --w: var(--size-calendar-day-stacked);
       --bar: var(--size-calendar-bar-stacked);
@@ -1109,16 +1159,16 @@ const rows = open.map((s) => ({
       border-top: var(--border-width-calendar-grid) solid var(--color-border-calendar-row);
     }
 
-    li:last-child .row {
+    li:not(:has(~ li:not([hidden]))) .row {
       border-bottom: var(--border-width-calendar-grid) solid var(--color-border-calendar-row);
     }
 
     .title,
     .track,
     .due,
-    li:last-child .title,
-    li:last-child .track,
-    li:last-child .due {
+    li:not(:has(~ li:not([hidden]))) .title,
+    li:not(:has(~ li:not([hidden]))) .track,
+    li:not(:has(~ li:not([hidden]))) .due {
       border: 0;
     }
 
@@ -1158,6 +1208,11 @@ const rows = open.map((s) => ({
       display: none;
     }
 
+    /* As wide as the days even when no row has a lane: a title sticks only as far as its row reaches. */
+    .rows {
+      min-width: calc(var(--w) * var(--calendar-days));
+    }
+
     .open-ended .due {
       padding-bottom: 0;
     }
@@ -1165,7 +1220,8 @@ const rows = open.map((s) => ({
 
   @media screen and (max-width: 767px) {
     .calendar {
-      margin-bottom: calc(-1 * var(--space-8));
+      padding-top: var(--space-6);
+      padding-bottom: var(--space-4);
     }
   }
 </style>

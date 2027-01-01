@@ -42,6 +42,8 @@ Update (2026-12): the script follows the date for as long as the page is open, w
 
 Update (2026-12): an open scholarship's row in the list, and the list's filter, go by the listings whose deadline is not over, and its amount is that of the listing with the next deadline. The amount was that of the source that called first, which stood beside another source's deadline, and the filter showed a scholarship under a level whose only source had closed.
 
+Update (2027-01): the level filter moved from the list to above the calendar, and now holds for both. A reader who chose a level below still read a calendar of scholarships not for them. The filters are entries of one list (`src/lib/scholarship-filter.ts`), since more are to come, and the choice is held there, so the calendar and the list never differ.
+
 ## Considered Options
 
 - **Fetch in the browser**: the newest data at once, but it needs an endpoint with CORS and a script on the page, search engines see nothing, and a failed fetch shows readers an empty list.

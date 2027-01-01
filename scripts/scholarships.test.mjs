@@ -290,7 +290,7 @@ test("/hoc-bong/ opens with its title, the lead and when the list was last updat
 });
 
 test("/hoc-bong/ lists the fixture's scholarships by title in one table, open ones under one tab and closed ones under the other", { skip }, () => {
-  assert.deepEqual(page.sectionNames(), ["opening", "scholarship-calendar", "scholarship-list"]);
+  assert.deepEqual(page.sectionNames(), ["opening", "scholarship-filter", "scholarship-calendar", "scholarship-list"]);
   const list = page.section("scholarship-list");
   assert.deepEqual(headings(list), [
     "h2 Chi tiết học bổng",
