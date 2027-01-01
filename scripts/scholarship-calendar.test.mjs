@@ -115,10 +115,10 @@ test("a deadline is close from three days before it, and over the day after", ()
 
 test("a row gives its next deadline and counts the days to it", () => {
   const words = (today, ...deadlines) => Object.values(wordsOf(deadlines, today, START, DAYS) ?? {});
-  assert.deepEqual(words("2026-12-01", "2026-12-05"), ["05/12", "còn 4 ngày", false, ""]);
+  assert.deepEqual(words("2026-12-01", "2026-12-05"), ["05/12", "Còn 4 ngày", false, ""]);
   assert.deepEqual(words("2026-12-02", "2026-12-05"), ["05/12", "Còn 3 ngày", true, ""]);
   assert.deepEqual(words("2026-12-05", "2026-12-05"), ["05/12", "Hạn cuối hôm nay", true, ""]);
-  assert.deepEqual(words("2026-12-01", "2027-03-01"), ["01/03/2027", "còn 90 ngày", false, ""], "its year past the last day");
+  assert.deepEqual(words("2026-12-01", "2027-03-01"), ["01/03/2027", "Còn 90 ngày", false, ""], "its year past the last day");
   assert.deepEqual(words("2026-12-01"), [], "no deadline");
 });
 
@@ -139,14 +139,14 @@ test("the line over the calendar counts the open scholarships and names the near
 
 test("a row of the list gives its next deadline in full with the calendar's countdown", () => {
   assert.equal(dueOf([], "2026-12-01"), undefined);
-  assert.deepEqual(dueOf(["2026-12-11"], "2026-12-03"), { date: "2026-12-11", state: "ahead", countdown: "còn 8 ngày" });
+  assert.deepEqual(dueOf(["2026-12-11"], "2026-12-03"), { date: "2026-12-11", state: "ahead", countdown: "Còn 8 ngày" });
   assert.deepEqual(dueOf(["2026-12-04"], "2026-12-03"), { date: "2026-12-04", state: "soon", countdown: "Còn 1 ngày" });
   assert.equal(dueOf(["2026-12-04"], "2026-12-04").countdown, "Hạn cuối hôm nay");
   // One deadline is over: the next one leads, and the one over is left out.
   assert.deepEqual(dueOf(["2026-12-01", "2026-12-09", "2027-01-16"], "2026-12-03"), {
     date: "2026-12-09",
     state: "ahead",
-    countdown: "còn 6 ngày",
+    countdown: "Còn 6 ngày",
   });
 });
 
@@ -244,7 +244,7 @@ describe("/hoc-bong/ in Chromium", { concurrency: 4 }, () => {
     const { rows, summary, today, line, open, closed } = await shown(page);
     assert.deepEqual(rows, [
       [DONG_HANH, "04/12 Còn 3 ngày", true],
-      [GIAC_NGO, "11/12 còn 10 ngày", false],
+      [GIAC_NGO, "11/12 Còn 10 ngày", false],
       [VPBANKER, "Chưa có thông tin hạn nộp", false],
     ]);
     assert.equal(summary, "3 học bổng đang nhận hồ sơ. Hạn nộp gần nhất: thứ Sáu, 04/12/2026.");
@@ -259,7 +259,7 @@ describe("/hoc-bong/ in Chromium", { concurrency: 4 }, () => {
     const page = await openAt("2026-12-04T17:30:00Z");
     const { rows, summary, today, line, open, closed } = await shown(page);
     assert.deepEqual(rows, [
-      [GIAC_NGO, "11/12 còn 6 ngày", false],
+      [GIAC_NGO, "11/12 Còn 6 ngày", false],
       [VPBANKER, "Chưa có thông tin hạn nộp", false],
     ]);
     assert.equal(summary, "2 học bổng đang nhận hồ sơ. Hạn nộp gần nhất: thứ Sáu, 11/12/2026.");
@@ -609,7 +609,7 @@ describe("/hoc-bong/ in Chromium", { concurrency: 4 }, () => {
     assert.deepEqual(tabs, ["Đang nhận hồ sơ 3", "Đã hết hạn 7"]);
     assert.deepEqual(rows, [
       [DONG_HANH, "04/12/2026 Còn 3 ngày"],
-      [GIAC_NGO, "11/12/2026 còn 10 ngày"],
+      [GIAC_NGO, "11/12/2026 Còn 10 ngày"],
       [VPBANKER, "Chưa có thông tin"],
     ]);
     await page.getByRole("tab", { name: "Đã hết hạn" }).click();
@@ -630,7 +630,7 @@ describe("/hoc-bong/ in Chromium", { concurrency: 4 }, () => {
     const { tabs, rows } = await listed(page);
     assert.deepEqual(tabs, ["Đang nhận hồ sơ 2", "Đã hết hạn 8"]);
     assert.deepEqual(rows, [
-      [GIAC_NGO, "11/12/2026 còn 6 ngày"],
+      [GIAC_NGO, "11/12/2026 Còn 6 ngày"],
       [VPBANKER, "Chưa có thông tin"],
     ]);
     await page.getByRole("tab", { name: "Đã hết hạn" }).click();
@@ -671,7 +671,7 @@ describe("/hoc-bong/ in Chromium", { concurrency: 4 }, () => {
     const { page, finish } = await openLoading("2026-12-05T09:00:00+07:00");
     const { tabs, rows } = await listed(page);
     assert.deepEqual(tabs, ["Đang nhận hồ sơ 2", "Đã hết hạn 8"]);
-    assert.deepEqual(rows[0], [GIAC_NGO, "11/12/2026 còn 6 ngày"]);
+    assert.deepEqual(rows[0], [GIAC_NGO, "11/12/2026 Còn 6 ngày"]);
     await finish();
     await page.context().close();
   });

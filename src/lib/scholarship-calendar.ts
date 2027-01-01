@@ -103,15 +103,15 @@ export function deadlineState(deadline: string, today: string): "over" | "soon" 
   return left < 0 ? "over" : left <= SOON_DAYS ? "soon" : "ahead";
 }
 
-/** The days left to a deadline, in words: lower case after its date, but for one that is close (SOON_DAYS). */
-const countdownOf = (left: number) => (!left ? "Hạn cuối hôm nay" : `${left <= SOON_DAYS ? "Còn" : "còn"} ${left} ngày`);
+/** The days left to a deadline, in words. */
+const countdownOf = (left: number) => (!left ? "Hạn cuối hôm nay" : `Còn ${left} ngày`);
 
 /**
  * What a row says on `today`, in a calendar of `days` days from `start`. The deadlines already
  * over are left out; undefined when none is left.
  *
  * - `next`: the next deadline, "04/12"; with its year when it is after the calendar's last day.
- * - `countdown`: "còn 8 ngày"; "Còn 2 ngày" or "Hạn cuối hôm nay" once it is close (`soon`).
+ * - `countdown`: "Còn 8 ngày", or "Hạn cuối hôm nay" on the day itself.
  * - `others`: the later deadlines, each another source's: "Nguồn khác: 09/12, 16/12"; "" when there is none.
  */
 export function wordsOf(deadlines: string[], today: string, start: string, days: number) {
