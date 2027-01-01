@@ -687,7 +687,12 @@ describe("/hoc-bong/ in Chromium", { concurrency: 4 }, () => {
 
   test("the calendar comes back at the week the reader chose once a filter that emptied it is cleared", { skip }, async () => {
     const page = await openAt("2026-12-12T09:00:00+07:00");
-    const at = () => page.locator("[data-scroller]").evaluate((s) => s.scrollLeft / document.querySelector("[data-day]").getBoundingClientRect().width);
+    /** The first day in view, once the rows have followed the head. */
+    const at = () =>
+      page.evaluate(async () => {
+        for (let i = 0; i < 3; i++) await new Promise((ok) => requestAnimationFrame(ok));
+        return document.querySelector("[data-scroller]").scrollLeft / document.querySelector("[data-day]").getBoundingClientRect().width;
+      });
     await page.getByRole("button", { name: "Xem tuần sau" }).click();
     assert.equal(await at(), 14);
     await page.getByRole("button", { name: "Sau đại học", exact: true }).click();
