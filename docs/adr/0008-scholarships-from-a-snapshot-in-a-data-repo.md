@@ -42,6 +42,12 @@ Update (2026-12): the script follows the date for as long as the page is open, w
 
 Update (2026-12): an open scholarship's row in the list, and the list's filter, go by the listings whose deadline is not over, and its amount is that of the listing with the next deadline. The amount was that of the source that called first, which stood beside another source's deadline, and the filter showed a scholarship under a level whose only source had closed.
 
+Update (2027-01): the level filter moved from the list to above the calendar, and now holds for both. A reader who chose a level below still read a calendar of scholarships not for them. The filters are entries of one list (`src/lib/scholarship-filter.ts`), since more are to come, and the choice is held there, so the calendar and the list never differ.
+
+Update (2027-01): a row of the calendar has a link that adds its next deadline to the reader's Google Calendar. It opens Google Calendar on a new all-day event, filled in, which the reader saves. The Google Calendar API would save it without that second click, but it needs an OAuth app that Google reviews and a permission to edit the reader's calendars. What the link costs: a saved event does not follow an extension, so it leads back to the scholarship on the page, and it cannot set a reminder. Google does not document the link. The snapshot does not change for it.
+
+Update (2027-01): below the list, readers suggest scholarships it does not have. The form sends a link and an optional note to the contact form's Apps Script, which keeps them in a tab of their own in the same Sheet, so there is no second deployment to look after. It asks for no name or email, and a suggestion reaches the page only through the aggregator: people at PiMA read the tab. The snapshot does not change for it.
+
 ## Considered Options
 
 - **Fetch in the browser**: the newest data at once, but it needs an endpoint with CORS and a script on the page, search engines see nothing, and a failed fetch shows readers an empty list.

@@ -2,7 +2,8 @@
 // Opening: the top of /hoc-bong/ (src/pages/hoc-bong.astro), a Pale Lime band as the blog's
 // header: PageTitle ("PiMA academy > học bổng" over the display h1 "Học bổng sinh viên"), the
 // lead, and a muted line saying when the list was last updated (the snapshot's generatedAt in
-// Vietnam time). The page's meta description repeats the lead. Used by hoc-bong only.
+// Vietnam time). Kept short, the lead at body size, so that the calendar below shows on the first
+// screen. The page's meta description repeats the lead. Used by hoc-bong only.
 import PageTitle from "../../components/PageTitle.astro";
 import Section from "../../components/Section.astro";
 import { LEAD } from "./scholarships";
@@ -24,38 +25,22 @@ const { updatedAt } = Astro.props;
 </Section>
 
 <style>
-  /* The top padding clears the fixed nav, as in the blog's header. */
+  /* The top padding clears the fixed nav and leaves about as much under it as at the bottom. */
   .head {
-    padding-top: var(--space-32);
-    padding-bottom: var(--space-16);
+    padding-top: var(--space-24);
+    padding-bottom: var(--space-6);
   }
 
   .lead {
     max-width: var(--width-small);
-    margin: var(--space-8) 0 0;
-    font-size: var(--font-size-h3);
-    line-height: var(--line-height-h3);
+    margin: var(--space-3) 0 0;
     text-wrap: pretty;
   }
 
   .updated {
-    margin: var(--space-4) 0 0;
+    margin: var(--space-2) 0 0;
     color: var(--color-text-muted);
     font-size: var(--font-size-small);
     font-variant-numeric: tabular-nums;
-  }
-
-  @media screen and (max-width: 991px) {
-    .head {
-      padding-top: var(--space-28);
-      padding-bottom: var(--space-12);
-    }
-  }
-
-  @media screen and (max-width: 767px) {
-    .head {
-      padding-top: var(--space-24);
-      padding-bottom: var(--space-8);
-    }
   }
 </style>

@@ -53,7 +53,7 @@ One of the small fixed set of building blocks that carry a brand rule and repeat
 _Avoid_: base component, atom, design-system component
 
 **Widget**:
-A reusable component with behaviour or a fixed structure of its own but no brand rule to carry (`Slider`, `Lightbox`, `CampYearNav`, `ContactForm`, `ContentGap`). Lives next to the primitives, is not one.
+A reusable component with behaviour or a fixed structure of its own but no brand rule to carry (`Slider`, `Lightbox`, `CampYearNav`, `SheetForm`, `FormField`, `ContactForm`, `ContentGap`). Lives next to the primitives, is not one.
 _Avoid_: primitive (for these), plugin
 
 **Tone**:
@@ -177,12 +177,20 @@ The last day to apply for a scholarship through one source, in Vietnam time. It 
 _Avoid_: due date, closing date, expiry
 
 **Scholarship calendar**:
-The chart at the top of the scholarships page ("lịch học bổng") that gives every open scholarship one row over a line of days, however many sources called for it. The days scroll sideways between the titles and a column of deadlines, which both stay in view, and the days stay under the site nav while the rows scroll by. A row's bar runs from its earliest call to its latest deadline with a dot at every deadline on the way, and its deadline column gives the next deadline and those of its other sources; a scholarship without a deadline has a row and no bar. Closed scholarships are not on it.
+The chart above the scholarship list on the scholarships page ("lịch học bổng") that gives every open scholarship one row over a line of days, however many sources called for it. The days scroll sideways between the titles and a column of deadlines, which both stay in view, and the days stay under the site nav while the rows scroll by. A row's bar runs from its earliest call to its latest deadline with a dot at every deadline on the way, and its deadline column gives the next deadline and those of its other sources; a scholarship without a deadline has a row and no bar. Next to the next deadline, a link adds that deadline to the reader's own Google Calendar. Closed scholarships are not on it.
 _Avoid_: timeline (that is the axis of milestones in the brand guidelines), Gantt chart, schedule
 
 **Scholarship list**:
 The table below the scholarship calendar ("chi tiết học bổng") that gives every scholarship of the snapshot one row, open ones under one tab and closed ones under the other. A row gives what a reader compares, the amount, the level and the next deadline, however many sources called for the scholarship; unfolded, it gives an entry per listing with what that source states and its announcements.
 _Avoid_: cards, grid, lookup table, directory
+
+**Scholarship filter**:
+A fact the reader narrows the scholarships page down by ("bộ lọc"), such as the level. The filters stand above the scholarship calendar and hold for it and the scholarship list alike: both show only the scholarships that pass every filter chosen. A scholarship is judged by its listings that are not over, or by all of them once it is closed; one of them has to pass every filter chosen, and a listing that does not state a fact passes the filter by it.
+_Avoid_: facet, search, tab (that is how the list parts open from closed)
+
+**Scholarship suggestion**:
+The link of a scholarship that a reader of the scholarships page sends PiMA Academy through the form below the scholarship list ("đề xuất học bổng"), with a note if they like. Anonymous: the form asks for no name or email. It goes to a tab of PiMA's Sheet for people to read and never shows on the page by itself.
+_Avoid_: submission (the contact form's), nomination, scholarship application
 
 **Scholarship snapshot**:
 Everything the aggregator hands the website in one run: every scholarship to show at that moment, with the sources it comes from. Each snapshot replaces the previous one whole; a scholarship missing from it is gone from the website.

@@ -1,0 +1,90 @@
+---
+/*
+  Widget: FormField, one field of a SheetForm with its label. Used by ContactForm and the
+  scholarship suggestion form (src/sections/hoc-bong/ScholarshipSuggestion.astro).
+
+  An input 48 px tall, or with `rows` a multi-line box; --radius corners, a visible focus ring. It
+  takes one of the form's two columns, or both with `wide`. A field without `required` reads
+  "(không bắt buộc)" after its label. Any other attribute (`type`, `maxlength`, `autocomplete`, …)
+  goes on the input or the box.
+
+    <FormField id="contact-email" name="email" label="Email" type="email" required />
+*/
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends Omit<HTMLAttributes<"input">, "class"> {
+  id: string;
+  name: string;
+  label: string;
+  /** Lines of a multi-line box; without it, a one-line input. */
+  rows?: number;
+  /** Across both columns of the form. */
+  wide?: boolean;
+}
+
+const { id, name, label, rows, wide = false, type = "text", required = false, maxlength, ...attrs } = Astro.props;
+---
+
+<div class:list={["field", { wide }]}>
+  <label for={id}>{label}{!required && <span class="optional"> (không bắt buộc)</span>}</label>
+  {
+    rows ? (
+      <textarea id={id} name={name} rows={rows} maxlength={maxlength} required={required} {...(attrs as HTMLAttributes<"textarea">)} />
+    ) : (
+      <input id={id} name={name} type={type} maxlength={maxlength} required={required} {...attrs} />
+    )
+  }
+</div>
+
+<style>
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .wide {
+    grid-column: 1 / -1;
+  }
+
+  label {
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .optional {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-small);
+    font-weight: var(--font-weight-regular);
+  }
+
+  .field input,
+  .field textarea {
+    display: block;
+    width: 100%;
+    margin: 0;
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--color-border-field);
+    border-radius: var(--radius);
+    background-color: var(--color-background);
+    color: var(--color-text);
+    font: inherit;
+    line-height: var(--line-height-field);
+  }
+
+  /* 48 px, the two columns of fields line up (#46). */
+  .field input {
+    height: 3rem;
+  }
+
+  .field textarea {
+    min-height: 3rem;
+    resize: vertical;
+  }
+
+  .field input:focus-visible,
+  .field textarea:focus-visible {
+    border-color: var(--color-border-field-focus);
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 1px;
+  }
+</style>
