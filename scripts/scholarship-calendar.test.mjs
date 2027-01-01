@@ -214,7 +214,7 @@ describe("/hoc-bong/ in Chromium", { concurrency: 4 }, () => {
     assert.deepEqual(rows, [
       [DONG_HANH, "04/12 Còn 3 ngày", true],
       [GIAC_NGO, "11/12 còn 10 ngày", false],
-      [VPBANKER, "Nguồn không ghi hạn nộp", false],
+      [VPBANKER, "Chưa có thông tin hạn nộp", false],
     ]);
     assert.equal(summary, "3 học bổng đang nhận hồ sơ. Hạn nộp gần nhất: thứ Sáu, 04/12/2026.");
     assert.deepEqual([today, line], [["2026-12-01"], "1.5"]);
@@ -229,7 +229,7 @@ describe("/hoc-bong/ in Chromium", { concurrency: 4 }, () => {
     const { rows, summary, today, line, open, closed } = await shown(page);
     assert.deepEqual(rows, [
       [GIAC_NGO, "11/12 còn 6 ngày", false],
-      [VPBANKER, "Nguồn không ghi hạn nộp", false],
+      [VPBANKER, "Chưa có thông tin hạn nộp", false],
     ]);
     assert.equal(summary, "2 học bổng đang nhận hồ sơ. Hạn nộp gần nhất: thứ Sáu, 11/12/2026.");
     assert.deepEqual([today, line], [["2026-12-05"], "5.5"]);
@@ -551,7 +551,7 @@ describe("/hoc-bong/ in Chromium", { concurrency: 4 }, () => {
     assert.deepEqual(rows, [
       [DONG_HANH, "04/12/2026 Còn 3 ngày"],
       [GIAC_NGO, "11/12/2026 còn 10 ngày"],
-      [VPBANKER, "Nguồn không ghi"],
+      [VPBANKER, "Chưa có thông tin"],
     ]);
     await page.getByRole("tab", { name: "Đã hết hạn" }).click();
     const closed = (await listed(page)).rows;
@@ -572,7 +572,7 @@ describe("/hoc-bong/ in Chromium", { concurrency: 4 }, () => {
     assert.deepEqual(tabs, ["Đang nhận hồ sơ 2", "Đã hết hạn 8"]);
     assert.deepEqual(rows, [
       [GIAC_NGO, "11/12/2026 còn 6 ngày"],
-      [VPBANKER, "Nguồn không ghi"],
+      [VPBANKER, "Chưa có thông tin"],
     ]);
     await page.getByRole("tab", { name: "Đã hết hạn" }).click();
     assert.deepEqual((await listed(page)).rows[0], [DONG_HANH, "04/12/2026"]);

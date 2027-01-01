@@ -385,8 +385,8 @@ test("a row of one source: its provider and cells, then the source with who may 
 test("a fact no source states: no provider line, a dash for the level, and the deadline cell says so", { skip }, () => {
   const { [`Học bổng Báo Giác ngộ 2026`]: noProvider, [`Học bổng Future VPBanker 2026`]: noDeadline, [`Chương trình Global Young Leaders 2024/25`]: noEligibility } = rows();
   assert.equal(noProvider.provider, "");
-  assert.deepEqual(noProvider.cells, ["Giá trị 5.000.000 đồng/suất", "Bậc học – Nguồn không ghi", "Hạn nộp 11/12/2026 còn 10 ngày"]);
-  assert.equal(noDeadline.cells[2], "Hạn nộp Nguồn không ghi");
+  assert.deepEqual(noProvider.cells, ["Giá trị 5.000.000 đồng/suất", "Bậc học – Chưa có thông tin", "Hạn nộp 11/12/2026 còn 10 ngày"]);
+  assert.equal(noDeadline.cells[2], "Hạn nộp Chưa có thông tin");
   assert.deepEqual(noEligibility.entries[0].facts, []);
 });
 

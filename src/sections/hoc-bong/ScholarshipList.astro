@@ -42,7 +42,7 @@ const { open, closed, today } = Astro.props.list;
 const KINDS = { call: "Thông báo", update: "Cập nhật", result: "Kết quả" };
 
 /** What a cell says when no source states its fact. */
-const NOT_STATED = "Nguồn không ghi";
+const NOT_STATED = "Chưa có thông tin";
 
 /** A fact as [label, value, date?]; without a value it is left out. */
 type Fact = [label: string, value: string | undefined, date?: string];
