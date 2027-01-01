@@ -28,7 +28,7 @@ function loadTabs(tabs) {
     },
   };
   const context = {
-    SpreadsheetApp: { getActiveSpreadsheet: () => spreadsheet },
+    SpreadsheetApp: { getActiveSpreadsheet: () => spreadsheet, flush() {} },
     ContentService: {
       MimeType: { JSON: "application/json" },
       createTextOutput: (text) => ({ text, setMimeType() { return this; } }),
@@ -180,11 +180,14 @@ test("a suggestion needs only its link, and a link without a scheme gets https:/
   const { post, rowsOf } = loadTabs([["Trang tính1", []]]);
   assert.deepEqual(post({ form: "scholarship", link: "  truong.edu.vn/hoc-bong " }), { ok: true });
   assert.deepEqual(post({ form: "scholarship", link: "HTTP://quy.vn" }), { ok: true });
-  assert.deepEqual(rowsOf(SUGGESTIONS).slice(1).map((r) => r.slice(1)), [["https://truong.edu.vn/hoc-bong", ""], ["HTTP://quy.vn", ""]]);
+  for (const link of ["https://quy.vn:8080/a", "quy.vn?id=1", "https://medium.com/@quy/hoc-bong", "https://quy.vn/học-bổng"]) {
+    assert.deepEqual(post({ form: "scholarship", link }), { ok: true }, link);
+  }
+  assert.deepEqual(rowsOf(SUGGESTIONS).slice(1, 3).map((r) => r.slice(1)), [["https://truong.edu.vn/hoc-bong", ""], ["HTTP://quy.vn", ""]]);
 });
 
 test("a suggestion without a web link is rejected and nothing is written", () => {
-  for (const link of [undefined, "", "   ", "học bổng Vallet", "=HYPERLINK(\"http://x.vn\")", "javascript:alert(1.2)", "ftp://a.vn/b", "ban@truong.edu.vn", "https://"]) {
+  for (const link of [undefined, "", "   ", "học bổng Vallet", "=HYPERLINK(\"http://x.vn\")", "javascript:alert(1.2)", "ftp://a.vn/b", "ban@truong.edu.vn", "ten.ho@gmail.com", "https://"]) {
     const { post, names } = loadTabs([["Trang tính1", [HEADER]]]);
     assert.deepEqual(post({ ...suggestion, link }), { ok: false }, JSON.stringify(link));
     assert.deepEqual(names(), ["Trang tính1"]);

@@ -3,9 +3,10 @@
   Widget: FormField, one field of a SheetForm with its label. Used by ContactForm and the
   scholarship suggestion form (src/sections/hoc-bong/ScholarshipSuggestion.astro).
 
-  An input 48 px tall, or with `rows` a multi-line box across every column; --radius corners, a
-  visible focus ring. A field without `required` reads "(không bắt buộc)" after its label. Any other
-  attribute (`type`, `maxlength`, `autocomplete`, …) goes on the input.
+  An input 48 px tall, or with `rows` a multi-line box; --radius corners, a visible focus ring. It
+  takes one of the form's two columns, or both with `wide`. A field without `required` reads
+  "(không bắt buộc)" after its label. Any other attribute (`type`, `maxlength`, `autocomplete`, …)
+  goes on the input or the box.
 
     <FormField id="contact-email" name="email" label="Email" type="email" required />
 */
@@ -17,16 +18,18 @@ interface Props extends Omit<HTMLAttributes<"input">, "class"> {
   label: string;
   /** Lines of a multi-line box; without it, a one-line input. */
   rows?: number;
+  /** Across both columns of the form. */
+  wide?: boolean;
 }
 
-const { id, name, label, rows, required = false, type = "text", maxlength, ...attrs } = Astro.props;
+const { id, name, label, rows, wide = false, type = "text", required = false, maxlength, ...attrs } = Astro.props;
 ---
 
-<div class:list={["field", { wide: rows }]}>
+<div class:list={["field", { wide }]}>
   <label for={id}>{label}{!required && <span class="optional"> (không bắt buộc)</span>}</label>
   {
     rows ? (
-      <textarea id={id} name={name} rows={rows} maxlength={maxlength} required={required} />
+      <textarea id={id} name={name} rows={rows} maxlength={maxlength} required={required} {...(attrs as HTMLAttributes<"textarea">)} />
     ) : (
       <input id={id} name={name} type={type} maxlength={maxlength} required={required} {...attrs} />
     )

@@ -56,8 +56,8 @@ site/               the old site, kept until the cleanup after the switch-over
 
 A section, link or page that is empty only because its content does not exist yet is wrapped in `<ContentGap>`: hidden in the production build, framed in `npm run dev`. `grep -r "<ContentGap" src` lists them; [issue #42](https://github.com/pima-academy/summer-camp-landingpage/issues/42) tracks them. Whoever adds the content removes the wrapper in the same commit.
 
-## Contact form
+## Forms
 
-The form posts to a Google Apps Script web app (`apps-script/Code.gs`) that appends a row to a Sheet. The endpoint is `contactFormEndpoint` in `src/data/site.ts`, set when the script was deployed ([issue #30](https://github.com/pima-academy/summer-camp-landingpage/issues/30)). Test the form only against a mocked endpoint (`scripts/contact-form.test.mjs`), never the real one.
+The contact form posts to a Google Apps Script web app (`apps-script/Code.gs`) that appends a row to a Sheet. The endpoint is `formEndpoint` in `src/data/site.ts`, set when the script was deployed ([issue #30](https://github.com/pima-academy/summer-camp-landingpage/issues/30)). Test the forms only against a mocked endpoint (`scripts/contact-form.test.mjs`, `scripts/scholarship-suggestion.test.mjs`), never the real one.
 
 The scholarship suggestion form of `/hoc-bong/` posts to the same web app and adds its rows to the tab "Đề xuất học bổng" of the same Sheet, which the script makes on the first suggestion. After a change to `Code.gs`, paste it into the Apps Script project and publish a new version of the same deployment **before** the site that needs it is released; an older version answers a suggestion with an error.

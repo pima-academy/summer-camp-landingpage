@@ -65,7 +65,7 @@ test("the form asks for a link and a note, never a name or an email", { skip }, 
 
 test("a link without https:// is accepted; text that is no link is not sent", { skip }, async () => {
   const f = await open();
-  for (const bad of ["", "học bổng Vallet", "javascript:alert(1.2)", "ban@truong.edu.vn"]) {
+  for (const bad of ["", "học bổng Vallet", "javascript:alert(1.2)", "ban@truong.edu.vn", "ten.ho@gmail.com"]) {
     await f.link.fill(bad);
     await f.send.click();
     assert.equal(await f.link.evaluate((el) => el.validity.valid), false, JSON.stringify(bad));

@@ -16,7 +16,7 @@
   Without JS the browser posts the form straight to the endpoint.
 */
 import type { HTMLAttributes } from "astro/types";
-import { contactFormEndpoint } from "../data/site";
+import { formEndpoint } from "../data/site";
 
 interface Props extends Omit<HTMLAttributes<"div">, "class"> {
   /** Which form Code.gs receives; without it, the contact form. */
@@ -34,7 +34,7 @@ const { form, submit, sent, again, ...attrs } = Astro.props;
 
 <div data-sheet-form {...attrs}>
   {/* action + method: without JS the browser posts straight to the Apps Script. */}
-  <form class="form" action={contactFormEndpoint || undefined} method="post">
+  <form class="form" action={formEndpoint || undefined} method="post">
     {form && <input type="hidden" name="form" value={form} />}
     <input type="hidden" name="page" value={Astro.url.pathname} />
     <div class="fields">

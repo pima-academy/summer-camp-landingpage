@@ -10,7 +10,7 @@ import SheetForm from "../../components/SheetForm.astro";
 import { contact } from "../../data/site";
 
 /** A web link, "https://" optional: the same rule as LINK_PATTERN in Code.gs, spaces around it allowed. */
-const LINK_PATTERN = String.raw`\s*([Hh][Tt][Tt][Pp][Ss]?:\/\/)?[^\s\/:@]+\.\S+\s*`;
+const LINK_PATTERN = String.raw`\s*([Hh][Tt][Tt][Pp][Ss]?:\/\/)?[^\s\/:@?#]+\.[^\s\/:@?#]+([\/:?#]\S*)?\s*`;
 ---
 
 <Section name="scholarship-suggestion" tone="pale-lime" width="large" spacing="medium" id="de-xuat-hoc-bong">
@@ -22,22 +22,21 @@ const LINK_PATTERN = String.raw`\s*([Hh][Tt][Tt][Pp][Ss]?:\/\/)?[^\s\/:@]+\.\S+\
     </div>
     <div class="card" data-tone="white">
       <SheetForm form="scholarship" submit="Gửi đề xuất" sent="Đã gửi đề xuất" again="Gửi đề xuất khác">
-        <div class="stack">
-          <FormField
-            id="suggestion-link"
-            name="link"
-            label="Link học bổng"
-            inputmode="url"
-            autocapitalize="none"
-            autocomplete="off"
-            spellcheck="false"
-            maxlength="2048"
-            pattern={LINK_PATTERN}
-            title="Link của trang thông báo, ví dụ https://truong.edu.vn/hoc-bong"
-            required
-          />
-          <FormField id="suggestion-note" name="note" label="Ghi chú" rows={3} maxlength="2000" />
-        </div>
+        <FormField
+          id="suggestion-link"
+          name="link"
+          label="Link học bổng"
+          inputmode="url"
+          autocapitalize="none"
+          autocomplete="off"
+          spellcheck="false"
+          maxlength="2048"
+          pattern={LINK_PATTERN}
+          title="Link của trang thông báo, ví dụ https://truong.edu.vn/hoc-bong"
+          wide
+          required
+        />
+        <FormField id="suggestion-note" name="note" label="Ghi chú" rows={3} wide maxlength="2000" />
         <Fragment slot="fail">
           Chưa gửi được đề xuất. Bạn vui lòng thử lại, hoặc gửi link qua email cho PiMA Academy tại <a
             href={contact.emailHref}>{contact.email}</a
@@ -70,13 +69,6 @@ const LINK_PATTERN = String.raw`\s*([Hh][Tt][Tt][Pp][Ss]?:\/\/)?[^\s\/:@]+\.\S+\
   .card {
     padding: var(--space-10);
     border-radius: var(--radius);
-  }
-
-  /* One field a row, across both columns of the form. */
-  .stack {
-    display: grid;
-    grid-column: 1 / -1;
-    gap: var(--space-5);
   }
 
   @media screen and (max-width: 991px) {

@@ -16,7 +16,7 @@ import SheetForm from "./SheetForm.astro";
   <FormField id="contact-email" name="email" label="Email" type="email" maxlength="256" autocomplete="email" required />
   <FormField id="contact-phone" name="phone" label="Số điện thoại" type="tel" maxlength="256" autocomplete="tel" />
   <FormField id="contact-organization" name="organization" label="Đơn vị hoặc tổ chức" maxlength="256" autocomplete="organization" />
-  <FormField id="contact-message" name="message" label="Nội dung" rows={5} maxlength="5000" required />
+  <FormField id="contact-message" name="message" label="Nội dung" rows={5} wide maxlength="5000" required />
   <Fragment slot="fail">
     Chưa gửi được lời nhắn. Bạn vui lòng thử lại, hoặc gửi email cho PiMA Academy tại <a href={contact.emailHref}
       >{contact.email}</a

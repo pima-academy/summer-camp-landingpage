@@ -8,8 +8,8 @@
  *
  * The site's SheetForm POSTs a form-urlencoded body (a CORS simple request). `form` says which form:
  *   (none), the contact form: page, name, email, phone, organization, message → the first tab
- *   "scholarship", a scholarship suggestion: link, note → the tab "Đề xuất học bổng", made
- *     by the script on the first suggestion
+ *   "scholarship", a scholarship suggestion: link, note (its page is ignored) → the tab
+ *     "Đề xuất học bổng", made by the script on the first suggestion
  * Both carry website (honeypot). The answer is JSON: { "ok": true } or { "ok": false }.
  */
 
@@ -26,7 +26,7 @@ var HONEYPOT = "website";
 var EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // A web link, its scheme optional; the same rule as the suggestion form's `pattern`.
-var LINK_PATTERN = /^(https?:\/\/)?[^\s\/:@]+\.\S+$/i;
+var LINK_PATTERN = /^(https?:\/\/)?[^\s\/:@?#]+\.[^\s\/:@?#]+([\/:?#]\S*)?$/i;
 
 function doPost(e) {
   var params = (e && e.parameter) || {};
@@ -86,6 +86,8 @@ function append(findSheet, header, values) {
     var sheet = findSheet(SpreadsheetApp.getActiveSpreadsheet());
     if (sheet.getLastRow() === 0) sheet.appendRow(header);
     sheet.appendRow([new Date()].concat(values.map(asText)));
+    // Written before the lock goes, so the next request sees the tab and its header.
+    SpreadsheetApp.flush();
   } finally {
     lock.releaseLock();
   }
