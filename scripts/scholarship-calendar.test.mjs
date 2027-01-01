@@ -4,9 +4,42 @@
 // `npm run build`; skipped when dist/ is missing.
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { amountsOf, barOf, byLatestDeadline, byNextDeadline, calendarDays, calendarStart, dayOf, deadlineState, dueOf, isOpen, levelsOf, summaryOf, wordsOf } from "../src/lib/scholarship-calendar.ts";
+import { amountOf, barOf, byLatestDeadline, byNextDeadline, calendarDays, calendarStart, dayOf, deadlineState, dueOf, isOpen, levelsOf, summaryOf, wordsOf } from "../src/lib/scholarship-calendar.ts";
+import { deadlineEventUrl } from "../src/lib/google-calendar.ts";
 import { vietnamDate } from "../src/lib/vietnam-date.ts";
 import { distSkip as skip, pagesInBrowser } from "./built-site.mjs";
+
+// ---- The link to Google Calendar ----------------------------------------------------------------
+
+/** What Google Calendar reads from the link to the event for `deadline`. */
+const eventOf = (listings, deadline) => {
+  const scholarship = {
+    title: "Học bổng A & B 2026",
+    listings: listings.map(([name, deadline]) => ({ deadline, source: { name }, announcements: [{ url: `https://${name}.vn/call?a=1&b=2` }, { url: "https://update.vn" }] })),
+  };
+  const url = new URL(deadlineEventUrl(scholarship, deadline, "https://pimavn.com/hoc-bong/#a"));
+  assert.equal(url.origin + url.pathname, "https://calendar.google.com/calendar/render");
+  return Object.fromEntries(url.searchParams);
+};
+const STALE = "Sự kiện này không tự cập nhật khi nguồn gia hạn. Xem hạn nộp mới nhất tại: https://pimavn.com/hoc-bong/#a";
+
+test("a deadline's event lasts its whole day, ends on the next one, and names its source and call", () => {
+  assert.deepEqual(eventOf([["x", "2026-12-31"]], "2026-12-31"), {
+    action: "TEMPLATE",
+    text: "Hạn nộp: Học bổng A & B 2026",
+    dates: "20261231/20270101",
+    details: `Hạn nộp theo x.\nThông báo: https://x.vn/call?a=1&b=2\n\n${STALE}`,
+  });
+});
+
+test("a deadline's event names every source that shares it and the later deadlines, not those over or unstated", () => {
+  const listings = [["late", "2026-12-17"], ["x", "2026-12-14"], ["y", "2026-12-14"], ["none", undefined], ["mid", "2026-12-15"]];
+  assert.equal(
+    eventOf(listings, "2026-12-14").details,
+    `Hạn nộp theo x.\nThông báo: https://x.vn/call?a=1&b=2\n\nHạn nộp theo y.\nThông báo: https://y.vn/call?a=1&b=2\n\nNguồn khác: 15/12/2026 (mid), 17/12/2026 (late)\n\n${STALE}`,
+  );
+  assert.equal(eventOf(listings, "2026-12-17").details, `Hạn nộp theo late.\nThông báo: https://late.vn/call?a=1&b=2\n\n${STALE}`);
+});
 
 // ---- The arithmetic ----------------------------------------------------------------------------
 
@@ -82,10 +115,10 @@ test("a deadline is close from three days before it, and over the day after", ()
 
 test("a row gives its next deadline and counts the days to it", () => {
   const words = (today, ...deadlines) => Object.values(wordsOf(deadlines, today, START, DAYS) ?? {});
-  assert.deepEqual(words("2026-12-01", "2026-12-05"), ["05/12", "còn 4 ngày", false, ""]);
+  assert.deepEqual(words("2026-12-01", "2026-12-05"), ["05/12", "Còn 4 ngày", false, ""]);
   assert.deepEqual(words("2026-12-02", "2026-12-05"), ["05/12", "Còn 3 ngày", true, ""]);
   assert.deepEqual(words("2026-12-05", "2026-12-05"), ["05/12", "Hạn cuối hôm nay", true, ""]);
-  assert.deepEqual(words("2026-12-01", "2027-03-01"), ["01/03/2027", "còn 90 ngày", false, ""], "its year past the last day");
+  assert.deepEqual(words("2026-12-01", "2027-03-01"), ["01/03/2027", "Còn 90 ngày", false, ""], "its year past the last day");
   assert.deepEqual(words("2026-12-01"), [], "no deadline");
 });
 
@@ -104,59 +137,55 @@ test("the line over the calendar counts the open scholarships and names the near
   assert.equal(summaryOf([[]], "2026-12-02"), "1 học bổng đang nhận hồ sơ.");
 });
 
-test("a row of the list gives its next deadline in full with the calendar's countdown, then the other sources'", () => {
+test("a row of the list gives its next deadline in full with the calendar's countdown", () => {
   assert.equal(dueOf([], "2026-12-01"), undefined);
-  assert.deepEqual(dueOf(["2026-12-11"], "2026-12-03"), { date: "2026-12-11", state: "ahead", countdown: "còn 8 ngày", others: "" });
-  assert.deepEqual(dueOf(["2026-12-04"], "2026-12-03"), { date: "2026-12-04", state: "soon", countdown: "Còn 1 ngày", others: "" });
+  assert.deepEqual(dueOf(["2026-12-11"], "2026-12-03"), { date: "2026-12-11", state: "ahead", countdown: "Còn 8 ngày" });
+  assert.deepEqual(dueOf(["2026-12-04"], "2026-12-03"), { date: "2026-12-04", state: "soon", countdown: "Còn 1 ngày" });
   assert.equal(dueOf(["2026-12-04"], "2026-12-04").countdown, "Hạn cuối hôm nay");
   // One deadline is over: the next one leads, and the one over is left out.
   assert.deepEqual(dueOf(["2026-12-01", "2026-12-09", "2027-01-16"], "2026-12-03"), {
     date: "2026-12-09",
     state: "ahead",
-    countdown: "còn 6 ngày",
-    others: "Nguồn khác: 16/01/2027",
+    countdown: "Còn 6 ngày",
   });
 });
 
-test("once every deadline is over, a row of the list gives the latest one and the earlier ones, without a countdown", () => {
-  assert.deepEqual(dueOf(["2026-11-23"], "2026-12-01"), { date: "2026-11-23", state: "over", countdown: "", others: "" });
+test("once every deadline is over, a row of the list gives the latest one, without a countdown", () => {
+  assert.deepEqual(dueOf(["2026-11-23"], "2026-12-01"), { date: "2026-11-23", state: "over", countdown: "" });
   assert.deepEqual(dueOf(["2026-11-02", "2026-11-04"], "2026-12-01"), {
     date: "2026-11-04",
     state: "over",
     countdown: "",
-    others: "Nguồn khác: 02/11/2026",
   });
 });
 
-test("a row of the list gives first the amount of the source whose deadline it gives first, and none of a source that is over", () => {
+test("a row of the list gives the amount of the source whose deadline it gives", () => {
   const listings = [
     { deadline: "2026-12-11", amount: "5 triệu" },
     { deadline: "2026-12-09", amount: "10 triệu" },
     { amount: "Toàn phần" },
   ];
-  assert.deepEqual(amountsOf(listings, "2026-12-09"), ["10 triệu", "Nguồn khác: 5 triệu", "Nguồn khác: Toàn phần"]);
-  assert.deepEqual(amountsOf(listings, "2026-12-10"), ["5 triệu", "Nguồn khác: Toàn phần"], "the second source is over");
-  assert.deepEqual(amountsOf(listings, "2026-12-12"), ["5 triệu", "Nguồn khác: 10 triệu", "Nguồn khác: Toàn phần"], "closed: the latest deadline's, then every other");
+  assert.equal(amountOf(listings, "2026-12-09"), "10 triệu");
+  assert.equal(amountOf(listings, "2026-12-10"), "5 triệu", "the second source is over");
+  assert.equal(amountOf(listings, "2026-12-12"), "5 triệu", "closed: the latest deadline's");
 });
 
-test("a row of the list gives each amount once, in the order of the calls when no deadline tells them apart", () => {
-  assert.deepEqual(amountsOf([{ amount: "B" }, { amount: "A" }, { amount: "B" }], "2026-12-01"), ["B", "Nguồn khác: A"]);
-  assert.deepEqual(amountsOf([{ deadline: "2026-12-09" }, { deadline: "2026-12-11", amount: "A" }], "2026-12-01"), ["A"], "the next that states one");
-  assert.deepEqual(amountsOf([{ deadline: "2026-12-09", amount: "A" }, { deadline: "2026-12-11" }], "2026-12-10"), ["A"], "only a source that is over states one");
-  assert.deepEqual(amountsOf([{ deadline: "2026-12-09" }], "2026-12-01"), []);
+test("a row of the list gives another source's amount when the one whose deadline it gives states none", () => {
+  assert.equal(amountOf([{ amount: "B" }, { amount: "A" }], "2026-12-01"), "B", "no deadline tells them apart: the first call's");
+  assert.equal(amountOf([{ deadline: "2026-12-09" }, { deadline: "2026-12-11", amount: "A" }], "2026-12-01"), "A", "the next that states one");
+  assert.equal(amountOf([{ deadline: "2026-12-09", amount: "A" }, { deadline: "2026-12-11" }], "2026-12-10"), "A", "only a source that is over states one");
+  assert.equal(amountOf([{ deadline: "2026-12-09" }], "2026-12-01"), "");
 });
 
-test("a row of the list is for the levels of its sources that are not over, and for both when one of them states none", () => {
+test("a row of the list gives the levels of its sources that are not over, or of every source when those state none", () => {
+  const levels = (today, ...listings) => levelsOf(listings.map(([deadline, level]) => ({ deadline, level })), today);
   const [U, G] = ["undergraduate", "graduate"];
-  const levels = (today, ...listings) => Object.values(levelsOf(listings.map(([deadline, level]) => ({ deadline, level })), today));
   const both = [["2026-12-04", U], ["2026-12-12", G]];
-  assert.deepEqual(levels("2026-12-04", ...both), ["Đại học, Sau đại học", [U, G]]);
-  assert.deepEqual(levels("2026-12-05", ...both), ["Sau đại học", [G]], "the undergraduate source is over");
-  assert.deepEqual(levels("2026-12-13", ...both), ["Đại học, Sau đại học", [U, G]], "closed: every source's");
-  assert.deepEqual(levels("2026-12-01", ["2026-12-04", U], ["2026-12-12"]), ["Đại học", [U, G]]);
-  assert.deepEqual(levels("2026-12-05", ["2026-12-04", U], ["2026-12-12"]), ["Đại học", [U, G]], "only a source that is over states one");
-  assert.deepEqual(levels("2026-12-05", ["2026-12-04"], ["2026-12-12", U]), ["Đại học", [U]], "the source that states none is over");
-  assert.deepEqual(levels("2026-12-01", [undefined, undefined]), ["", [U, G]]);
+  assert.equal(levels("2026-12-04", ...both), "Đại học, Sau đại học");
+  assert.equal(levels("2026-12-05", ...both), "Sau đại học", "the undergraduate source is over");
+  assert.equal(levels("2026-12-13", ...both), "Đại học, Sau đại học", "closed: every source's");
+  assert.equal(levels("2026-12-05", ["2026-12-04", U], ["2026-12-12"]), "Đại học", "only a source that is over states one");
+  assert.equal(levels("2026-12-01", [undefined, undefined]), "");
 });
 
 test("open scholarships are ordered by the deadline still ahead on the day, closed ones by their latest", () => {
@@ -215,8 +244,8 @@ describe("/hoc-bong/ in Chromium", { concurrency: 4 }, () => {
     const { rows, summary, today, line, open, closed } = await shown(page);
     assert.deepEqual(rows, [
       [DONG_HANH, "04/12 Còn 3 ngày", true],
-      [GIAC_NGO, "11/12 còn 10 ngày", false],
-      [VPBANKER, "Nguồn không ghi hạn nộp", false],
+      [GIAC_NGO, "11/12 Còn 10 ngày", false],
+      [VPBANKER, "Chưa có thông tin hạn nộp", false],
     ]);
     assert.equal(summary, "3 học bổng đang nhận hồ sơ. Hạn nộp gần nhất: thứ Sáu, 04/12/2026.");
     assert.deepEqual([today, line], [["2026-12-01"], "1.5"]);
@@ -230,8 +259,8 @@ describe("/hoc-bong/ in Chromium", { concurrency: 4 }, () => {
     const page = await openAt("2026-12-04T17:30:00Z");
     const { rows, summary, today, line, open, closed } = await shown(page);
     assert.deepEqual(rows, [
-      [GIAC_NGO, "11/12 còn 6 ngày", false],
-      [VPBANKER, "Nguồn không ghi hạn nộp", false],
+      [GIAC_NGO, "11/12 Còn 6 ngày", false],
+      [VPBANKER, "Chưa có thông tin hạn nộp", false],
     ]);
     assert.equal(summary, "2 học bổng đang nhận hồ sơ. Hạn nộp gần nhất: thứ Sáu, 11/12/2026.");
     assert.deepEqual([today, line], [["2026-12-05"], "5.5"]);
@@ -266,8 +295,8 @@ describe("/hoc-bong/ in Chromium", { concurrency: 4 }, () => {
           const body = (await response.text())
             .replaceAll('data-deadlines="2026-12-04"', 'data-deadlines="2026-12-04 2026-12-12"')
             .replace(/<span class="segment[^>]*data-deadline="2026-12-04"[^>]*><\/span>/, (s) => s.replace("2026-12-04", "2026-12-12") + s)
-            .replace(/(<li id="dong-hanh[^>]* data-listings=")([^"]*)\]"/, (_, before, first) => `${before}${first},${JSON.stringify(SECOND).replaceAll('"', "&quot;")}]"`)
-            .replace(/<span[^>]* data-amount[^>]*>10\.000\.000 VND<\/span>/, (s) => `${s} <span class="other" data-amount>Nguồn khác: ${SECOND.amount}</span>`);
+            .replace(/<a class="add"[^>]*data-event="2026-12-04"[\s\S]*?<\/a>/, (a) => a + a.replace('data-event="2026-12-04"', 'data-event="2026-12-12" hidden'))
+            .replace(/(<li id="dong-hanh[^>]* data-listings=")([^"]*)\]"/, (_, before, first) => `${before}${first},${JSON.stringify(SECOND).replaceAll('"', "&quot;")}]"`);
           await route.fulfill({ response, body });
         });
       },
@@ -284,6 +313,32 @@ describe("/hoc-bong/ in Chromium", { concurrency: 4 }, () => {
       assert.deepEqual(open, order, `${time}: the list`);
       await page.context().close();
     }
+  });
+
+  /** The links to Google Calendar in view, as [name, deadline], in the rows' order. */
+  const events = (page) =>
+    page.evaluate(() => [...document.querySelectorAll("[data-event]")].filter((a) => a.checkVisibility()).map((a) => [a.ariaLabel, a.dataset.event]));
+  const ADD = "Thêm hạn nộp vào Google Calendar: ";
+
+  test("a row with a deadline has one link to Google Calendar, for its next deadline on the day, the last day included", { skip }, async () => {
+    for (const [time, expected] of [
+      ["2026-12-04T09:00:00+07:00", [[ADD + DONG_HANH, "2026-12-04"], [ADD + GIAC_NGO, "2026-12-11"]]],
+      ["2026-12-05T09:00:00+07:00", [[ADD + GIAC_NGO, "2026-12-11"], [ADD + DONG_HANH, "2026-12-12"]]],
+    ]) {
+      const page = await openWithSecondDeadline(time);
+      assert.deepEqual(await events(page), expected, time);
+      await page.context().close();
+    }
+  });
+
+  test("the link to Google Calendar opens in a new tab, filled in, and leads back to the scholarship", { skip }, async () => {
+    const page = await openAt("2026-12-01T09:00:00+07:00");
+    const link = page.getByRole("link", { name: ADD + GIAC_NGO });
+    assert.equal(await link.getAttribute("target"), "_blank");
+    const event = new URL(await link.getAttribute("href")).searchParams;
+    assert.deepEqual([event.get("text"), event.get("dates")], [`Hạn nộp: ${GIAC_NGO}`, "20261211/20261212"]);
+    assert.ok(event.get("details").endsWith("https://pimavn.com/hoc-bong/#bao-giac-ngo-2026"));
+    await page.context().close();
   });
 
   /** Sets a page's clock to `time`, as if its tab had been left until then: the reader comes back to it. */
@@ -330,7 +385,7 @@ describe("/hoc-bong/ in Chromium", { concurrency: 4 }, () => {
     assert.deepEqual(tabs, ["Đang nhận hồ sơ 2", "Đã hết hạn 6"]);
     assert.deepEqual(rows[0], [DONG_HANH, "04/12/2026"]);
     assert.equal(await listRow(page, DONG_HANH).locator("details").evaluate((d) => d.open), true);
-    assert.equal(await page.locator(`${LIST} [data-level][aria-pressed=true]`).textContent().then((t) => t.trim()), "Đại học");
+    assert.equal(await page.locator("[data-section=scholarship-filter] [aria-pressed=true]").textContent().then((t) => t.trim()), "Đại học");
     assert.deepEqual([before, await at()], [14, 14]);
     await page.context().close();
   });
@@ -360,9 +415,9 @@ describe("/hoc-bong/ in Chromium", { concurrency: 4 }, () => {
 
   test("once the first of a scholarship's sources is over, its row in the list gives the next one's amount", { skip }, async () => {
     for (const [time, amount] of [
-      ["2026-12-04T09:00:00+07:00", "Giá trị 10.000.000 VND Nguồn khác: 5.000.000 VND"],
+      ["2026-12-04T09:00:00+07:00", "Giá trị 10.000.000 VND"],
       ["2026-12-05T09:00:00+07:00", "Giá trị 5.000.000 VND"],
-      ["2026-12-13T09:00:00+07:00", "Giá trị 5.000.000 VND Nguồn khác: 10.000.000 VND"],
+      ["2026-12-13T09:00:00+07:00", "Giá trị 5.000.000 VND"],
     ]) {
       const page = await openWithSecondDeadline(time);
       const cell = await listRow(page, DONG_HANH).locator(".fact").first().textContent();
@@ -462,7 +517,6 @@ describe("/hoc-bong/ in Chromium", { concurrency: 4 }, () => {
     const details = listRow(page, DONG_HANH).locator("details");
     const hiddenBy = {
       "the other tab": () => page.getByRole("tab", { name: "Đã hết hạn" }).click(),
-      "the filter": () => page.getByRole("button", { name: "Sau đại học", exact: true }).click(),
       "folded by hand": () => details.locator("summary").click(),
     };
     await row.click();
@@ -477,15 +531,17 @@ describe("/hoc-bong/ in Chromium", { concurrency: 4 }, () => {
     await page.context().close();
   });
 
-  test("a row of the calendar drops the list's filter only when the filter hides its scholarship", { skip }, async () => {
+  test("the address of a scholarship clears the filters only when they hide it", { skip }, async () => {
     const page = await openAt("2026-12-01T09:00:00+07:00");
-    const pressed = () => page.locator(`${LIST} [data-level][aria-pressed=true]`).textContent().then((t) => t.trim());
+    const pressed = () => page.locator("[data-section=scholarship-filter] [aria-pressed=true]").textContent().then((t) => t.trim());
     await page.getByRole("button", { name: "Sau đại học", exact: true }).click();
     for (const [title, level] of [[GIAC_NGO, "Sau đại học"], [DONG_HANH, "Tất cả"]]) {
-      await page.locator(".row", { hasText: title }).click();
+      const id = await listRow(page, title).getAttribute("id");
+      await page.evaluate((id) => (location.hash = id), id);
       await page.locator(`${LIST} li:target details[open]`, { hasText: title }).waitFor();
       assert.equal(await pressed(), level, title);
     }
+    assert.deepEqual(await onCalendar(page), [DONG_HANH, GIAC_NGO, VPBANKER], "the calendar's rows are back too");
     await page.context().close();
   });
 
@@ -553,12 +609,12 @@ describe("/hoc-bong/ in Chromium", { concurrency: 4 }, () => {
     assert.deepEqual(tabs, ["Đang nhận hồ sơ 3", "Đã hết hạn 7"]);
     assert.deepEqual(rows, [
       [DONG_HANH, "04/12/2026 Còn 3 ngày"],
-      [GIAC_NGO, "11/12/2026 còn 10 ngày"],
-      [VPBANKER, "Nguồn không ghi"],
+      [GIAC_NGO, "11/12/2026 Còn 10 ngày"],
+      [VPBANKER, "Chưa có thông tin"],
     ]);
     await page.getByRole("tab", { name: "Đã hết hạn" }).click();
     const closed = (await listed(page)).rows;
-    assert.deepEqual([closed.length, closed[0]], [7, ["Học bổng AmCham 2026", "23/11/2026"]]);
+    assert.deepEqual([closed.length, closed[0]], [7, ["Học bổng AmCham 2026", "23/11/2026 Xem thêm 1 nguồn khác"]]);
     await page.keyboard.press("ArrowLeft");
     assert.equal(await page.getByRole("tab", { name: "Đang nhận hồ sơ" }).evaluate((tab) => tab === document.activeElement), true);
     assert.equal((await listed(page)).rows.length, 3);
@@ -574,8 +630,8 @@ describe("/hoc-bong/ in Chromium", { concurrency: 4 }, () => {
     const { tabs, rows } = await listed(page);
     assert.deepEqual(tabs, ["Đang nhận hồ sơ 2", "Đã hết hạn 8"]);
     assert.deepEqual(rows, [
-      [GIAC_NGO, "11/12/2026 còn 6 ngày"],
-      [VPBANKER, "Nguồn không ghi"],
+      [GIAC_NGO, "11/12/2026 Còn 6 ngày"],
+      [VPBANKER, "Chưa có thông tin"],
     ]);
     await page.getByRole("tab", { name: "Đã hết hạn" }).click();
     assert.deepEqual((await listed(page)).rows[0], [DONG_HANH, "04/12/2026"]);
@@ -615,7 +671,7 @@ describe("/hoc-bong/ in Chromium", { concurrency: 4 }, () => {
     const { page, finish } = await openLoading("2026-12-05T09:00:00+07:00");
     const { tabs, rows } = await listed(page);
     assert.deepEqual(tabs, ["Đang nhận hồ sơ 2", "Đã hết hạn 8"]);
-    assert.deepEqual(rows[0], [GIAC_NGO, "11/12/2026 còn 6 ngày"]);
+    assert.deepEqual(rows[0], [GIAC_NGO, "11/12/2026 Còn 6 ngày"]);
     await finish();
     await page.context().close();
   });
@@ -652,6 +708,68 @@ describe("/hoc-bong/ in Chromium", { concurrency: 4 }, () => {
     await page.getByRole("button", { name: "Tất cả" }).click();
     assert.deepEqual((await listed(page)).tabs, ["Đang nhận hồ sơ 3", "Đã hết hạn 7"]);
     await page.context().close();
+  });
+
+  /** The titles of the calendar's rows in view. */
+  const onCalendar = (page) =>
+    page.locator("[data-section=scholarship-calendar] .row").evaluateAll((rows) =>
+      rows.filter((r) => r.checkVisibility()).map((r) => r.querySelector(".name").textContent.replace(/\s+/g, " ").trim()),
+    );
+
+  test("the filter stands above the calendar, and keeps the calendar's rows and the line over them to its level", { skip }, async () => {
+    const page = await openAt("2026-12-01T09:00:00+07:00");
+    const filter = page.locator("[data-section=scholarship-filter]");
+    const top = (l) => l.evaluate((el) => el.getBoundingClientRect().top);
+    assert.ok((await top(filter.getByRole("group", { name: "Bậc học" }))) < (await top(page.locator("#lich-hoc-bong"))), "above the calendar");
+    assert.deepEqual(await onCalendar(page), [DONG_HANH, GIAC_NGO, VPBANKER]);
+    await filter.getByRole("button", { name: "Sau đại học", exact: true }).click();
+    assert.deepEqual(await onCalendar(page), [GIAC_NGO]);
+    assert.equal(
+      (await page.locator("[data-summary]").textContent()).trim(),
+      "1 học bổng đang nhận hồ sơ. Hạn nộp gần nhất: thứ Sáu, 11/12/2026.",
+    );
+    await filter.getByRole("button", { name: "Tất cả" }).click();
+    assert.deepEqual(await onCalendar(page), [DONG_HANH, GIAC_NGO, VPBANKER]);
+    await page.context().close();
+  });
+
+  test("a filter no open scholarship passes leaves a line in the calendar, whose button shows them all again", { skip }, async () => {
+    const page = await openAt("2026-12-12T09:00:00+07:00");
+    await page.getByRole("button", { name: "Sau đại học", exact: true }).click();
+    const calendar = page.locator("[data-section=scholarship-calendar]");
+    assert.deepEqual(await onCalendar(page), []);
+    assert.equal(await calendar.getByText("Không có học bổng nào đang nhận hồ sơ khớp với bộ lọc.").isVisible(), true);
+    assert.equal(await calendar.locator("[data-scroller]").isVisible(), false, "no empty chart");
+    await calendar.getByRole("button", { name: "Xóa bộ lọc" }).click();
+    assert.deepEqual(await onCalendar(page), [VPBANKER]);
+    await page.context().close();
+  });
+
+  test("the calendar comes back at the week the reader chose once a filter that emptied it is cleared", { skip }, async () => {
+    const page = await openAt("2026-12-12T09:00:00+07:00");
+    /** The first day in view, once the rows have followed the head. */
+    const at = () =>
+      page.evaluate(async () => {
+        for (let i = 0; i < 3; i++) await new Promise((ok) => requestAnimationFrame(ok));
+        return document.querySelector("[data-scroller]").scrollLeft / document.querySelector("[data-day]").getBoundingClientRect().width;
+      });
+    await page.getByRole("button", { name: "Xem tuần sau" }).click();
+    assert.equal(await at(), 14);
+    await page.getByRole("button", { name: "Sau đại học", exact: true }).click();
+    await page.locator("[data-section=scholarship-calendar]").getByRole("button", { name: "Xóa bộ lọc" }).click();
+    assert.equal(await at(), 14);
+    await page.context().close();
+  });
+
+  test("a title stays in view when no scholarship left in the calendar has a bar", { skip }, async () => {
+    for (const width of [390, 900, 1440]) {
+      const page = await openAt("2026-12-12T09:00:00+07:00", { width });
+      assert.deepEqual(await onCalendar(page), [VPBANKER]);
+      assert.ok(await page.locator("[data-scroller]").evaluate((s) => s.scrollLeft > 0), `${width} px: the days stand at the week of today`);
+      const left = await page.locator(".row .text").evaluate((el) => el.getBoundingClientRect().left);
+      assert.ok(left >= 0 && left < width / 2, `${width} px: ${left}`);
+      await page.context().close();
+    }
   });
 
   test("the days scroll sideways inside the calendar, a week at a time by its arrows", { skip }, async () => {
@@ -727,6 +845,8 @@ describe("/hoc-bong/ in Chromium", { concurrency: 4 }, () => {
       await page.keyboard.press("Tab");
       assert.match(await focused(), new RegExp(DONG_HANH), `${width} px`);
       assert.equal(await at(), 14, `${width} px: a row`);
+      await page.keyboard.press("Tab");
+      assert.deepEqual([await focused(), await at()], [ADD + DONG_HANH, 14], `${width} px: its link to Google Calendar`);
       await page.context().close();
     }
   });
@@ -806,7 +926,7 @@ describe("/hoc-bong/ in Chromium", { concurrency: 4 }, () => {
     for (const width of [390, 1000, 1440]) {
       const page = await openAt("2026-12-01T09:00:00+07:00", { width });
       const places = () =>
-        page.evaluate(() => [...document.querySelectorAll(".name, .due, .corner")].map((el) => Math.round(el.getBoundingClientRect().left)));
+        page.evaluate(() => [...document.querySelectorAll(".name, .due, .add, .corner")].map((el) => Math.round(el.getBoundingClientRect().left)));
       const before = await places();
       await page.locator("[data-scroller]").evaluate((s) => s.scrollTo({ left: s.scrollWidth, behavior: "instant" }));
       assert.deepEqual(await places(), before, `${width} px`);

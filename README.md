@@ -36,7 +36,7 @@ src/
   sections/         sections used by 2+ pages, with their .ts data files
   sections/<slug>/  sections used by one page (home for /)
   components/       primitives (Section, Button, Kicker, BrandName, Icon, PageTitle) and widgets
-                    (Slider, Lightbox, CampYearNav, ContactForm, ContentGap)
+                    (Slider, Lightbox, CampYearNav, SheetForm, FormField, ContactForm, ContentGap)
   layouts/          BaseLayout, Head, Nav, Footer
   lib/              page and build helpers: current link, slider steps, image widths, gap pages,
                     the blog's Markdown plugins (formulas, figures)
@@ -47,7 +47,7 @@ src/
   assets/logo/      the ten brand logo files (see docs/brand.md)
   styles/           global CSS: fonts.css, tokens.css (every design value), base.css
 public/             favicons and apple-touch-icon (from scripts/make-icons.mjs), robots.txt
-apps-script/        Code.gs, the contact form backend (Google Apps Script)
+apps-script/        Code.gs, the backend of the site's forms (Google Apps Script)
 scripts/            tests, the screenshot script, make-icons.mjs, the one-off image migration scripts
 site/               the old site, kept until the cleanup after the switch-over
 ```
@@ -56,6 +56,8 @@ site/               the old site, kept until the cleanup after the switch-over
 
 A section, link or page that is empty only because its content does not exist yet is wrapped in `<ContentGap>`: hidden in the production build, framed in `npm run dev`. `grep -r "<ContentGap" src` lists them; [issue #42](https://github.com/pima-academy/summer-camp-landingpage/issues/42) tracks them. Whoever adds the content removes the wrapper in the same commit.
 
-## Contact form
+## Forms
 
-The form posts to a Google Apps Script web app (`apps-script/Code.gs`) that appends a row to a Sheet. The endpoint is `contactFormEndpoint` in `src/data/site.ts`, set when the script was deployed ([issue #30](https://github.com/pima-academy/summer-camp-landingpage/issues/30)). Test the form only against a mocked endpoint (`scripts/contact-form.test.mjs`), never the real one.
+The contact form posts to a Google Apps Script web app (`apps-script/Code.gs`) that appends a row to a Sheet. The endpoint is `formEndpoint` in `src/data/site.ts`, set when the script was deployed ([issue #30](https://github.com/pima-academy/summer-camp-landingpage/issues/30)). Test the forms only against a mocked endpoint (`scripts/contact-form.test.mjs`, `scripts/scholarship-suggestion.test.mjs`), never the real one.
+
+The scholarship suggestion form of `/hoc-bong/` posts to the same web app and adds its rows to the tab "Đề xuất học bổng" of the same Sheet, which the script makes on the first suggestion. After a change to `Code.gs`, paste it into the Apps Script project and publish a new version of the same deployment **before** the site that needs it is released; an older version answers a suggestion with an error.

@@ -1,5 +1,5 @@
 // Site-wide facts: the one source read by Nav, Footer, lien-he, the 404 page
-// and ContactForm. Visible text stays in Vietnamese.
+// and the forms. Visible text stays in Vietnamese.
 
 export interface Link {
   label: string;
@@ -84,8 +84,8 @@ export const footerColumns: FooterColumn[] = [
 ];
 
 /**
- * Contact form backend: the web app URL (`https://script.google.com/macros/s/<id>/exec`) of
- * apps-script/Code.gs. Deployed in #30; if it is ever emptied, ContactForm shows its error state.
+ * Backend of the contact form and the scholarship suggestion form: the web app URL (`https://script.google.com/macros/s/<id>/exec`) of
+ * apps-script/Code.gs. Deployed in #30; if it is ever emptied, both show their error state.
  * Keep the URL on the same line as the word "endpoint": `npm run shots` blocks it from that line.
  */
-export const contactFormEndpoint = "https://script.google.com/macros/s/AKfycbwqii7LIdqEVjz7wZETZ-29TNgf2KAnwfBIYCXnZt7uu0aJEuKoKw2qrPZFWJBiV6Z7lQ/exec";
+export const formEndpoint = "https://script.google.com/macros/s/AKfycbwqii7LIdqEVjz7wZETZ-29TNgf2KAnwfBIYCXnZt7uu0aJEuKoKw2qrPZFWJBiV6Z7lQ/exec";

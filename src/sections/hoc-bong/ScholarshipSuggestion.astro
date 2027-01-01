@@ -1,0 +1,86 @@
+---
+// ScholarshipSuggestion: the last section of /hoc-bong/ (src/pages/hoc-bong.astro), where a reader
+// sends PiMA Academy the link of a scholarship the list does not have. Left, the heading and what
+// happens to a link; right, a white card with the form, a SheetForm whose rows go to the
+// "Đề xuất học bổng" tab of PiMA's Sheet (apps-script/Code.gs). Anonymous: it asks for a link and an
+// optional note, never who sends it. A 5/7 grid, one column at ≤ 991 px. Used by hoc-bong only.
+import FormField from "../../components/FormField.astro";
+import Section from "../../components/Section.astro";
+import SheetForm from "../../components/SheetForm.astro";
+import { contact } from "../../data/site";
+
+/** A web link, "https://" optional: the same rule as LINK_PATTERN in Code.gs, spaces around it allowed. */
+const LINK_PATTERN = String.raw`\s*([Hh][Tt][Tt][Pp][Ss]?:\/\/)?[^\s\/:@?#]+\.[^\s\/:@?#]+([\/:?#]\S*)?\s*`;
+---
+
+<Section name="scholarship-suggestion" tone="pale-lime" width="large" spacing="medium" id="de-xuat-hoc-bong">
+  <div class="grid">
+    <div>
+      <h2 class="title">Đề xuất học bổng</h2>
+      <p class="text">Bạn biết một học bổng chưa có trong danh sách? Hãy gửi link thông báo cho PiMA Academy.</p>
+      <p class="text">Đề xuất là ẩn danh: bạn không cần để lại tên hay email.</p>
+    </div>
+    <div class="card" data-tone="white">
+      <SheetForm form="scholarship" submit="Gửi đề xuất" sent="Đã gửi đề xuất" again="Gửi đề xuất khác">
+        <FormField
+          id="suggestion-link"
+          name="link"
+          label="Link học bổng"
+          inputmode="url"
+          autocapitalize="none"
+          autocomplete="off"
+          spellcheck="false"
+          maxlength="2048"
+          pattern={LINK_PATTERN}
+          title="Link của trang thông báo, ví dụ https://truong.edu.vn/hoc-bong"
+          wide
+          required
+        />
+        <FormField id="suggestion-note" name="note" label="Ghi chú" rows={3} wide maxlength="2000" />
+        <Fragment slot="fail">
+          Chưa gửi được đề xuất. Bạn vui lòng thử lại, hoặc gửi link qua email cho PiMA Academy tại <a
+            href={contact.emailHref}>{contact.email}</a
+          >.
+        </Fragment>
+        <Fragment slot="done">Cảm ơn bạn đã gửi đề xuất cho PiMA Academy.</Fragment>
+      </SheetForm>
+    </div>
+  </div>
+</Section>
+
+<style>
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    align-items: start;
+    gap: var(--space-16);
+  }
+
+  .title {
+    margin: 0 0 var(--space-6);
+  }
+
+  .text {
+    max-width: 30rem;
+    margin: 0 0 var(--space-4);
+    text-wrap: pretty;
+  }
+
+  .card {
+    padding: var(--space-10);
+    border-radius: var(--radius);
+  }
+
+  @media screen and (max-width: 991px) {
+    .grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-8);
+    }
+  }
+
+  @media screen and (max-width: 767px) {
+    .card {
+      padding: var(--space-6) var(--space-5);
+    }
+  }
+</style>

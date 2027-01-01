@@ -9,15 +9,26 @@ const source = readFileSync(new URL("../apps-script/Code.gs", import.meta.url), 
 
 const HEADER = ["Thời điểm", "Trang", "Họ và tên", "Email", "Số điện thoại", "Đơn vị/Tổ chức", "Nội dung"];
 
-/** Loads Code.gs against a fake Sheet; returns doPost and the rows written so far. */
-function load(initialRows = []) {
-  const rows = initialRows.map((r) => [...r]);
-  const sheet = {
-    getLastRow: () => rows.length,
-    appendRow: (row) => rows.push([...row]),
+const SUGGESTIONS = "Đề xuất học bổng";
+const SUGGESTION_HEADER = ["Thời điểm", "Link", "Ghi chú"];
+
+/**
+ * Loads Code.gs against a fake Spreadsheet whose tabs are `tabs` ([name, rows], in order).
+ * Returns doPost, the rows of the contact form's tab, and the rows of any tab by name.
+ */
+function loadTabs(tabs) {
+  const sheets = tabs.map(([name, rows]) => fakeSheet(name, rows));
+  const spreadsheet = {
+    getSheets: () => [...sheets],
+    getSheetByName: (name) => sheets.find((s) => s.getName() === name) ?? null,
+    insertSheet: (name, index) => {
+      const sheet = fakeSheet(name, []);
+      sheets.splice(index, 0, sheet);
+      return sheet;
+    },
   };
   const context = {
-    SpreadsheetApp: { getActiveSpreadsheet: () => ({ getSheets: () => [sheet] }) },
+    SpreadsheetApp: { getActiveSpreadsheet: () => spreadsheet, flush() {} },
     ContentService: {
       MimeType: { JSON: "application/json" },
       createTextOutput: (text) => ({ text, setMimeType() { return this; } }),
@@ -27,7 +38,18 @@ function load(initialRows = []) {
   vm.createContext(context);
   vm.runInContext(source, context);
   const post = (parameter) => JSON.parse(context.doPost({ parameter }).text);
-  return { post, rows };
+  return { post, names: () => sheets.map((s) => s.getName()), rowsOf: (name) => sheets.find((s) => s.getName() === name)?.rows };
+}
+
+function fakeSheet(name, initialRows) {
+  const rows = initialRows.map((r) => [...r]);
+  return { rows, getName: () => name, getLastRow: () => rows.length, appendRow: (row) => rows.push([...row]) };
+}
+
+/** Code.gs with the contact form's tab alone, as it was first deployed. */
+function load(initialRows = []) {
+  const { post, rowsOf } = loadTabs([["Trang tính1", initialRows]]);
+  return { post, rows: rowsOf("Trang tính1") };
 }
 
 const valid = {
@@ -122,4 +144,62 @@ test("a request without parameters answers ok: false", () => {
   const { post, rows } = load([HEADER]);
   assert.deepEqual(post({}), { ok: false });
   assert.equal(rows.length, 1);
+});
+
+// ---- Scholarship suggestions (form=scholarship) ------------------------------------------------
+
+const suggestion = { form: "scholarship", page: "/hoc-bong/", link: "https://truong.edu.vn/hoc-bong?id=1", note: "Cho sinh viên năm nhất" };
+
+test("a scholarship suggestion goes to a tab of its own, made after the contact form's, with its header", () => {
+  const { post, names, rowsOf } = loadTabs([["Trang tính1", [HEADER]]]);
+  assert.deepEqual(post(suggestion), { ok: true });
+  assert.deepEqual(names(), ["Trang tính1", SUGGESTIONS]);
+  const [header, [time, ...rest]] = rowsOf(SUGGESTIONS);
+  assert.deepEqual(header, SUGGESTION_HEADER);
+  assert.equal(Object.prototype.toString.call(time), "[object Date]");
+  assert.deepEqual(rest, ["https://truong.edu.vn/hoc-bong?id=1", "Cho sinh viên năm nhất"]);
+  assert.equal(rowsOf("Trang tính1").length, 1, "nothing in the contact form's tab");
+});
+
+test("a second suggestion is added to the same tab, without a second header", () => {
+  const { post, names, rowsOf } = loadTabs([["Trang tính1", [HEADER]]]);
+  post(suggestion);
+  post({ ...suggestion, link: "https://quy.vn/b" });
+  assert.equal(names().length, 2);
+  assert.deepEqual(rowsOf(SUGGESTIONS).map((r) => r[1]), ["Link", "https://truong.edu.vn/hoc-bong?id=1", "https://quy.vn/b"]);
+});
+
+test("a contact submission stays out of the suggestions' tab, even when someone moved that tab first", () => {
+  const { post, rowsOf } = loadTabs([[SUGGESTIONS, [SUGGESTION_HEADER]], ["Trang tính1", [HEADER]]]);
+  assert.deepEqual(post(valid), { ok: true });
+  assert.equal(rowsOf("Trang tính1").length, 2);
+  assert.equal(rowsOf(SUGGESTIONS).length, 1);
+});
+
+test("a suggestion needs only its link, and a link without a scheme gets https://", () => {
+  const { post, rowsOf } = loadTabs([["Trang tính1", []]]);
+  assert.deepEqual(post({ form: "scholarship", link: "  truong.edu.vn/hoc-bong " }), { ok: true });
+  assert.deepEqual(post({ form: "scholarship", link: "HTTP://quy.vn" }), { ok: true });
+  for (const link of ["https://quy.vn:8080/a", "quy.vn?id=1", "https://medium.com/@quy/hoc-bong", "https://quy.vn/học-bổng"]) {
+    assert.deepEqual(post({ form: "scholarship", link }), { ok: true }, link);
+  }
+  assert.deepEqual(rowsOf(SUGGESTIONS).slice(1, 3).map((r) => r.slice(1)), [["https://truong.edu.vn/hoc-bong", ""], ["HTTP://quy.vn", ""]]);
+});
+
+test("a suggestion without a web link is rejected and nothing is written", () => {
+  for (const link of [undefined, "", "   ", "học bổng Vallet", "=HYPERLINK(\"http://x.vn\")", "javascript:alert(1.2)", "ftp://a.vn/b", "ban@truong.edu.vn", "ten.ho@gmail.com", "https://"]) {
+    const { post, names } = loadTabs([["Trang tính1", [HEADER]]]);
+    assert.deepEqual(post({ ...suggestion, link }), { ok: false }, JSON.stringify(link));
+    assert.deepEqual(names(), ["Trang tính1"]);
+  }
+});
+
+test("a suggestion's note is written as text and capped; a filled honeypot is dropped", () => {
+  const { post, rowsOf } = loadTabs([["Trang tính1", [HEADER]]]);
+  assert.deepEqual(post({ ...suggestion, website: "spam" }), { ok: true });
+  assert.equal(rowsOf(SUGGESTIONS), undefined);
+  post({ ...suggestion, note: "=1+1" });
+  post({ ...suggestion, note: "a".repeat(3000) });
+  assert.equal(rowsOf(SUGGESTIONS)[1][2], "'=1+1");
+  assert.equal(rowsOf(SUGGESTIONS)[2][2].length, 2000);
 });
