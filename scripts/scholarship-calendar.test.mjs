@@ -4,7 +4,7 @@
 // `npm run build`; skipped when dist/ is missing.
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { amountsOf, barOf, byLatestDeadline, byNextDeadline, calendarDays, calendarStart, dayOf, deadlineState, dueOf, isOpen, levelsOf, summaryOf, wordsOf } from "../src/lib/scholarship-calendar.ts";
+import { amountOf, barOf, byLatestDeadline, byNextDeadline, calendarDays, calendarStart, dayOf, deadlineState, dueOf, isOpen, levelsOf, summaryOf, wordsOf } from "../src/lib/scholarship-calendar.ts";
 import { vietnamDate } from "../src/lib/vietnam-date.ts";
 import { distSkip as skip, pagesInBrowser } from "./built-site.mjs";
 
@@ -104,46 +104,44 @@ test("the line over the calendar counts the open scholarships and names the near
   assert.equal(summaryOf([[]], "2026-12-02"), "1 học bổng đang nhận hồ sơ.");
 });
 
-test("a row of the list gives its next deadline in full with the calendar's countdown, then the other sources'", () => {
+test("a row of the list gives its next deadline in full with the calendar's countdown", () => {
   assert.equal(dueOf([], "2026-12-01"), undefined);
-  assert.deepEqual(dueOf(["2026-12-11"], "2026-12-03"), { date: "2026-12-11", state: "ahead", countdown: "còn 8 ngày", others: "" });
-  assert.deepEqual(dueOf(["2026-12-04"], "2026-12-03"), { date: "2026-12-04", state: "soon", countdown: "Còn 1 ngày", others: "" });
+  assert.deepEqual(dueOf(["2026-12-11"], "2026-12-03"), { date: "2026-12-11", state: "ahead", countdown: "còn 8 ngày" });
+  assert.deepEqual(dueOf(["2026-12-04"], "2026-12-03"), { date: "2026-12-04", state: "soon", countdown: "Còn 1 ngày" });
   assert.equal(dueOf(["2026-12-04"], "2026-12-04").countdown, "Hạn cuối hôm nay");
   // One deadline is over: the next one leads, and the one over is left out.
   assert.deepEqual(dueOf(["2026-12-01", "2026-12-09", "2027-01-16"], "2026-12-03"), {
     date: "2026-12-09",
     state: "ahead",
     countdown: "còn 6 ngày",
-    others: "Nguồn khác: 16/01/2027",
   });
 });
 
-test("once every deadline is over, a row of the list gives the latest one and the earlier ones, without a countdown", () => {
-  assert.deepEqual(dueOf(["2026-11-23"], "2026-12-01"), { date: "2026-11-23", state: "over", countdown: "", others: "" });
+test("once every deadline is over, a row of the list gives the latest one, without a countdown", () => {
+  assert.deepEqual(dueOf(["2026-11-23"], "2026-12-01"), { date: "2026-11-23", state: "over", countdown: "" });
   assert.deepEqual(dueOf(["2026-11-02", "2026-11-04"], "2026-12-01"), {
     date: "2026-11-04",
     state: "over",
     countdown: "",
-    others: "Nguồn khác: 02/11/2026",
   });
 });
 
-test("a row of the list gives first the amount of the source whose deadline it gives first, and none of a source that is over", () => {
+test("a row of the list gives the amount of the source whose deadline it gives", () => {
   const listings = [
     { deadline: "2026-12-11", amount: "5 triệu" },
     { deadline: "2026-12-09", amount: "10 triệu" },
     { amount: "Toàn phần" },
   ];
-  assert.deepEqual(amountsOf(listings, "2026-12-09"), ["10 triệu", "Nguồn khác: 5 triệu", "Nguồn khác: Toàn phần"]);
-  assert.deepEqual(amountsOf(listings, "2026-12-10"), ["5 triệu", "Nguồn khác: Toàn phần"], "the second source is over");
-  assert.deepEqual(amountsOf(listings, "2026-12-12"), ["5 triệu", "Nguồn khác: 10 triệu", "Nguồn khác: Toàn phần"], "closed: the latest deadline's, then every other");
+  assert.equal(amountOf(listings, "2026-12-09"), "10 triệu");
+  assert.equal(amountOf(listings, "2026-12-10"), "5 triệu", "the second source is over");
+  assert.equal(amountOf(listings, "2026-12-12"), "5 triệu", "closed: the latest deadline's");
 });
 
-test("a row of the list gives each amount once, in the order of the calls when no deadline tells them apart", () => {
-  assert.deepEqual(amountsOf([{ amount: "B" }, { amount: "A" }, { amount: "B" }], "2026-12-01"), ["B", "Nguồn khác: A"]);
-  assert.deepEqual(amountsOf([{ deadline: "2026-12-09" }, { deadline: "2026-12-11", amount: "A" }], "2026-12-01"), ["A"], "the next that states one");
-  assert.deepEqual(amountsOf([{ deadline: "2026-12-09", amount: "A" }, { deadline: "2026-12-11" }], "2026-12-10"), ["A"], "only a source that is over states one");
-  assert.deepEqual(amountsOf([{ deadline: "2026-12-09" }], "2026-12-01"), []);
+test("a row of the list gives another source's amount when the one whose deadline it gives states none", () => {
+  assert.equal(amountOf([{ amount: "B" }, { amount: "A" }], "2026-12-01"), "B", "no deadline tells them apart: the first call's");
+  assert.equal(amountOf([{ deadline: "2026-12-09" }, { deadline: "2026-12-11", amount: "A" }], "2026-12-01"), "A", "the next that states one");
+  assert.equal(amountOf([{ deadline: "2026-12-09", amount: "A" }, { deadline: "2026-12-11" }], "2026-12-10"), "A", "only a source that is over states one");
+  assert.equal(amountOf([{ deadline: "2026-12-09" }], "2026-12-01"), "");
 });
 
 test("a row of the list is for the levels of its sources that are not over, and for both when one of them states none", () => {
@@ -266,8 +264,7 @@ describe("/hoc-bong/ in Chromium", { concurrency: 4 }, () => {
           const body = (await response.text())
             .replaceAll('data-deadlines="2026-12-04"', 'data-deadlines="2026-12-04 2026-12-12"')
             .replace(/<span class="segment[^>]*data-deadline="2026-12-04"[^>]*><\/span>/, (s) => s.replace("2026-12-04", "2026-12-12") + s)
-            .replace(/(<li id="dong-hanh[^>]* data-listings=")([^"]*)\]"/, (_, before, first) => `${before}${first},${JSON.stringify(SECOND).replaceAll('"', "&quot;")}]"`)
-            .replace(/<span[^>]* data-amount[^>]*>10\.000\.000 VND<\/span>/, (s) => `${s} <span class="other" data-amount>Nguồn khác: ${SECOND.amount}</span>`);
+            .replace(/(<li id="dong-hanh[^>]* data-listings=")([^"]*)\]"/, (_, before, first) => `${before}${first},${JSON.stringify(SECOND).replaceAll('"', "&quot;")}]"`);
           await route.fulfill({ response, body });
         });
       },
@@ -360,9 +357,9 @@ describe("/hoc-bong/ in Chromium", { concurrency: 4 }, () => {
 
   test("once the first of a scholarship's sources is over, its row in the list gives the next one's amount", { skip }, async () => {
     for (const [time, amount] of [
-      ["2026-12-04T09:00:00+07:00", "Giá trị 10.000.000 VND Nguồn khác: 5.000.000 VND"],
+      ["2026-12-04T09:00:00+07:00", "Giá trị 10.000.000 VND"],
       ["2026-12-05T09:00:00+07:00", "Giá trị 5.000.000 VND"],
-      ["2026-12-13T09:00:00+07:00", "Giá trị 5.000.000 VND Nguồn khác: 10.000.000 VND"],
+      ["2026-12-13T09:00:00+07:00", "Giá trị 5.000.000 VND"],
     ]) {
       const page = await openWithSecondDeadline(time);
       const cell = await listRow(page, DONG_HANH).locator(".fact").first().textContent();
@@ -558,7 +555,7 @@ describe("/hoc-bong/ in Chromium", { concurrency: 4 }, () => {
     ]);
     await page.getByRole("tab", { name: "Đã hết hạn" }).click();
     const closed = (await listed(page)).rows;
-    assert.deepEqual([closed.length, closed[0]], [7, ["Học bổng AmCham 2026", "23/11/2026"]]);
+    assert.deepEqual([closed.length, closed[0]], [7, ["Học bổng AmCham 2026", "23/11/2026 Xem thêm 1 nguồn khác"]]);
     await page.keyboard.press("ArrowLeft");
     assert.equal(await page.getByRole("tab", { name: "Đang nhận hồ sơ" }).evaluate((tab) => tab === document.activeElement), true);
     assert.equal((await listed(page)).rows.length, 3);

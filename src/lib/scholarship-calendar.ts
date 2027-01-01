@@ -1,6 +1,6 @@
 // The scholarship calendar's arithmetic (GLOSSARY, ADR 0008): which days it covers, where a
 // scholarship's bar lies on them and what its row says on a given day; what the same scholarship's
-// row in the list below says of its deadlines, amounts and levels (`dueOf`, `amountsOf`, `levelsOf`); and
+// row in the list below says of its deadlines, amounts and levels (`dueOf`, `amountOf`, `levelsOf`); and
 // the order of the open and the closed ones (`byNextDeadline`, `byLatestDeadline`). Pure and small, since it runs twice: at build time, as
 // of the snapshot's date (src/lib/scholarship-snapshot.ts,
 // src/sections/hoc-bong/ScholarshipCalendar.astro, ScholarshipList.astro), and in the visitor's
@@ -135,19 +135,15 @@ export function wordsOf(deadlines: string[], today: string, start: string, days:
  * - `date`: the next deadline, or the latest one once every one is over.
  * - `state`: of that deadline (`deadlineState`).
  * - `countdown`: the calendar's words for the days left; "" once it is over.
- * - `others`: the other sources' deadlines, in full: those after `date`, or every earlier one once
- *   all are over: "Nguồn khác: 09/12/2026, 16/12/2026"; "" when there is none.
  */
 export function dueOf(deadlines: string[], today: string) {
   if (!deadlines.length) return undefined;
-  const ahead = deadlines.filter((d) => d >= today);
-  const date = ahead[0] ?? deadlines.at(-1)!;
-  const others = (ahead.length ? ahead : deadlines).filter((d) => d !== date);
+  const next = deadlines.find((d) => d >= today);
+  const date = next ?? deadlines.at(-1)!;
   return {
     date,
     state: deadlineState(date, today),
-    countdown: ahead.length ? countdownOf(daysBetween(today, date)) : "",
-    others: others.length ? `Nguồn khác: ${others.map(dayMonthYear).join(", ")}` : "",
+    countdown: next ? countdownOf(daysBetween(today, next)) : "",
   };
 }
 
@@ -165,8 +161,8 @@ export interface ListingFacts {
 
 /**
  * The listings a scholarship's row in the list speaks of on `today`: those that are not over, or every
- * one once the scholarship is closed. In the order the row gives their deadlines (`dueOf`): first the
- * one whose deadline it gives first, then by deadline, those without one last.
+ * one once the scholarship is closed. First the one whose deadline the row gives (`dueOf`), then by
+ * deadline, those without one last.
  */
 function listingsOn(listings: ListingFacts[], today: string): ListingFacts[] {
   const deadlines = listings.flatMap((l) => l.deadline ?? []).sort();
@@ -177,15 +173,12 @@ function listingsOn(listings: ListingFacts[], today: string): ListingFacts[] {
 }
 
 /**
- * The amounts a scholarship's row in the list gives on `today`, each once: the first beside the
- * deadline the row gives first, the others as "Nguồn khác: 5.000.000 VND" (`listingsOn`). When none of
- * those listings states one, the amounts of every listing; empty when none does.
+ * The amount a scholarship's row in the list gives on `today`: that of the listing whose deadline the
+ * row gives, or of the next one that states an amount (`listingsOn`). When none of those listings
+ * states one, the first of any listing; "" when none does.
  */
-export function amountsOf(listings: ListingFacts[], today: string): string[] {
-  const stated = (from: ListingFacts[]) => [...new Set(from.flatMap((l) => l.amount ?? []))];
-  const now = stated(listingsOn(listings, today));
-  return (now.length ? now : stated(listings)).map((amount, i) => (i ? `Nguồn khác: ${amount}` : amount));
-}
+export const amountOf = (listings: ListingFacts[], today: string): string =>
+  [...listingsOn(listings, today), ...listings].find((l) => l.amount)?.amount ?? "";
 
 /**
  * The levels a scholarship's row in the list is for on `today`, by the same listings (`listingsOn`).

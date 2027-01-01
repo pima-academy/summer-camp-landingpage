@@ -6,9 +6,10 @@
 // below the head is gone and every fact stands after its label.
 //
 // A row is the target of its calendar row (its id is the scholarship's). It gives what a reader
-// compares: the amount of the source with the next deadline, with the other sources' wordings under it
-// (amountsOf); every level its sources state (levelsOf); that deadline with the calendar's countdown,
-// then the other sources' (dueOf). An open row speaks of the sources that are not over. Unfolded, it gives a line per source (entriesOf) on the table's own columns: the
+// compares: the amount of the source with the next deadline (amountOf), every level its sources state
+// (levelsOf), and that deadline with the calendar's countdown (dueOf). An open row speaks of the sources
+// that are not over. What the other sources say is one click away: the row only counts them, "Xem thêm
+// 2 nguồn khác". Unfolded, it gives a line per source (entriesOf) on the table's own columns: the
 // source's name and its call as "Xem thông báo" with its date under the title, and beside them the
 // facts that source gave where they differ between sources, who may apply, its schools, and its
 // updates and results under their own titles. Every value is snapshot text, rendered as plain text
@@ -26,7 +27,7 @@
 import Button from "../../components/Button.astro";
 import Icon from "../../components/Icon.astro";
 import Section from "../../components/Section.astro";
-import { amountsOf, dueOf, LEVEL_KEYS, LEVELS, levelsOf } from "../../lib/scholarship-calendar";
+import { amountOf, dueOf, LEVEL_KEYS, LEVELS, levelsOf } from "../../lib/scholarship-calendar";
 import type { ListedScholarship } from "../../lib/scholarship-snapshot";
 import { dayMonthYear } from "../../lib/vietnam-date";
 import type { ListedScholarships } from "./scholarships";
@@ -72,8 +73,7 @@ const entriesOf = (s: ListedScholarship) => [
 
 /** One row: what its listings say together, then its entries. */
 const rowOf = (s: ListedScholarship) => {
-  const amounts = amountsOf(s.listings, today);
-  const levels = levelsOf(s.listings, today);
+  const entries = entriesOf(s);
   return {
     id: s.id,
     // A span of years ("2026-2027") never breaks at its hyphen, as in the calendar.
@@ -81,12 +81,13 @@ const rowOf = (s: ListedScholarship) => {
     provider: s.provider,
     deadlines: s.deadlines,
     due: dueOf(s.deadlines, today),
-    /** What `amountsOf` and `levelsOf` take of the listings, for the script. */
+    /** What `amountOf` and `levelsOf` take of the listings, for the script. */
     listings: JSON.stringify(s.listings.map(({ deadline, amount, level }) => ({ deadline, amount, level }))),
-    /** A place per amount its listings state: on another date the row may give more of them than now. */
-    amounts: [...new Set(s.listings.flatMap((l) => l.amount ?? []))].map((_, i) => amounts[i] ?? ""),
-    levels,
-    entries: entriesOf(s),
+    amount: amountOf(s.listings, today),
+    levels: levelsOf(s.listings, today),
+    entries,
+    /** The sources the folded row does not speak for. */
+    others: entries.length - 1,
   };
 };
 
@@ -170,18 +171,11 @@ const filterable = LEVEL_KEYS.every((key) => [...open, ...closed].some((s) => s.
                         {s.provider && <span class="provider">{s.provider}</span>}
                       </span>{" "}
                       <span class="facts">
-                        <span class:list={["fact", { absent: !s.amounts.length }]}>
+                        <span class:list={["fact", { absent: !s.amount }]}>
                           <span class="label">Giá trị</span>{" "}
                           <span class="value">
-                            {s.amounts.length ? (
-                              s.amounts.map((amount, k) => (
-                                <>
-                                  {" "}
-                                  <span class:list={{ other: k > 0 }} data-amount>
-                                    {amount}
-                                  </span>
-                                </>
-                              ))
+                            {s.amount ? (
+                              <span data-amount>{s.amount}</span>
                             ) : (
                               <>
                                 <span class="none" aria-hidden="true">
@@ -219,13 +213,16 @@ const filterable = LEVEL_KEYS.every((key) => [...open, ...closed].some((s) => s.
                                 </b>{" "}
                                 <span class="countdown" data-countdown>
                                   {s.due.countdown}
-                                </span>{" "}
-                                <span class="other" data-others>
-                                  {s.due.others}
                                 </span>
                               </>
                             ) : (
                               <span class="none">{NOT_STATED}</span>
+                            )}
+                            {s.others > 0 && (
+                              <>
+                                {" "}
+                                <span class="more">Xem thêm {s.others} nguồn khác</span>
+                              </>
                             )}
                           </span>
                         </span>
@@ -316,7 +313,7 @@ const filterable = LEVEL_KEYS.every((key) => [...open, ...closed].some((s) => s.
 </Section>
 
 <script>
-  import { amountsOf, dueOf, levelsOf } from "../../lib/scholarship-calendar";
+  import { amountOf, dueOf, levelsOf } from "../../lib/scholarship-calendar";
   import { onEachDate } from "../../lib/real-date";
   import { dayMonthYear } from "../../lib/vietnam-date";
 
@@ -364,14 +361,14 @@ const filterable = LEVEL_KEYS.every((key) => [...open, ...closed].some((s) => s.
       }
     };
 
-    /** Brings every row's amounts, levels, deadline, countdown and colour to `today`. */
+    /** Brings every row's amount, levels, deadline, countdown and colour to `today`. */
     const bringTo = (today: string) => {
       for (const row of rowsOf(section)) {
         const due = dueOf(row.dataset.deadlines!.split(" ").filter(Boolean), today);
         if (!due) continue;
         const listings = JSON.parse(row.dataset.listings!);
-        const amounts = amountsOf(listings, today);
-        for (const [i, place] of row.querySelectorAll("[data-amount]").entries()) place.textContent = amounts[i] ?? "";
+        const amount = row.querySelector("[data-amount]");
+        if (amount) amount.textContent = amountOf(listings, today);
         const levels = levelsOf(listings, today);
         row.dataset.levels = levels.filter.join(" ");
         const words = row.querySelector("[data-level-words]");
@@ -381,7 +378,6 @@ const filterable = LEVEL_KEYS.every((key) => [...open, ...closed].some((s) => s.
         date.dateTime = due.date;
         date.textContent = dayMonthYear(due.date);
         row.querySelector("[data-countdown]")!.textContent = due.countdown;
-        row.querySelector("[data-others]")!.textContent = due.others;
       }
     };
 
@@ -675,13 +671,24 @@ const filterable = LEVEL_KEYS.every((key) => [...open, ...closed].some((s) => s.
     white-space: nowrap;
   }
 
-  .provider,
-  .other {
+  .provider {
     color: var(--color-text-muted);
     font-size: var(--font-size-small);
   }
 
-  .other:empty {
+  /* Reads as a link: the whole row is the control that unfolds it. Unfolded, the sources are there. */
+  .more {
+    color: var(--color-link);
+    font-size: var(--font-size-small);
+    font-weight: var(--font-weight-semibold);
+    text-decoration: underline;
+  }
+
+  .summary:hover .more {
+    color: var(--color-link-hover);
+  }
+
+  details[open] .more {
     display: none;
   }
 
@@ -943,7 +950,7 @@ const filterable = LEVEL_KEYS.every((key) => [...open, ...closed].some((s) => s.
       gap: var(--space-1) var(--space-2);
     }
 
-    .due .other {
+    .due .more {
       flex-basis: 100%;
     }
 

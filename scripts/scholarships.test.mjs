@@ -405,9 +405,9 @@ test("updates and results stand under their own titles among the source's facts"
   assert.equal(result.entries[0].call[1], "Xem thông báo đăng ngày 26/05/2025");
 });
 
-test("amounts worded differently: the first source's in the row with the other under it, and each source's own; several schools are counted and listed", { skip }, () => {
+test("amounts worded differently: one source's in the row, which counts the other, and each source's own; several schools are counted and listed", { skip }, () => {
   const { cells, entries } = rows()["Học bổng AmCham 2026"];
-  assert.deepEqual(cells, ["Giá trị 15.000.000 VNĐ Nguồn khác: 15,000,000 VND/suất", "Bậc học Đại học", "Hạn nộp 23/11/2026"]);
+  assert.deepEqual(cells, ["Giá trị 15.000.000 VNĐ", "Bậc học Đại học", "Hạn nộp 23/11/2026 Xem thêm 1 nguồn khác"]);
   assert.deepEqual(
     entries.map(({ source, facts }) => [source, facts[0]]),
     [
@@ -423,9 +423,9 @@ test("amounts worded differently: the first source's in the row with the other u
   assert.match(entries[1].facts[2], /^Trường: Chỉ dành cho sinh viên của 21 trường: Đại học Quốc tế Miền đông .* Đại học Bách khoa$/);
 });
 
-test("deadlines that differ: the latest in a closed row with the other under it, and each source's own", { skip }, () => {
+test("deadlines that differ: the latest in a closed row, which counts the other source, and each source's own", { skip }, () => {
   const { cells, entries } = rows()["Học bổng Mitsubishi UFJ năm học 2026-2027"];
-  assert.equal(cells[2], "Hạn nộp 04/11/2026 Nguồn khác: 02/11/2026");
+  assert.equal(cells[2], "Hạn nộp 04/11/2026 Xem thêm 1 nguồn khác");
   assert.deepEqual(
     entries.map(({ source, facts }) => [source, facts[0]]),
     [
