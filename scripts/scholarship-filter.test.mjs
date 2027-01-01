@@ -38,4 +38,7 @@ test("with several filters a scholarship has to pass each one chosen", () => {
   const listings = [{ level: U, schools: ["A", "B"] }];
   const ok = (choice) => passes(listings, "2026-12-01", choice, filters);
   assert.deepEqual([ok({ level: U, school: "B" }), ok({ level: U, school: "C" }), ok({ level: G, school: "B" }), ok({ school: "A" })], [true, false, false, true]);
+  const two = [{ level: U, schools: ["A"] }, { level: G, schools: ["B"] }];
+  assert.equal(passes(two, "2026-12-01", { level: U, school: "B" }, filters), false, "no one source is for both");
+  assert.equal(passes(two, "2026-12-01", { level: G, school: "B" }, filters), true);
 });

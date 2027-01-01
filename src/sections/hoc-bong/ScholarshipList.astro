@@ -27,7 +27,7 @@
 import Button from "../../components/Button.astro";
 import Icon from "../../components/Icon.astro";
 import Section from "../../components/Section.astro";
-import { amountOf, dueOf, LEVELS, levelsOf } from "../../lib/scholarship-calendar";
+import { amountOf, dueOf, LEVELS, levelsOf, type ListingFacts } from "../../lib/scholarship-calendar";
 import type { ListedScholarship } from "../../lib/scholarship-snapshot";
 import { dayMonthYear } from "../../lib/vietnam-date";
 import type { ListedScholarships } from "./scholarships";
@@ -81,8 +81,8 @@ const rowOf = (s: ListedScholarship) => {
     provider: s.provider,
     deadlines: s.deadlines,
     due: dueOf(s.deadlines, today),
-    /** The facts of its listings (ListingFacts), for the scripts here and of the calendar. */
-    listings: JSON.stringify(s.listings.map(({ deadline, amount, level }) => ({ deadline, amount, level }))),
+    /** Every one of its listings' ListingFacts, for the scripts here and of the calendar: to a filter, a fact left out is one no source states. */
+    listings: JSON.stringify(s.listings.map(({ deadline, amount, level }) => ({ deadline, amount, level }) satisfies Record<keyof ListingFacts, unknown>)),
     amount: amountOf(s.listings, today),
     levels: levelsOf(s.listings, today),
     entries,

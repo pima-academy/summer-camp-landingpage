@@ -32,21 +32,24 @@ export const FILTERS: Filter[] = [
 export type Choice = Record<string, string>;
 
 /** The filters worth their room for these scholarships, each given as its listings: those with two options or more that a source states. */
-export const filtersFor = (scholarships: ListingFacts[][], filters = FILTERS): Filter[] =>
-  filters.filter(({ options, valuesOf }) => {
+export const filtersFor = (scholarships: ListingFacts[][]): Filter[] =>
+  FILTERS.filter(({ options, valuesOf }) => {
     const stated = new Set(scholarships.flat().flatMap(valuesOf));
     return options.filter(({ value }) => stated.has(value)).length > 1;
   });
 
 /**
- * Whether a scholarship passes every filter of `choice` on `today`. It goes by the listings its row in the
- * list speaks of that day (`listingsOn`): one of them states the chosen value, or does not say.
+ * Whether a scholarship passes `choice` on `today`. It goes by the listings its row in the list speaks of
+ * that day (`listingsOn`): one of them has to pass every filter chosen, by stating the chosen value or not
+ * saying. Two listings that each pass another filter are not enough: no source then offers what the reader seeks.
  */
 export const passes = (listings: ListingFacts[], today: string, choice: Choice, filters = FILTERS): boolean =>
-  filters.every(({ name, valuesOf }) => {
-    const chosen = choice[name];
-    return !chosen || listingsOn(listings, today).some((l) => !valuesOf(l).length || valuesOf(l).includes(chosen));
-  });
+  listingsOn(listings, today).some((listing) =>
+    filters.every(({ name, valuesOf }) => {
+      const values = valuesOf(listing);
+      return !choice[name] || !values.length || values.includes(choice[name]);
+    }),
+  );
 
 // ---- What the reader chose, in the browser ------------------------------------------------------
 

@@ -685,6 +685,17 @@ describe("/hoc-bong/ in Chromium", { concurrency: 4 }, () => {
     await page.context().close();
   });
 
+  test("the calendar comes back at the week the reader chose once a filter that emptied it is cleared", { skip }, async () => {
+    const page = await openAt("2026-12-12T09:00:00+07:00");
+    const at = () => page.locator("[data-scroller]").evaluate((s) => s.scrollLeft / document.querySelector("[data-day]").getBoundingClientRect().width);
+    await page.getByRole("button", { name: "Xem tuần sau" }).click();
+    assert.equal(await at(), 14);
+    await page.getByRole("button", { name: "Sau đại học", exact: true }).click();
+    await page.locator("[data-section=scholarship-calendar]").getByRole("button", { name: "Xóa bộ lọc" }).click();
+    assert.equal(await at(), 14);
+    await page.context().close();
+  });
+
   test("a title stays in view when no scholarship left in the calendar has a bar", { skip }, async () => {
     for (const width of [390, 900, 1440]) {
       const page = await openAt("2026-12-12T09:00:00+07:00", { width });

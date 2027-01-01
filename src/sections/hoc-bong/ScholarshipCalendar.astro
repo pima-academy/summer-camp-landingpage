@@ -18,8 +18,8 @@
 // stay the build's. The same script pages the days by the week, and pins the head (months, days, paging)
 // under the site nav while the rows scroll by. The places and words are
 // src/lib/scholarship-calendar.ts. Only the scholarships that pass the filters above it (ScholarshipFilter)
-// have a row in view and count in the line over it; when none does, a line says so in the chart's
-// place. Used by hoc-bong only.
+// have a row in view and count in the line over it; when none does, a line says so in the
+// place of all but the heading. Used by hoc-bong only.
 import Icon from "../../components/Icon.astro";
 import Section from "../../components/Section.astro";
 import { barOf, calendarDays, calendarStart, deadlineState, SOON_DAYS, summaryOf, wordsOf } from "../../lib/scholarship-calendar";
@@ -206,16 +206,17 @@ const rows = open.map((s) => ({
   if (section && chart) {
     const showToday = page(chart, pin(chart));
     let date = chart.dataset.today!;
-    const filtered = () => {
+    const applyFilters = () => {
       filter(section, chart, date);
-      showToday();
+      // A hidden chart has no widths to go by; the week the reader chose is there again with it.
+      if (!chart.hidden) showToday();
     };
     onEachDate(date, (today) => {
       date = today;
       bringTo(section, chart, today);
-      filtered();
+      applyFilters();
     });
-    onChoice(filtered);
+    onChoice(applyFilters);
   }
 
   /** Hides the rows that do not pass the filters on `today`, and says over the calendar what is left. */
@@ -398,7 +399,7 @@ const rows = open.map((s) => ({
     color: var(--color-text-muted);
   }
 
-  /* No scholarship passes the filters: in the summary's place. */
+  /* Stands where the summary does when a scholarship passes the filters. */
   .filtered {
     margin: var(--space-2) 0 0;
     color: var(--color-text-muted);
