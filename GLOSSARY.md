@@ -177,7 +177,7 @@ The last day to apply for a scholarship through one source, in Vietnam time. It 
 _Avoid_: due date, closing date, expiry
 
 **Scholarship calendar**:
-The chart above the scholarship list on the scholarships page ("lịch học bổng") that gives every open scholarship one row over a line of days, however many sources called for it. The days scroll sideways between the titles and a column of deadlines, which both stay in view, and the days stay under the site nav while the rows scroll by. A row's bar runs from its earliest call to its latest deadline with a dot at every deadline on the way, and its deadline column gives the next deadline and those of its other sources; a scholarship without a deadline has a row and no bar. Closed scholarships are not on it.
+The chart above the scholarship list on the scholarships page ("lịch học bổng") that gives every open scholarship one row over a line of days, however many sources called for it. The days scroll sideways between the titles and a column of deadlines, which both stay in view, and the days stay under the site nav while the rows scroll by. A row's bar runs from its earliest call to its latest deadline with a dot at every deadline on the way, and its deadline column gives the next deadline and those of its other sources; a scholarship without a deadline has a row and no bar. Next to the next deadline, a link adds that deadline to the reader's own Google Calendar. Closed scholarships are not on it.
 _Avoid_: timeline (that is the axis of milestones in the brand guidelines), Gantt chart, schedule
 
 **Scholarship list**:

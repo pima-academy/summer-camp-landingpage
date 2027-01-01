@@ -7,7 +7,9 @@
 // deadline, lighter over the days already past, with a dot at the end of every deadline's day and
 // orange up to a deadline that is close; the days past take the colour of the next deadline, those up
 // to a deadline already over included. Its deadline column gives the next deadline, the days
-// left, and the deadlines of its other sources. A scholarship without a deadline has no bar. Each
+// left, and the deadlines of its other sources. A scholarship without a deadline has no bar. At the
+// column's end an icon opens Google Calendar on a new event for the next deadline, for the reader to
+// save: one link per deadline is built (src/lib/google-calendar.ts), and only the next one's shows. Each
 // row links to its card in ScholarshipList (#<id>), whose button leads back to the heading here. At 991 px and below each title and its
 // deadlines stand over its bar, and the days go from edge to edge of the page.
 //
@@ -23,6 +25,7 @@
 import Icon from "../../components/Icon.astro";
 import Section from "../../components/Section.astro";
 import { barOf, calendarDays, calendarStart, deadlineState, SOON_DAYS, summaryOf, wordsOf } from "../../lib/scholarship-calendar";
+import { deadlineEventUrl } from "../../lib/google-calendar";
 import { addDays, daysBetween } from "../../lib/vietnam-date";
 import type { ListedScholarships } from "./scholarships";
 
@@ -52,7 +55,16 @@ const rows = open.map((s) => ({
   words: s.title.split(/(\d[\d-]*-\d+)/),
   bar: barOf(s.calledOn, s.deadlines, start, count),
   due: wordsOf(s.deadlines, today, start, count),
+  /** One per deadline, as the next one may be another by the day the page is read. */
+  events: s.deadlines.map((deadline) => ({
+    deadline,
+    href: deadlineEventUrl(s, deadline, new URL(`/hoc-bong/#${s.id}`, Astro.site).href),
+    next: deadline === s.deadlines.find((d) => d >= today),
+  })),
 }));
+
+/** What the link to Google Calendar does, for its tooltip, its name and the legend. */
+const ADD = "Thêm hạn nộp vào Google Calendar";
 ---
 
 {
@@ -120,7 +132,7 @@ const rows = open.map((s) => ({
               </div>
             </div>
             <ul role="list" class="rows">
-              {rows.map(({ id, words, deadlines, bar, due }) => (
+              {rows.map(({ id, title, words, deadlines, bar, due, events }) => (
                 <li>
                   <a class:list={["row", { "open-ended": !bar }]} href={`#${id}`} data-deadlines={deadlines.join(" ")}>
                     <span class="name" data-tone="white">
@@ -160,6 +172,20 @@ const rows = open.map((s) => ({
                       )}
                     </span>
                   </a>
+                  {events.map(({ deadline, href, next }) => (
+                    <a
+                      class="add"
+                      href={href}
+                      target="_blank"
+                      rel="noopener"
+                      title={ADD}
+                      aria-label={`${ADD}: ${title}`}
+                      data-event={deadline}
+                      hidden={!next}
+                    >
+                      <Icon name="calendar-plus" size="24" />
+                    </a>
+                  ))}
                 </li>
               ))}
             </ul>
@@ -188,6 +214,9 @@ const rows = open.map((s) => ({
           </li>
           <li>
             <span class="swatch dotted" /> Hạn nộp của một nguồn
+          </li>
+          <li>
+            <Icon name="calendar-plus" size="16" /> {ADD}
           </li>
         </ul>
       </div>
@@ -274,6 +303,8 @@ const rows = open.map((s) => ({
       countdown.textContent = due.countdown;
       countdown.dataset.soon = String(due.soon);
       row.querySelector("[data-others]")!.textContent = due.others;
+      const next = deadlines.find((d) => d >= today);
+      for (const event of entry.item.querySelectorAll<HTMLElement>("[data-event]")) event.hidden = event.dataset.event !== next;
       for (const segment of row.querySelectorAll<HTMLElement>("[data-deadline]")) {
         segment.dataset.state = deadlineState(segment.dataset.deadline!, today);
       }
@@ -477,8 +508,9 @@ const rows = open.map((s) => ({
       top: calc(var(--scroll-offset-nav) - var(--space-4));
     }
 
-    /* A row reached by the keyboard stops below the head, not under it. */
-    .row {
+    /* A row or its link reached by the keyboard stops below the head, not under it. */
+    .row,
+    .add {
       scroll-margin-top: calc(var(--months) + var(--size-calendar-days) - 2 * var(--border-width-calendar-grid));
     }
   }
@@ -795,7 +827,16 @@ const rows = open.map((s) => ({
     list-style: none;
   }
 
+  .rows li {
+    display: grid;
+  }
+
+  .rows li[hidden] {
+    display: none;
+  }
+
   .row {
+    grid-area: 1 / 1;
     min-height: var(--size-calendar-row);
     color: var(--color-text);
     text-decoration: none;
@@ -940,6 +981,8 @@ const rows = open.map((s) => ({
     flex-direction: column;
     justify-content: center;
     gap: var(--space-1) var(--space-3);
+    /* Room for the link to Google Calendar (.add). */
+    padding-right: calc(var(--size-calendar-arrow) + var(--space-1));
     border-left: var(--border-width-calendar-grid) solid var(--color-border);
     line-height: var(--line-height-kicker);
   }
@@ -978,6 +1021,35 @@ const rows = open.map((s) => ({
 
   .others:empty {
     display: none;
+  }
+
+  /* The link to Google Calendar lies over the end of the deadlines' column, and stays there with it.
+     It is beside the row in the markup, as a link holds no other link. */
+  .add {
+    position: sticky;
+    right: 0;
+    z-index: 1;
+    display: grid;
+    grid-area: 1 / 1;
+    place-self: center end;
+    place-items: center;
+    width: var(--size-calendar-arrow);
+    height: var(--size-calendar-arrow);
+    border-radius: var(--radius);
+    color: var(--color-icon-control);
+  }
+
+  .add[hidden] {
+    display: none;
+  }
+
+  .add:hover {
+    color: var(--color-link-hover);
+  }
+
+  .add:focus-visible {
+    outline: 0.125rem solid var(--color-focus-ring);
+    outline-offset: calc(-1 * 0.125rem);
   }
 
   /* ---- Legend ---- */
@@ -1196,13 +1268,20 @@ const rows = open.map((s) => ({
       flex-wrap: wrap;
       justify-content: flex-start;
       align-items: center;
-      padding: var(--space-1) 0 var(--space-2);
+      padding: var(--space-1) calc(var(--size-calendar-arrow) + var(--space-1)) var(--space-2) 0;
     }
 
     .track {
       flex: none;
       width: calc(var(--w) * var(--calendar-days));
       height: var(--size-calendar-lane);
+    }
+
+    /* On the line of the deadlines, which ends above the lane. */
+    .add {
+      right: var(--gutter);
+      align-self: end;
+      margin-bottom: calc(var(--space-4) + var(--size-calendar-lane));
     }
 
     .open-ended .track {

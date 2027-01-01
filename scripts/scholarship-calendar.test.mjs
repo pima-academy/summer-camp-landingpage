@@ -5,8 +5,41 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { amountOf, barOf, byLatestDeadline, byNextDeadline, calendarDays, calendarStart, dayOf, deadlineState, dueOf, isOpen, levelsOf, summaryOf, wordsOf } from "../src/lib/scholarship-calendar.ts";
+import { deadlineEventUrl } from "../src/lib/google-calendar.ts";
 import { vietnamDate } from "../src/lib/vietnam-date.ts";
 import { distSkip as skip, pagesInBrowser } from "./built-site.mjs";
+
+// ---- The link to Google Calendar ----------------------------------------------------------------
+
+/** What Google Calendar reads from the link to the event for `deadline`. */
+const eventOf = (listings, deadline) => {
+  const scholarship = {
+    title: "Học bổng A & B 2026",
+    listings: listings.map(([name, deadline]) => ({ deadline, source: { name }, announcements: [{ url: `https://${name}.vn/call?a=1&b=2` }, { url: "https://update.vn" }] })),
+  };
+  const url = new URL(deadlineEventUrl(scholarship, deadline, "https://pimavn.com/hoc-bong/#a"));
+  assert.equal(url.origin + url.pathname, "https://calendar.google.com/calendar/render");
+  return Object.fromEntries(url.searchParams);
+};
+const STALE = "Sự kiện này không tự cập nhật khi nguồn gia hạn. Xem hạn nộp mới nhất tại: https://pimavn.com/hoc-bong/#a";
+
+test("a deadline's event lasts its whole day, ends on the next one, and names its source and call", () => {
+  assert.deepEqual(eventOf([["x", "2026-12-31"]], "2026-12-31"), {
+    action: "TEMPLATE",
+    text: "Hạn nộp: Học bổng A & B 2026",
+    dates: "20261231/20270101",
+    details: `Hạn nộp theo x.\nThông báo: https://x.vn/call?a=1&b=2\n\n${STALE}`,
+  });
+});
+
+test("a deadline's event names every source that shares it and the later deadlines, not those over or unstated", () => {
+  const listings = [["late", "2026-12-17"], ["x", "2026-12-14"], ["y", "2026-12-14"], ["none", undefined], ["mid", "2026-12-15"]];
+  assert.equal(
+    eventOf(listings, "2026-12-14").details,
+    `Hạn nộp theo x.\nThông báo: https://x.vn/call?a=1&b=2\n\nHạn nộp theo y.\nThông báo: https://y.vn/call?a=1&b=2\n\nNguồn khác: 15/12/2026 (mid), 17/12/2026 (late)\n\n${STALE}`,
+  );
+  assert.equal(eventOf(listings, "2026-12-17").details, `Hạn nộp theo late.\nThông báo: https://late.vn/call?a=1&b=2\n\n${STALE}`);
+});
 
 // ---- The arithmetic ----------------------------------------------------------------------------
 
@@ -262,6 +295,7 @@ describe("/hoc-bong/ in Chromium", { concurrency: 4 }, () => {
           const body = (await response.text())
             .replaceAll('data-deadlines="2026-12-04"', 'data-deadlines="2026-12-04 2026-12-12"')
             .replace(/<span class="segment[^>]*data-deadline="2026-12-04"[^>]*><\/span>/, (s) => s.replace("2026-12-04", "2026-12-12") + s)
+            .replace(/<a class="add"[^>]*data-event="2026-12-04"[\s\S]*?<\/a>/, (a) => a + a.replace('data-event="2026-12-04"', 'data-event="2026-12-12" hidden'))
             .replace(/(<li id="dong-hanh[^>]* data-listings=")([^"]*)\]"/, (_, before, first) => `${before}${first},${JSON.stringify(SECOND).replaceAll('"', "&quot;")}]"`);
           await route.fulfill({ response, body });
         });
@@ -279,6 +313,32 @@ describe("/hoc-bong/ in Chromium", { concurrency: 4 }, () => {
       assert.deepEqual(open, order, `${time}: the list`);
       await page.context().close();
     }
+  });
+
+  /** The links to Google Calendar in view, as [name, deadline], in the rows' order. */
+  const events = (page) =>
+    page.evaluate(() => [...document.querySelectorAll("[data-event]")].filter((a) => a.checkVisibility()).map((a) => [a.ariaLabel, a.dataset.event]));
+  const ADD = "Thêm hạn nộp vào Google Calendar: ";
+
+  test("a row with a deadline has one link to Google Calendar, for its next deadline on the day, the last day included", { skip }, async () => {
+    for (const [time, expected] of [
+      ["2026-12-04T09:00:00+07:00", [[ADD + DONG_HANH, "2026-12-04"], [ADD + GIAC_NGO, "2026-12-11"]]],
+      ["2026-12-05T09:00:00+07:00", [[ADD + GIAC_NGO, "2026-12-11"], [ADD + DONG_HANH, "2026-12-12"]]],
+    ]) {
+      const page = await openWithSecondDeadline(time);
+      assert.deepEqual(await events(page), expected, time);
+      await page.context().close();
+    }
+  });
+
+  test("the link to Google Calendar opens in a new tab, filled in, and leads back to the scholarship", { skip }, async () => {
+    const page = await openAt("2026-12-01T09:00:00+07:00");
+    const link = page.getByRole("link", { name: ADD + GIAC_NGO });
+    assert.equal(await link.getAttribute("target"), "_blank");
+    const event = new URL(await link.getAttribute("href")).searchParams;
+    assert.deepEqual([event.get("text"), event.get("dates")], [`Hạn nộp: ${GIAC_NGO}`, "20261211/20261212"]);
+    assert.ok(event.get("details").endsWith("https://pimavn.com/hoc-bong/#bao-giac-ngo-2026"));
+    await page.context().close();
   });
 
   /** Sets a page's clock to `time`, as if its tab had been left until then: the reader comes back to it. */
@@ -785,6 +845,8 @@ describe("/hoc-bong/ in Chromium", { concurrency: 4 }, () => {
       await page.keyboard.press("Tab");
       assert.match(await focused(), new RegExp(DONG_HANH), `${width} px`);
       assert.equal(await at(), 14, `${width} px: a row`);
+      await page.keyboard.press("Tab");
+      assert.deepEqual([await focused(), await at()], [ADD + DONG_HANH, 14], `${width} px: its link to Google Calendar`);
       await page.context().close();
     }
   });
@@ -864,7 +926,7 @@ describe("/hoc-bong/ in Chromium", { concurrency: 4 }, () => {
     for (const width of [390, 1000, 1440]) {
       const page = await openAt("2026-12-01T09:00:00+07:00", { width });
       const places = () =>
-        page.evaluate(() => [...document.querySelectorAll(".name, .due, .corner")].map((el) => Math.round(el.getBoundingClientRect().left)));
+        page.evaluate(() => [...document.querySelectorAll(".name, .due, .add, .corner")].map((el) => Math.round(el.getBoundingClientRect().left)));
       const before = await places();
       await page.locator("[data-scroller]").evaluate((s) => s.scrollTo({ left: s.scrollWidth, behavior: "instant" }));
       assert.deepEqual(await places(), before, `${width} px`);
