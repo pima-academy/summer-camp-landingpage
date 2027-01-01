@@ -46,6 +46,8 @@ Update (2027-01): the level filter moved from the list to above the calendar, an
 
 Update (2027-01): a row of the calendar has a link that adds its next deadline to the reader's Google Calendar. It opens Google Calendar on a new all-day event, filled in, which the reader saves. The Google Calendar API would save it without that second click, but it needs an OAuth app that Google reviews and a permission to edit the reader's calendars. What the link costs: a saved event does not follow an extension, so it leads back to the scholarship on the page, and it cannot set a reminder. Google does not document the link. The snapshot does not change for it.
 
+Update (2027-01): below the list, readers suggest scholarships it does not have. The form sends a link and an optional note to the contact form's Apps Script, which keeps them in a tab of their own in the same Sheet, so there is no second deployment to look after. It asks for no name or email, and a suggestion reaches the page only through the aggregator: people at PiMA read the tab. The snapshot does not change for it.
+
 ## Considered Options
 
 - **Fetch in the browser**: the newest data at once, but it needs an endpoint with CORS and a script on the page, search engines see nothing, and a failed fetch shows readers an empty list.

@@ -1,13 +1,14 @@
 ---
 // Học bổng (spec #153, ADR 0008): the scholarships of the scholarship snapshot the build reads,
 // the filters for both views of them, the open ones as a calendar, then every one as a row of a table, open ones and closed ones under
-// a tab each. In the sitemap, but linked from neither the nav nor the footer until PiMA decides to
+// a tab each, and a form to suggest one it does not have. In the sitemap, but linked from neither the nav nor the footer until PiMA decides to
 // link it. Its sections live in src/sections/hoc-bong/.
 import BaseLayout from "../layouts/BaseLayout.astro";
 import Opening from "../sections/hoc-bong/Opening.astro";
 import ScholarshipCalendar from "../sections/hoc-bong/ScholarshipCalendar.astro";
 import ScholarshipFilter from "../sections/hoc-bong/ScholarshipFilter.astro";
 import ScholarshipList from "../sections/hoc-bong/ScholarshipList.astro";
+import ScholarshipSuggestion from "../sections/hoc-bong/ScholarshipSuggestion.astro";
 import { LEAD, loadScholarships } from "../sections/hoc-bong/scholarships";
 
 const list = await loadScholarships();
@@ -18,4 +19,5 @@ const list = await loadScholarships();
   <ScholarshipFilter list={list} />
   <ScholarshipCalendar list={list} />
   <ScholarshipList list={list} />
+  <ScholarshipSuggestion />
 </BaseLayout>
