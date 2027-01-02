@@ -274,6 +274,12 @@ test("study is one or more of its values, each once", () => {
   rejects(withStudy(["in-vietnam", "short-abroad", "in-vietnam"]), "(1 problem)", `${at}[2]`, '"in-vietnam" is given twice');
 });
 
+test("level is one of its values", () => {
+  const withLevel = (level) => broken((s) => (s.scholarships[0].listings[0].level = level));
+  for (const level of ["undergraduate", "graduate", "both"]) assert.doesNotThrow(() => parseSnapshot(withLevel(level)));
+  for (const level of ["all", ["undergraduate", "graduate"]]) rejects(withLevel(level), "scholarships[0].listings[0].level", '"hoc-bong-dai-hoc"');
+});
+
 test("hardship is one of its values", () => {
   const withHardship = (hardship) => broken((s) => (s.scholarships[0].listings[0].hardship = hardship));
   for (const hardship of ["required", "partly", "not-required"]) assert.doesNotThrow(() => parseSnapshot(withHardship(hardship)));

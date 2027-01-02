@@ -70,8 +70,8 @@ const listingSchema = z.strictObject({
   eligibility: text.optional(),
   /** The only schools whose students may apply; one school is written the same way in every listing. */
   schools: z.array(text).min(1).optional(),
-  /** Left out when both, or when the source does not say. */
-  level: z.enum(["undergraduate", "graduate"]).optional(),
+  /** Left out when the source does not say. Until the aggregator writes `both`, left out for both levels too. */
+  level: z.enum(["undergraduate", "graduate", "both"]).optional(),
   /** The study the scholarship is for, by where the learner studies; left out when the source does not say. */
   study: distinct(["in-vietnam", "degree-abroad", "short-abroad"]).optional(),
   /** Whether a learner has to be in hardship to apply; left out when the source does not state who may apply. */

@@ -147,10 +147,16 @@ export function dueOf(deadlines: string[], today: string) {
   };
 }
 
-/** The levels of study, as the list words them. */
+/** The levels of study, as the filter and the list word them. */
 export const LEVELS = { undergraduate: "Đại học", graduate: "Sau đại học" };
-export type Level = keyof typeof LEVELS;
-export const LEVEL_KEYS = Object.keys(LEVELS) as Level[];
+export type LevelKey = keyof typeof LEVELS;
+export const LEVEL_KEYS = Object.keys(LEVELS) as LevelKey[];
+
+/** What a listing states of its level: one of them, or both. */
+export type Level = LevelKey | "both";
+
+/** The levels a listing's `level` stands for; none when it is left out. */
+export const levelKeysOf = (level?: Level): LevelKey[] => (level === "both" ? LEVEL_KEYS : level ? [level] : []);
 
 /** The kinds of study, as the filter and an unfolded row word them: where the learner studies and, abroad, whether for a whole degree. */
 export const STUDIES = {
@@ -198,7 +204,7 @@ export const amountOf = (listings: ListingFacts[], today: string): string =>
  * none does.
  */
 export function levelsOf(listings: ListingFacts[], today: string): string {
-  const stated = (from: ListingFacts[]) => LEVEL_KEYS.filter((key) => from.some((l) => l.level === key));
+  const stated = (from: ListingFacts[]) => LEVEL_KEYS.filter((key) => from.some((l) => levelKeysOf(l.level).includes(key)));
   const levels = stated(listingsOn(listings, today));
   return (levels.length ? levels : stated(listings)).map((key) => LEVELS[key]).join(", ");
 }
