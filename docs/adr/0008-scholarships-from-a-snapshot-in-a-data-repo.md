@@ -65,3 +65,5 @@ Update (2027-01): what a listing that does not state a fact passes is a property
 - **Reading the snapshot through `raw.githubusercontent.com` in the deploy**: it caches for about five minutes, so a rebuild started right after a push may build the previous snapshot.
 - **A scheduled rebuild**: not needed while every aggregator run makes a commit, and GitHub disables schedules in a public repo after 60 days without activity.
 - **A CI job in the data repo that builds the site with a branch's snapshot**: left to the aggregator's own work. Running the site locally with `SCHOLARSHIPS` already shows whether a snapshot is valid and how it looks.
+
+Update (2027-01): the hardship filter reads "Yêu cầu hoàn cảnh khó khăn: Có / Không". It read "Điều kiện hoàn cảnh: Khó khăn / Không yêu cầu". Beside filters that ask about the reader (the level, their school), a reader in hardship took "Khó khăn" for their own situation, and its few or no scholarships for all they could apply for. The words now speak of the scholarship, and a line that shows while "Có" is chosen says that the scholarships without the condition are open to them too. What each option shows is unchanged.

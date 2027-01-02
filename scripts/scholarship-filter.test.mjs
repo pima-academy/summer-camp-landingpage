@@ -132,6 +132,6 @@ test("what the reader chose is worded by each filter's label and the option's, i
   assert.deepEqual(chosenWords({ hardship: "not-required", school: OTHER_SCHOOL, study: "short-abroad" }), [
     ["Nơi học", "Nước ngoài, ngắn hạn"],
     ["Trường đang học", "Trường khác"],
-    ["Điều kiện hoàn cảnh", "Không yêu cầu"],
+    ["Yêu cầu hoàn cảnh khó khăn", "Không"],
   ]);
 });

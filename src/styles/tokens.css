@@ -194,6 +194,11 @@
   --size-scholarship-label: 6rem;
   --size-scholarship-label-narrow: 5rem;
   --size-scholarship-schools: 14rem;
+  /* The scholarship filters (ScholarshipFilter): how tall a control is, a row of options or the
+     menu of schools, taller under a thumb (redeclared at the end); and the outline of one, which
+     two options side by side share. */
+  --size-filter-control: 2.5rem;
+  --border-width-filter-control: 1px;
   /* The accent rule down the left of a block (a camp archive cover date, a project solution, an
      unfolded row of the scholarship list) and under the chosen tab of that list. */
   --border-width-rule-accent: 4px;
@@ -348,6 +353,7 @@
     --font-size-h3: 19px;
     --gutter-medium: var(--space-4);
     --width-toc-number: 2rem;
+    --size-filter-control: 2.75rem;
   }
 }
 
