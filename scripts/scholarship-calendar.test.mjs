@@ -784,6 +784,54 @@ describe("/hoc-bong/ in Chromium", { concurrency: 4 }, () => {
     await page.context().close();
   });
 
+  test("the list says what it is filtered by, beside its tabs, and its button there clears the filters", { skip }, async () => {
+    const page = await openAt("2026-12-01T09:00:00+07:00");
+    const line = page.locator(`${LIST} [data-chosen]`);
+    assert.equal(await line.isVisible(), false, "nothing chosen");
+    await page.getByRole("button", { name: "Việt Nam", exact: true }).click();
+    await page.getByRole("combobox", { name: "Trường đang học" }).selectOption("Đại học Cần Thơ");
+    await page.getByRole("button", { name: "Không yêu cầu", exact: true }).click();
+    assert.equal(
+      await line.locator("[data-chosen-words]").textContent(),
+      "Đang lọc theo nơi học: Việt Nam; trường đang học: Đại học Cần Thơ; điều kiện hoàn cảnh: Không yêu cầu.",
+    );
+    await line.getByRole("button", { name: "Xóa bộ lọc" }).press("Enter");
+    assert.equal(await line.isVisible(), false);
+    assert.deepEqual((await listed(page)).tabs, ["Đang nhận hồ sơ 3", "Đã hết hạn 10"]);
+    assert.equal(await page.evaluate(() => document.activeElement.id), "tab-open", "the keyboard goes on from the chosen tab");
+    await page.context().close();
+  });
+
+  test("on a phone the filters fold under one button that counts what is chosen; wider, they all show", { skip }, async () => {
+    const wide = await openAt("2026-12-01T09:00:00+07:00", { width: 768 });
+    assert.equal(await wide.locator("[data-filter-fold]").isVisible(), false);
+    assert.equal(await wide.getByRole("button", { name: "Đại học", exact: true }).isVisible(), true);
+    await wide.context().close();
+
+    const page = await openAt("2026-12-01T09:00:00+07:00", { width: 390 });
+    const fold = page.locator("[data-section=scholarship-filter]").getByRole("button", { name: /^\s*Bộ lọc/ });
+    const level = page.getByRole("button", { name: "Đại học", exact: true });
+    const text = () => fold.textContent().then((t) => t.replace(/\s+/g, " ").trim());
+    assert.deepEqual([await fold.getAttribute("aria-expanded"), await level.isVisible(), await text()], ["false", false, "Bộ lọc"]);
+    const folded = await page.locator("[data-section=scholarship-filter]").evaluate((s) => s.getBoundingClientRect().height);
+    assert.ok(folded < 100, `folded, the filters take ${folded} px`);
+    await fold.click();
+    await level.click();
+    await page.getByRole("button", { name: "Khó khăn", exact: true }).click();
+    assert.deepEqual([await fold.getAttribute("aria-expanded"), await level.isVisible(), await text()], ["true", true, "Bộ lọc 2 đang chọn"]);
+    await fold.click();
+    assert.deepEqual([await level.isVisible(), await text()], [false, "Bộ lọc 2 đang chọn"], "folded again, the choice holds");
+    assert.deepEqual((await listed(page)).tabs, ["Đang nhận hồ sơ 2", "Đã hết hạn 3"]);
+    // No open scholarship is left: the calendar's button clears the filters and hands the keyboard to the only filter control in view.
+    await fold.click();
+    await page.getByRole("button", { name: "Nước ngoài, ngắn hạn", exact: true }).click();
+    await fold.click();
+    await page.locator("[data-section=scholarship-calendar]").getByRole("button", { name: "Xóa bộ lọc" }).press("Enter");
+    assert.equal(await text(), "Bộ lọc");
+    assert.equal(await fold.evaluate((b) => b === document.activeElement), true);
+    await page.context().close();
+  });
+
   test("the calendar comes back at the week the reader chose once a filter that emptied it is cleared", { skip }, async () => {
     const page = await openAt("2026-12-12T09:00:00+07:00");
     /** The first day in view, once the rows have followed the head. */

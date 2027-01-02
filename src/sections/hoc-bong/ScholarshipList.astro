@@ -2,7 +2,8 @@
 // ScholarshipList: every scholarship of /hoc-bong/ (src/pages/hoc-bong.astro) as a row of one
 // table, below the calendar: its title and provider, amount, level and deadline in columns under a
 // Dark Green head. Two tabs stand for its two groups, "Đang nhận hồ sơ" and "Đã hết hạn", each with
-// its number of rows, those that pass the filters above the calendar (ScholarshipFilter). At 991 px and
+// its number of rows, those that pass the filters above the calendar (ScholarshipFilter); beside the tabs a
+// line says what those filters are, far above by then, with a button that clears them. At 991 px and
 // below the head is gone and every fact stands after its label.
 //
 // A row is the target of its calendar row (its id is the scholarship's). It gives what a reader
@@ -129,6 +130,12 @@ const groups = [
         ))
       }
     </div>
+    <p class="chosen" data-chosen hidden>
+      <span data-chosen-words />{" "}
+      <button type="button" class="reset" data-filter-clear>
+        Xóa bộ lọc
+      </button>
+    </p>
   </div>
 
   <div class="table" data-today={today}>
@@ -302,7 +309,7 @@ const groups = [
 <script>
   import { amountOf, dueOf, levelsOf } from "../../lib/scholarship-calendar";
   import { onEachDate } from "../../lib/real-date";
-  import { choose, chosen, onChoice, passes } from "../../lib/scholarship-filter";
+  import { choose, chosen, chosenWords, onChoice, passes } from "../../lib/scholarship-filter";
   import { dayMonthYear } from "../../lib/vietnam-date";
 
   const section = document.querySelector<HTMLElement>("[data-section=scholarship-list]");
@@ -327,8 +334,12 @@ const groups = [
       for (const panel of panels) panel.hidden = panel.dataset.panel !== name;
     };
 
-    /** Hides the rows that do not pass the filters, and counts what is left in each tab. */
+    /** Hides the rows that do not pass the filters, counts what is left in each tab, and says beside the tabs what is chosen. */
     const filter = () => {
+      const words = chosenWords(chosen()).map(([label, option]) => `${label.toLowerCase()}: ${option}`);
+      const line = section.querySelector<HTMLElement>("[data-chosen]")!;
+      line.querySelector("[data-chosen-words]")!.textContent = `Đang lọc theo ${words.join("; ")}.`;
+      line.hidden = !words.length;
       for (const panel of panels) {
         const rows = rowsOf(panel);
         for (const row of rows) row.hidden = !passes(JSON.parse(row.dataset.listings!), date, chosen());
@@ -462,8 +473,19 @@ const groups = [
 
   /* ---- Above the table: the two groups as tabs ---- */
 
+  /* What is filtered by stands beside the tabs, and under them where the two do not fit. */
   .bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-8);
     margin: var(--space-8) 0 var(--space-4);
+  }
+
+  .chosen {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-small);
   }
 
   .tabs {

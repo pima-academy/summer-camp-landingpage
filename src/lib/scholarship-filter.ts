@@ -1,6 +1,6 @@
 // The filters of /hoc-bong/ (GLOSSARY, Scholarship filter): which there are (`FILTERS`), which of them a
-// snapshot needs and with what options (`filtersFor`), whether a scholarship passes what the reader chose (`passes`), and
-// the choice itself, which one module holds for the three sections' scripts
+// snapshot needs and with what options (`filtersFor`), whether a scholarship passes what the reader chose (`passes`),
+// that choice in words (`chosenWords`), and the choice itself, which one module holds for the three sections' scripts
 // (src/sections/hoc-bong/ScholarshipFilter.astro, ScholarshipCalendar.astro, ScholarshipList.astro): the
 // calendar and the list always show the same scholarships. Tested by scripts/scholarship-filter.test.mjs.
 //
@@ -101,6 +101,17 @@ export const passes = (listings: ListingFacts[], today: string, choice: Choice, 
       return !choice[name] || !values.length || values.includes(choice[name]);
     }),
   );
+
+/**
+ * What the reader chose, as [the filter's label, the option's] in the filters' order: ["Nơi học",
+ * "Việt Nam"]. None when nothing is chosen.
+ */
+export const chosenWords = (choice: Choice, filters = FILTERS): [label: string, option: string][] =>
+  filters.flatMap(({ name, label, options }) => {
+    const value = choice[name];
+    const option = value && (typeof options === "function" ? options([value]) : options).find((o) => o.value === value);
+    return option ? [[label, option.label] as [string, string]] : [];
+  });
 
 // ---- What the reader chose, in the browser ------------------------------------------------------
 

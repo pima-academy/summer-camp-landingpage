@@ -5,8 +5,10 @@
 // module says what filters there are and holds the reader's choice, and a new one added there shows here by itself. A filter shows only when the snapshot has something to
 // tell apart by it, and the section only when a filter does. The script here sets the choice and
 // shows what is chosen; ScholarshipCalendar and ScholarshipList each hide their own rows. Any
-// `data-filter-clear` button of the page clears every filter, and hands the keyboard to its panel's tab or the first filter. Without JavaScript nothing filters, and the
-// section is gone. Used by hoc-bong only.
+// `data-filter-clear` button of the page clears every filter, and hands the keyboard to the chosen tab of
+// its section or to the first filter in view. At 767 px and below the filters fold under one button,
+// "Bộ lọc", which counts what is chosen: unfolded they would fill a phone's first screen. Without
+// JavaScript nothing filters, and the section is gone. Used by hoc-bong only.
 import Icon from "../../components/Icon.astro";
 import Section from "../../components/Section.astro";
 import { filtersFor } from "../../lib/scholarship-filter";
@@ -24,7 +26,12 @@ const filters = filtersFor([...open, ...closed].map((s) => s.listings));
 {
   filters.length > 0 && (
     <Section name="scholarship-filter" width="large" spacing="none" class="band-filter">
-      <div class="filters">
+      <button type="button" class="fold" aria-expanded="false" aria-controls="scholarship-filters" data-filter-fold>
+        Bộ lọc{" "}
+        <span class="number" data-tone="dark-green" data-filter-number hidden />
+        <Icon name="chevron-down" size="16" class="turn" />
+      </button>
+      <div class="filters" id="scholarship-filters">
         {filters.map(({ name, label, options, menu }) =>
           menu ? (
             <div class="filter">
@@ -67,12 +74,22 @@ const filters = filtersFor([...open, ...closed].map((s) => s.listings));
 }
 
 <script>
-  import { choose, chosen, onChoice } from "../../lib/scholarship-filter";
+  import { choose, chosen, chosenWords, onChoice } from "../../lib/scholarship-filter";
 
   const buttons = [...document.querySelectorAll<HTMLElement>("[data-section=scholarship-filter] button[data-filter]")];
   const menus = [...document.querySelectorAll<HTMLSelectElement>("[data-section=scholarship-filter] select[data-filter]")];
 
+  const fold = document.querySelector<HTMLElement>("[data-filter-fold]");
+  const number = fold?.querySelector<HTMLElement>("[data-filter-number]");
+
+  fold?.addEventListener("click", () => fold.setAttribute("aria-expanded", String(fold.getAttribute("aria-expanded") !== "true")));
+
   onChoice(() => {
+    const count = chosenWords(chosen()).length;
+    if (number) {
+      number.textContent = count ? `${count} đang chọn` : "";
+      number.hidden = !count;
+    }
     for (const button of buttons) {
       const pressed = button.dataset.value === (chosen()[button.dataset.filter!] ?? "");
       button.setAttribute("aria-pressed", String(pressed));
@@ -87,14 +104,14 @@ const filters = filtersFor([...open, ...closed].map((s) => s.listings));
   }
   for (const menu of menus) menu.addEventListener("change", () => choose({ ...chosen(), [menu.dataset.filter!]: menu.value }));
   // A button that clears the filters goes with the line it stands in, and the keyboard's place with it:
-  // the keyboard goes on from the tab of the button's panel, or else from the first filter.
+  // the keyboard goes on from the chosen tab of the button's section, or else from the first filter in view.
   for (const button of document.querySelectorAll<HTMLElement>("[data-filter-clear]")) {
     button.addEventListener("click", () => {
       // Safari leaves a clicked button without the focus: there is none to hand on.
       const focused = document.activeElement === button;
       choose({});
-      const tab = button.closest("[role=tabpanel]")?.getAttribute("aria-labelledby");
-      if (focused) ((tab && document.getElementById(tab)) || buttons[0] || menus[0])?.focus();
+      const tab = button.closest("[data-section]")?.querySelector<HTMLElement>("[role=tab][aria-selected=true]");
+      if (focused) (tab ?? [fold, ...buttons, ...menus].find((control) => control?.checkVisibility()))?.focus();
     });
   }
 </script>
@@ -164,6 +181,25 @@ const filters = filtersFor([...open, ...closed].map((s) => s.listings));
     pointer-events: none;
   }
 
+  /* Wider than a phone every filter shows, and there is nothing to fold. */
+  .fold {
+    display: none;
+  }
+
+  .number {
+    padding: 0 var(--space-2);
+    border-radius: var(--radius);
+  }
+
+  .turn {
+    margin-left: auto;
+    color: var(--color-icon-control);
+  }
+
+  .fold[aria-expanded="true"] .turn {
+    transform: rotate(180deg);
+  }
+
   /* A school is chosen: the dark green of a pressed button, on its border and its words. */
   select:has(option:not([value=""]):checked) {
     border-color: var(--color-border-field-focus);
@@ -200,6 +236,21 @@ const filters = filtersFor([...open, ...closed].map((s) => s.listings));
     button,
     select {
       padding-block: var(--space-2);
+    }
+
+    .fold {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      width: 100%;
+    }
+
+    .fold[aria-expanded="false"] + .filters {
+      display: none;
+    }
+
+    .filters {
+      margin-top: var(--space-4);
     }
 
     /* Safari on a phone zooms into a field whose text is smaller. */

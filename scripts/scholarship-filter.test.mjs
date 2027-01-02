@@ -2,7 +2,7 @@
 // scripts/scholarship-calendar.test.mjs.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { FILTERS, filtersFor, passes } from "../src/lib/scholarship-filter.ts";
+import { chosenWords, FILTERS, filtersFor, passes } from "../src/lib/scholarship-filter.ts";
 
 const [U, G] = ["undergraduate", "graduate"];
 const names = (filters) => filters.map((f) => f.name);
@@ -92,4 +92,14 @@ test("with several filters one source has to pass each one chosen", () => {
   for (const other of [{ study: ["short-abroad"] }, { level: G }, { schools: ["B"] }, { hardship: "not-required" }]) {
     assert.equal(passes([{ ...one, ...other }], "2026-12-01", all), false, JSON.stringify(other));
   }
+});
+
+test("what the reader chose is worded by each filter's label and the option's, in the filters' order", () => {
+  assert.deepEqual(chosenWords({}), []);
+  assert.deepEqual(chosenWords({ level: "", school: "" }), []);
+  assert.deepEqual(chosenWords({ hardship: "not-required", school: "Đại học Cần Thơ", study: "short-abroad" }), [
+    ["Nơi học", "Nước ngoài, ngắn hạn"],
+    ["Trường đang học", "Đại học Cần Thơ"],
+    ["Điều kiện hoàn cảnh", "Không yêu cầu"],
+  ]);
 });
