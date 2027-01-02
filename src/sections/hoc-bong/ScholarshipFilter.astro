@@ -5,7 +5,7 @@
 // module says what filters there are and holds the reader's choice, and a new one added there shows here by itself. A filter shows only when the snapshot has something to
 // tell apart by it, and the section only when a filter does. The script here sets the choice and
 // shows what is chosen; ScholarshipCalendar and ScholarshipList each hide their own rows. Any
-// `data-filter-clear` button of the page clears every filter. Without JavaScript nothing filters, and the
+// `data-filter-clear` button of the page clears every filter, and hands the keyboard to its panel's tab or the first filter. Without JavaScript nothing filters, and the
 // section is gone. Used by hoc-bong only.
 import Icon from "../../components/Icon.astro";
 import Section from "../../components/Section.astro";
@@ -86,7 +86,17 @@ const filters = filtersFor([...open, ...closed].map((s) => s.listings));
     button.addEventListener("click", () => choose({ ...chosen(), [button.dataset.filter!]: button.dataset.value! }));
   }
   for (const menu of menus) menu.addEventListener("change", () => choose({ ...chosen(), [menu.dataset.filter!]: menu.value }));
-  for (const button of document.querySelectorAll("[data-filter-clear]")) button.addEventListener("click", () => choose({}));
+  // A button that clears the filters goes with the line it stands in, and the keyboard's place with it:
+  // the keyboard goes on from the tab of the button's panel, or else from the first filter.
+  for (const button of document.querySelectorAll<HTMLElement>("[data-filter-clear]")) {
+    button.addEventListener("click", () => {
+      // Safari leaves a clicked button without the focus: there is none to hand on.
+      const focused = document.activeElement === button;
+      choose({});
+      const tab = button.closest("[role=tabpanel]")?.getAttribute("aria-labelledby");
+      if (focused) ((tab && document.getElementById(tab)) || buttons[0] || menus[0])?.focus();
+    });
+  }
 </script>
 
 <style>

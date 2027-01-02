@@ -769,6 +769,21 @@ describe("/hoc-bong/ in Chromium", { concurrency: 4 }, () => {
     await page.context().close();
   });
 
+  test("the button that clears the filters hands the keyboard on: to the first filter from the calendar, to its group's tab from the list", { skip }, async () => {
+    const page = await openAt("2026-12-12T09:00:00+07:00");
+    /** What the keyboard is on, and whether it is in view. */
+    const focused = () => page.evaluate(() => [document.activeElement.textContent.replace(/\s+/g, " ").trim(), document.activeElement.checkVisibility()]);
+    for (const [from, to] of [
+      ["[data-section=scholarship-calendar]", "Tất cả"],
+      ["[data-panel=open]", "Đang nhận hồ sơ 1"],
+    ]) {
+      await page.getByRole("button", { name: "Sau đại học", exact: true }).click();
+      await page.locator(from).getByRole("button", { name: "Xóa bộ lọc" }).press("Enter");
+      assert.deepEqual(await focused(), [to, true], from);
+    }
+    await page.context().close();
+  });
+
   test("the calendar comes back at the week the reader chose once a filter that emptied it is cleared", { skip }, async () => {
     const page = await openAt("2026-12-12T09:00:00+07:00");
     /** The first day in view, once the rows have followed the head. */
