@@ -1,17 +1,20 @@
 ---
 // ScholarshipFilter: the filters of /hoc-bong/ (src/pages/hoc-bong.astro; GLOSSARY), above the calendar. What is
-// pressed here holds for the calendar and the list alike. A group of buttons per filter of
-// src/lib/scholarship-filter.ts, or a menu when that module says so (the schools it lists, then "Trường khác"); that
-// module says what filters there are and holds the reader's choice, and a new one added there shows here by itself. A filter shows only when the snapshot has something to
-// tell apart by it, and the section only when a filter does. The script here sets the choice and
-// shows what is chosen; ScholarshipCalendar and ScholarshipList each hide their own rows. Any
-// `data-filter-clear` button of the page clears every filter, and hands the keyboard to the chosen tab of
-// its section or to the first filter in view. At 767 px and below the filters fold under one button,
-// "Bộ lọc", which counts what is chosen: unfolded they would fill a phone's first screen. Without
-// JavaScript nothing filters, and the section is gone. Used by hoc-bong only.
+// chosen here holds for the calendar and the list alike. Each filter of src/lib/scholarship-filter.ts is a label
+// over its control: its options side by side in one outline, of which one is pressed, or a menu when that module
+// says so (the schools it lists, then "Trường khác"); that module says what filters there are and holds the
+// reader's choice, and a new one added there shows here by itself. A filter shows only when the snapshot has
+// something to tell apart by it, and the section only when a filter does. The script here sets the choice and
+// shows what is chosen: "Tất cả", which filters by nothing, is pressed in Pale Lime and an option that narrows
+// the page in Dark Green, so that the dark marks are the filters at work; an option's note stands under its own
+// filter while it is chosen, and "Xóa bộ lọc" at the filters' top right while anything is. ScholarshipCalendar
+// and ScholarshipList each hide their own rows. Any `data-filter-clear` button of the page clears every filter,
+// and hands the keyboard to the chosen tab of its section or to the first filter in view. At 767 px and below
+// the filters fold under one button, "Bộ lọc", which counts what is chosen: unfolded they would fill a phone's
+// first screen. Without JavaScript nothing filters, and the section is gone. Used by hoc-bong only.
 import Icon from "../../components/Icon.astro";
 import Section from "../../components/Section.astro";
-import { filtersFor } from "../../lib/scholarship-filter";
+import { filtersFor, type Option } from "../../lib/scholarship-filter";
 import type { ListedScholarships } from "./scholarships";
 
 interface Props {
@@ -21,12 +24,18 @@ interface Props {
 
 const { open, closed } = Astro.props.list;
 const filters = filtersFor([...open, ...closed].map((s) => s.listings));
+
+/** Every filter's first option: it filters by nothing. */
+const ALL: Option = { value: "", label: "Tất cả" };
+/** The most options a phone shows side by side: more stand two to a row there, and take a row of their own on a tablet. */
+const SIDE_BY_SIDE = 3;
 ---
 
 {
   filters.length > 0 && (
-    <Section name="scholarship-filter" width="large" spacing="none" class="band-filter">
+    <Section name="scholarship-filter" width="large" spacing="none" class="band-filter" aria-label="Bộ lọc học bổng">
       <button type="button" class="fold" aria-expanded="false" aria-controls="scholarship-filters" data-filter-fold>
+        <Icon name="adjustments-horizontal" size="24" class="sliders" />
         Bộ lọc{" "}
         <span class="number" data-tone="dark-green" data-filter-number hidden />
         <Icon name="chevron-down" size="16" class="turn" />
@@ -41,7 +50,7 @@ const filters = filtersFor([...open, ...closed].map((s) => s.listings));
               <span class="menu">
                 {/* A browser that fills a reloaded page's fields again would show a choice nothing is filtered by. */}
                 <select id={`filter-${name}`} data-filter={name} autocomplete="off">
-                  <option value="">Tất cả</option>
+                  <option value="">{ALL.label}</option>
                   {options.map((option) => (
                     <option value={option.value}>{option.label}</option>
                   ))}
@@ -50,24 +59,44 @@ const filters = filtersFor([...open, ...closed].map((s) => s.listings));
               </span>
             </div>
           ) : (
-            <div class="filter" role="group" aria-label={`Lọc theo ${label.toLowerCase()}`}>
+            <div
+              class="filter"
+              role="group"
+              aria-label={`Lọc theo ${label.toLowerCase()}`}
+              data-many={options.length + 1 > SIDE_BY_SIDE ? "" : undefined}
+            >
               <span class="label" aria-hidden="true">
                 {label}
               </span>
-              {[{ value: "", label: "Tất cả" }, ...options].map((option) => (
-                <button
-                  type="button"
-                  aria-pressed={option.value ? "false" : "true"}
-                  data-filter={name}
-                  data-value={option.value}
-                  data-tone={option.value ? undefined : "dark-green"}
-                >
-                  {option.label}
-                </button>
-              ))}
+              <div class="options">
+                {[ALL, ...options].map((option) => (
+                  <button
+                    type="button"
+                    aria-pressed={option.value ? "false" : "true"}
+                    data-filter={name}
+                    data-value={option.value}
+                    aria-describedby={option.note && `note-${name}-${option.value}`}
+                    data-tone={option.value ? undefined : "pale-lime"}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+              {options.map(
+                ({ value, note }) =>
+                  note && (
+                    <p class="note" id={`note-${name}-${value}`} data-filter-note={name} data-value={value} hidden>
+                      {note}
+                    </p>
+                  ),
+              )}
             </div>
           ),
         )}
+        <button type="button" class="clear" data-filter-clear hidden>
+          <Icon name="x" size="16" />
+          Xóa bộ lọc
+        </button>
       </div>
     </Section>
   )
@@ -76,11 +105,15 @@ const filters = filtersFor([...open, ...closed].map((s) => s.listings));
 <script>
   import { choose, chosen, chosenWords, onChoice } from "../../lib/scholarship-filter";
 
-  const buttons = [...document.querySelectorAll<HTMLElement>("[data-section=scholarship-filter] button[data-filter]")];
-  const menus = [...document.querySelectorAll<HTMLSelectElement>("[data-section=scholarship-filter] select[data-filter]")];
+  const section = document.querySelector<HTMLElement>("[data-section=scholarship-filter]");
+  const buttons = [...(section?.querySelectorAll<HTMLElement>("button[data-filter]") ?? [])];
+  const menus = [...(section?.querySelectorAll<HTMLSelectElement>("select[data-filter]") ?? [])];
+
+  const notes = [...document.querySelectorAll<HTMLElement>("[data-filter-note]")];
 
   const fold = document.querySelector<HTMLElement>("[data-filter-fold]");
   const number = fold?.querySelector<HTMLElement>("[data-filter-number]");
+  const clear = section?.querySelector<HTMLElement>("[data-filter-clear]");
 
   fold?.addEventListener("click", () => fold.setAttribute("aria-expanded", String(fold.getAttribute("aria-expanded") !== "true")));
 
@@ -90,12 +123,16 @@ const filters = filtersFor([...open, ...closed].map((s) => s.listings));
       number.textContent = count ? `${count} đang chọn` : "";
       number.hidden = !count;
     }
+    if (clear) clear.hidden = !count;
     for (const button of buttons) {
-      const pressed = button.dataset.value === (chosen()[button.dataset.filter!] ?? "");
+      const value = button.dataset.value!;
+      const pressed = value === (chosen()[button.dataset.filter!] ?? "");
       button.setAttribute("aria-pressed", String(pressed));
-      if (pressed) button.dataset.tone = "dark-green";
+      // Dark Green marks a filter at work; "Tất cả", which filters by nothing, is pressed in Pale Lime.
+      if (pressed) button.dataset.tone = value ? "dark-green" : "pale-lime";
       else delete button.dataset.tone;
     }
+    for (const note of notes) note.hidden = note.dataset.value !== chosen()[note.dataset.filterNote!];
     for (const menu of menus) menu.value = chosen()[menu.dataset.filter!] ?? "";
   });
 
@@ -122,73 +159,190 @@ const filters = filtersFor([...open, ...closed].map((s) => s.listings));
     padding-top: var(--space-8);
   }
 
+  /* Two columns, the first the wider: it holds the longest row of options and the schools' names. */
   .filters {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-3) var(--space-8);
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: start;
+    gap: var(--space-4) var(--space-6);
   }
 
   .filter {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
     min-width: 0;
   }
 
   .label {
-    margin: 0 var(--space-1) 0 0;
-    color: var(--color-text-muted);
+    display: block;
+    margin: 0 0 var(--space-2);
     font-size: var(--font-size-small);
-    font-weight: var(--font-weight-regular);
+    font-weight: var(--font-weight-bold);
+    line-height: var(--line-height-kicker);
   }
 
-  /* The pressed button takes the dark-green tone (data-tone), which fills it to its border. */
   button,
   select {
-    padding: var(--space-1) var(--space-3);
-    border: 1px solid var(--color-border-field);
-    border-radius: var(--radius);
+    margin: 0;
     font: inherit;
-    font-size: var(--font-size-small);
-    font-weight: var(--font-weight-semibold);
     cursor: pointer;
   }
 
-  /* As wide as its longest school, up to the page's own width. */
+  /* A button with a tone keeps the tone's fill and text colour. */
+  button:not([data-tone]) {
+    background: none;
+    color: inherit;
+  }
+
+  /* The ring stands on the section's white, whatever tone the button itself takes. */
+  button:focus-visible,
+  select:focus-visible {
+    z-index: 2;
+    outline: 0.125rem solid var(--color-focus-ring-on-light);
+    outline-offset: 0.125rem;
+  }
+
+  /* ---- A filter's options: side by side in one outline, one of them pressed ---- */
+
+  .options {
+    display: flex;
+  }
+
+  /* Each option draws the whole outline of its own cell and lies over its neighbour's by a line's width. */
+  .options button {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: var(--size-filter-control);
+    padding: var(--space-1) var(--space-3);
+    border: var(--border-width-filter-control) solid var(--color-border-field);
+    font-size: var(--font-size-small);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--line-height-button);
+    white-space: nowrap;
+  }
+
+  .options button + button {
+    margin-left: calc(-1 * var(--border-width-filter-control));
+  }
+
+  .options button:first-child {
+    border-top-left-radius: var(--radius);
+    border-bottom-left-radius: var(--radius);
+  }
+
+  .options button:last-child {
+    border-top-right-radius: var(--radius);
+    border-bottom-right-radius: var(--radius);
+  }
+
+  /* Pressed, a second press does nothing, and neither does the pointer over it. */
+  .options button[aria-pressed="true"] {
+    cursor: default;
+  }
+
+  .options button[aria-pressed="false"]:hover {
+    z-index: 1;
+    border-color: var(--color-border-field-focus);
+  }
+
+  /* The dark green of a filter at work reaches its outline. */
+
+  .options button[data-tone="dark-green"] {
+    z-index: 1;
+    border-color: var(--color-border-field-focus);
+  }
+
+  /* While its option is chosen, under its own filter. */
+  .note {
+    margin: var(--space-2) 0 0;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-small);
+    text-wrap: pretty;
+  }
+
+  /* ---- The menu of schools: the same outline, as wide as its column ---- */
+
   .menu {
     position: relative;
-    min-width: 0;
+    display: block;
   }
 
   select {
     appearance: none;
-    max-width: 100%;
-    margin: 0;
-    padding-right: var(--space-8);
+    display: block;
+    width: 100%;
+    min-height: var(--size-filter-control);
+    padding: var(--space-1) var(--space-10) var(--space-1) var(--space-3);
+    border: var(--border-width-filter-control) solid var(--color-border-field);
+    border-radius: var(--radius);
     background: none;
     color: inherit;
-    line-height: inherit;
+    font-size: var(--font-size-small);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--line-height-button);
     text-overflow: ellipsis;
+  }
+
+  select:hover {
+    border-color: var(--color-border-field-focus);
+  }
+
+  /* A school is chosen: the dark green of a filter at work, on its outline and its words. */
+  select:has(option:not([value=""]):checked) {
+    border-color: var(--color-border-field-focus);
+    color: var(--color-text-accent);
   }
 
   .caret {
     position: absolute;
     top: 50%;
-    right: var(--space-2);
+    right: var(--space-3);
     color: var(--color-icon-control);
     transform: translateY(-50%);
     pointer-events: none;
   }
+
+  /* ---- "Xóa bộ lọc": at the filters' top right, on the line of the labels, so that nothing moves when it shows ---- */
+
+  button.clear {
+    position: absolute;
+    top: calc(-1 * var(--space-1));
+    right: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: var(--space-1) 0;
+    border: 0;
+    color: var(--color-link);
+    font-size: var(--font-size-small);
+    font-weight: var(--font-weight-bold);
+    line-height: var(--line-height-kicker);
+    text-decoration: underline;
+  }
+
+  button.clear[hidden] {
+    display: none;
+  }
+
+  button.clear:hover {
+    color: var(--color-link-hover);
+  }
+
+  /* ---- The button the filters fold under, on a phone ---- */
 
   /* Wider than a phone every filter shows, and there is nothing to fold. */
   .fold {
     display: none;
   }
 
+  .sliders {
+    color: var(--color-icon-decorative);
+  }
+
   .number {
     padding: 0 var(--space-2);
     border-radius: var(--radius);
+    font-size: var(--font-size-small);
+    font-weight: var(--font-weight-semibold);
   }
 
   .turn {
@@ -200,32 +354,15 @@ const filters = filtersFor([...open, ...closed].map((s) => s.listings));
     transform: rotate(180deg);
   }
 
-  /* A school is chosen: the dark green of a pressed button, on its border and its words. */
-  select:has(option:not([value=""]):checked) {
-    border-color: var(--color-border-field-focus);
-    color: var(--color-text-accent);
-  }
+  /* A tablet: the long row of options takes both columns, the others stand two to a row. */
+  @media screen and (max-width: 991px) {
+    .filters {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 
-  /* A button with a tone keeps the tone's fill and text colour. */
-  button:not([data-tone]) {
-    background: none;
-    color: inherit;
-  }
-
-  button:hover,
-  select:hover {
-    border-color: var(--color-border-field-focus);
-  }
-
-  button[aria-pressed="true"] {
-    border-color: transparent;
-  }
-
-  /* The ring stands on the section's white, whatever tone the button itself takes. */
-  button:focus-visible,
-  select:focus-visible {
-    outline: 0.125rem solid var(--color-focus-ring-on-light);
-    outline-offset: 0.125rem;
+    .filter[data-many] {
+      grid-column: 1 / -1;
+    }
   }
 
   @media screen and (max-width: 767px) {
@@ -233,16 +370,17 @@ const filters = filtersFor([...open, ...closed].map((s) => s.listings));
       padding-top: var(--space-6);
     }
 
-    button,
-    select {
-      padding-block: var(--space-2);
-    }
-
     .fold {
       display: flex;
       align-items: center;
       gap: var(--space-2);
       width: 100%;
+      min-height: var(--size-filter-control);
+      padding: var(--space-2) var(--space-4);
+      border: var(--border-width-filter-control) solid var(--color-border-field);
+      border-radius: var(--radius);
+      font-weight: var(--font-weight-bold);
+      text-align: left;
     }
 
     .fold[aria-expanded="false"] + .filters {
@@ -250,12 +388,66 @@ const filters = filtersFor([...open, ...closed].map((s) => s.listings));
     }
 
     .filters {
-      margin-top: var(--space-4);
+      grid-template-columns: minmax(0, 1fr);
+      margin-top: var(--space-5);
     }
 
-    /* Safari on a phone zooms into a field whose text is smaller. */
+    /* The first label shares its line with "Xóa bộ lọc": a long one wraps before it reaches the button. */
+    .filter:first-child .label {
+      padding-right: var(--space-28);
+    }
+
+    /* At the size of the menu's words, which Safari on a phone zooms into when they are smaller. */
+    .options button,
     select {
       font-size: var(--font-size-body);
+    }
+
+    /* Its words wrap before they leave their cell. */
+    .options button {
+      padding-inline: var(--space-2);
+      white-space: normal;
+      text-wrap: balance;
+    }
+
+    /* More options than stand side by side: two to a row, every cell still sharing its lines with the next. */
+    [data-many] .options {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    [data-many] .options button {
+      border-radius: 0;
+    }
+
+    [data-many] .options button:nth-child(odd) {
+      margin-left: 0;
+    }
+
+    [data-many] .options button:nth-child(n + 3) {
+      margin-top: calc(-1 * var(--border-width-filter-control));
+    }
+
+    [data-many] .options button:first-child {
+      border-top-left-radius: var(--radius);
+    }
+
+    [data-many] .options button:nth-child(2) {
+      border-top-right-radius: var(--radius);
+    }
+
+    [data-many] .options button:nth-last-child(2):nth-child(odd),
+    [data-many] .options button:last-child:nth-child(odd) {
+      border-bottom-left-radius: var(--radius);
+    }
+
+    [data-many] .options button:last-child {
+      border-bottom-right-radius: var(--radius);
+    }
+
+    /* An odd one out takes the last row whole. */
+    [data-many] .options button:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
     }
   }
 
