@@ -34,6 +34,8 @@ function valid() {
             eligibility: "Sinh viên năm hai trở lên.",
             schools: ["Trường A"],
             level: "undergraduate",
+            study: ["in-vietnam", "short-abroad"],
+            hardship: "partly",
           },
         ],
         announcements: [
@@ -227,7 +229,7 @@ test("an unknown field is rejected, at every level", () => {
 });
 
 test("a fact of a listing is rejected on the scholarship itself", () => {
-  const facts = { deadline: "2026-12-15", amount: "15.000.000 VNĐ", eligibility: "Sinh viên.", schools: ["Trường A"], level: "graduate" };
+  const facts = { deadline: "2026-12-15", amount: "15.000.000 VNĐ", eligibility: "Sinh viên.", schools: ["Trường A"], level: "graduate", study: ["in-vietnam"], hardship: "required" };
   for (const [name, value] of Object.entries(facts)) {
     rejects(broken((s) => (s.scholarships[1][name] = value)), "scholarships[1]", '"hoc-bong-cao-hoc"', `"${name}"`);
   }
@@ -258,6 +260,24 @@ test("an empty string is rejected, wherever it is", () => {
 
 test("an empty schools is rejected", () => {
   rejects(broken((s) => (s.scholarships[0].listings[0].schools = [])), "scholarships[0].listings[0].schools", '"hoc-bong-dai-hoc"');
+});
+
+test("study is one or more of its values, each once", () => {
+  const withStudy = (study) => broken((s) => (s.scholarships[0].listings[0].study = study));
+  for (const study of [["in-vietnam"], ["degree-abroad"], ["short-abroad"], ["short-abroad", "degree-abroad", "in-vietnam"]]) {
+    assert.deepEqual(parseSnapshot(withStudy(study)).scholarships[0].listings[0].study, study);
+  }
+  const at = "scholarships[0].listings[0].study";
+  rejects(withStudy([]), at, '"hoc-bong-dai-hoc"');
+  rejects(withStudy("in-vietnam"), at);
+  rejects(withStudy(["abroad"]), `${at}[0]`);
+  rejects(withStudy(["in-vietnam", "short-abroad", "in-vietnam"]), "(1 problem)", `${at}[2]`, '"in-vietnam" is given twice');
+});
+
+test("hardship is one of its values", () => {
+  const withHardship = (hardship) => broken((s) => (s.scholarships[0].listings[0].hardship = hardship));
+  for (const hardship of ["required", "partly", "not-required"]) assert.doesNotThrow(() => parseSnapshot(withHardship(hardship)));
+  for (const hardship of ["none", true, ["required"]]) rejects(withHardship(hardship), "scholarships[0].listings[0].hardship", '"hoc-bong-dai-hoc"');
 });
 
 test("two problems in two scholarships are reported in one error", () => {
