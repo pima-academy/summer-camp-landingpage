@@ -11,8 +11,9 @@
 // that are not over. What the other sources say is one click away: the row only counts them, "Xem thêm
 // 2 nguồn khác". Unfolded, it gives a line per source (entriesOf) on the table's own columns: the
 // source's name and its call as "Xem thông báo" with its date under the title, and beside them the
-// facts that source gave where they differ between sources, who may apply, its schools, and its
-// updates and results under their own titles. Every value is snapshot text, rendered as plain text
+// facts that source gave where they differ between sources, where the study is, who may apply, its
+// schools, and its updates and results under their own titles. Whether hardship is a condition is
+// only filtered by: who may apply already says it, in the source's words. Every value is snapshot text, rendered as plain text
 // (never set:html).
 //
 // ScholarshipCalendar's script moves a row to the closed group once its last deadline is over, and puts the
@@ -27,7 +28,7 @@
 import Button from "../../components/Button.astro";
 import Icon from "../../components/Icon.astro";
 import Section from "../../components/Section.astro";
-import { amountOf, dueOf, LEVELS, levelsOf, type ListingFacts } from "../../lib/scholarship-calendar";
+import { amountOf, dueOf, LEVELS, levelsOf, STUDIES, type ListingFacts } from "../../lib/scholarship-calendar";
 import type { ListedScholarship } from "../../lib/scholarship-snapshot";
 import { dayMonthYear } from "../../lib/vietnam-date";
 import type { ListedScholarships } from "./scholarships";
@@ -63,6 +64,7 @@ const entriesOf = (s: ListedScholarship) => [
         ...(same(s, "deadline") ? [] : [["Hạn nộp", l.deadline ? dayMonthYear(l.deadline) : NOT_STATED, l.deadline] as Fact]),
         ...(same(s, "amount") ? [] : [["Giá trị", l.amount] as Fact]),
         ...(same(s, "level") ? [] : [["Bậc học", l.level && LEVELS[l.level]] as Fact]),
+        ["Nơi học", l.study?.map((study) => STUDIES[study]).join("; ")],
         ["Đối tượng", l.eligibility],
       ]),
       schools: l.schools ?? [],
@@ -82,7 +84,12 @@ const rowOf = (s: ListedScholarship) => {
     deadlines: s.deadlines,
     due: dueOf(s.deadlines, today),
     /** Every one of its listings' ListingFacts, for the scripts here and of the calendar: to a filter, a fact left out is one no source states. */
-    listings: JSON.stringify(s.listings.map(({ deadline, amount, level }) => ({ deadline, amount, level }) satisfies Record<keyof ListingFacts, unknown>)),
+    listings: JSON.stringify(
+      s.listings.map(
+        ({ deadline, amount, level, study, schools, hardship }) =>
+          ({ deadline, amount, level, study, schools, hardship }) satisfies Record<keyof ListingFacts, unknown>,
+      ),
+    ),
     amount: amountOf(s.listings, today),
     levels: levelsOf(s.listings, today),
     entries,

@@ -43,6 +43,21 @@ const announcementSchema = z.strictObject({
   publishedAt: date,
 });
 
+/**
+ * Distinct values of `values`, at least one. JSON Schema has a word for distinct and Zod has none, so
+ * the rule is a refinement here and `uniqueItems` there.
+ */
+const distinct = <T extends [string, ...string[]]>(values: T) =>
+  z
+    .array(z.enum(values))
+    .min(1)
+    .superRefine((given, ctx) =>
+      given.forEach((value, i) => {
+        if (given.indexOf(value) < i) ctx.addIssue({ code: "custom", path: [i], message: `"${value}" is given twice` });
+      }),
+    )
+    .meta({ uniqueItems: true });
+
 /** One scholarship as one scholarship source gives it: the facts that source states. */
 const listingSchema = z.strictObject({
   /** The id of an entry of the snapshot's `sources`. */
@@ -53,10 +68,14 @@ const listingSchema = z.strictObject({
   amount: text.optional(),
   /** One or two sentences. */
   eligibility: text.optional(),
-  /** The only schools whose students may apply. */
+  /** The only schools whose students may apply; one school is written the same way in every listing. */
   schools: z.array(text).min(1).optional(),
   /** Left out when both, or when the source does not say. */
   level: z.enum(["undergraduate", "graduate"]).optional(),
+  /** The study the scholarship is for, by where the learner studies; left out when the source does not say. */
+  study: distinct(["in-vietnam", "degree-abroad", "short-abroad"]).optional(),
+  /** Whether a learner has to be in hardship to apply; left out when the source does not state who may apply. */
+  hardship: z.enum(["required", "partly", "not-required"]).optional(),
 });
 
 /** One round of a funding programme that learners apply for. */

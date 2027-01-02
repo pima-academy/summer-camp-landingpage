@@ -91,6 +91,27 @@
                     "undergraduate",
                     "graduate"
                   ]
+                },
+                "study": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "in-vietnam",
+                      "degree-abroad",
+                      "short-abroad"
+                    ]
+                  },
+                  "uniqueItems": true
+                },
+                "hardship": {
+                  "type": "string",
+                  "enum": [
+                    "required",
+                    "partly",
+                    "not-required"
+                  ]
                 }
               },
               "required": [
