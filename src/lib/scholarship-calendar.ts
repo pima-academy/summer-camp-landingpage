@@ -152,11 +152,23 @@ export const LEVELS = { undergraduate: "Đại học", graduate: "Sau đại h�
 export type Level = keyof typeof LEVELS;
 export const LEVEL_KEYS = Object.keys(LEVELS) as Level[];
 
-/** What one source states of a scholarship, as far as its row in the list gives it. */
+/** The kinds of study, as the filter and an unfolded row word them: where the learner studies and, abroad, whether for a whole degree. */
+export const STUDIES = {
+  "in-vietnam": "Việt Nam",
+  "short-abroad": "Nước ngoài, ngắn hạn",
+  "degree-abroad": "Nước ngoài, toàn khóa",
+};
+export type Study = keyof typeof STUDIES;
+export const STUDY_KEYS = Object.keys(STUDIES) as Study[];
+
+/** What one source states of a scholarship, as far as its row in the list gives it or a filter goes by it. */
 export interface ListingFacts {
   deadline?: string;
   amount?: string;
   level?: Level;
+  study?: Study[];
+  schools?: string[];
+  hardship?: "required" | "partly" | "not-required";
 }
 
 /**

@@ -165,7 +165,7 @@ One post on a scholarship source about a scholarship ("bài đăng"): its call f
 _Avoid_: post, news, notice, article (that is a blog post)
 
 **Listing**:
-One scholarship as one scholarship source gives it: the deadline, amount, eligibility, schools and level that source states, opened by that source's call. A scholarship has one listing per source that called for it; only its title and provider are shared.
+One scholarship as one scholarship source gives it: the deadline, amount, eligibility, schools, level, kind of study and hardship condition that source states, opened by that source's call. A scholarship has one listing per source that called for it; only its title and provider are shared.
 _Avoid_: merged facts, entry, offer
 
 **Provider**:
@@ -185,7 +185,7 @@ The table below the scholarship calendar ("chi tiết học bổng") that gives 
 _Avoid_: cards, grid, lookup table, directory
 
 **Scholarship filter**:
-A fact the reader narrows the scholarships page down by ("bộ lọc"), such as the level. The filters stand above the scholarship calendar and hold for it and the scholarship list alike: both show only the scholarships that pass every filter chosen. A scholarship is judged by its listings that are not over, or by all of them once it is closed; one of them has to pass every filter chosen, and a listing that does not state a fact passes the filter by it.
+A fact the reader narrows the scholarships page down by ("bộ lọc"), such as the level. There are four: the kind of study (in Vietnam, a stay abroad shorter than a degree, a whole degree abroad), the level, the school the reader studies at, and hardship (whether a learner has to be in hardship to apply). The filters stand above the scholarship calendar and hold for it and the scholarship list alike: both show only the scholarships that pass every filter chosen. A scholarship is judged by its listings that are not over, or by all of them once it is closed; one of them has to pass every filter chosen, and a listing that does not state a fact passes the filter by it: one that names no school is open to every school. One partly for learners in hardship passes both choices of that filter. A filter shows only when it tells the scholarships of the snapshot apart.
 _Avoid_: facet, search, tab (that is how the list parts open from closed)
 
 **Scholarship suggestion**:

@@ -17,4 +17,7 @@ test("the committed JSON Schema equals the one generated from the Zod schema", (
     z.toJSONSchema(snapshotSchema),
     "docs/scholarship-snapshot.schema.json is stale: run `npm run scholarship-schema` and commit it",
   );
+  // Zod has no word for it, so the schema sets it by hand.
+  const { study } = committed.properties.scholarships.items.properties.listings.items.properties;
+  assert.equal(study.uniqueItems, true, "study holds each value once");
 });

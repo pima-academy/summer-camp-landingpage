@@ -1,12 +1,13 @@
 ---
 // ScholarshipFilter: the filters of /hoc-bong/ (src/pages/hoc-bong.astro; GLOSSARY), above the calendar. What is
 // pressed here holds for the calendar and the list alike. A group of buttons per filter of
-// src/lib/scholarship-filter.ts, which says what filters there are and holds the reader's choice; a new
-// one added there shows here by itself. A filter shows only when the snapshot has something to
+// src/lib/scholarship-filter.ts, or a menu when its options come from the snapshot (the schools); that
+// module says what filters there are and holds the reader's choice, and a new one added there shows here by itself. A filter shows only when the snapshot has something to
 // tell apart by it, and the section only when a filter does. The script here sets the choice and
-// shows what is pressed; ScholarshipCalendar and ScholarshipList each hide their own rows. Any
+// shows what is chosen; ScholarshipCalendar and ScholarshipList each hide their own rows. Any
 // `data-filter-clear` button of the page clears every filter. Without JavaScript nothing filters, and the
 // section is gone. Used by hoc-bong only.
+import Icon from "../../components/Icon.astro";
 import Section from "../../components/Section.astro";
 import { filtersFor } from "../../lib/scholarship-filter";
 import type { ListedScholarships } from "./scholarships";
@@ -24,24 +25,42 @@ const filters = filtersFor([...open, ...closed].map((s) => s.listings));
   filters.length > 0 && (
     <Section name="scholarship-filter" width="large" spacing="none" class="band-filter">
       <div class="filters">
-        {filters.map(({ name, label, options }) => (
-          <div class="filter" role="group" aria-label={`Lọc theo ${label.toLowerCase()}`}>
-            <span class="label" aria-hidden="true">
-              {label}
-            </span>
-            {[{ value: "", label: "Tất cả" }, ...options].map((option) => (
-              <button
-                type="button"
-                aria-pressed={option.value ? "false" : "true"}
-                data-filter={name}
-                data-value={option.value}
-                data-tone={option.value ? undefined : "dark-green"}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-        ))}
+        {filters.map(({ name, label, options, menu }) =>
+          menu ? (
+            <div class="filter">
+              <label class="label" for={`filter-${name}`}>
+                {label}
+              </label>
+              <span class="menu">
+                {/* A browser that fills a reloaded page's fields again would show a choice nothing is filtered by. */}
+                <select id={`filter-${name}`} data-filter={name} autocomplete="off">
+                  <option value="">Tất cả</option>
+                  {options.map((option) => (
+                    <option value={option.value}>{option.label}</option>
+                  ))}
+                </select>
+                <Icon name="chevron-down" size="16" class="caret" />
+              </span>
+            </div>
+          ) : (
+            <div class="filter" role="group" aria-label={`Lọc theo ${label.toLowerCase()}`}>
+              <span class="label" aria-hidden="true">
+                {label}
+              </span>
+              {[{ value: "", label: "Tất cả" }, ...options].map((option) => (
+                <button
+                  type="button"
+                  aria-pressed={option.value ? "false" : "true"}
+                  data-filter={name}
+                  data-value={option.value}
+                  data-tone={option.value ? undefined : "dark-green"}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          ),
+        )}
       </div>
     </Section>
   )
@@ -50,7 +69,8 @@ const filters = filtersFor([...open, ...closed].map((s) => s.listings));
 <script>
   import { choose, chosen, onChoice } from "../../lib/scholarship-filter";
 
-  const buttons = [...document.querySelectorAll<HTMLElement>("[data-section=scholarship-filter] [data-filter]")];
+  const buttons = [...document.querySelectorAll<HTMLElement>("[data-section=scholarship-filter] button[data-filter]")];
+  const menus = [...document.querySelectorAll<HTMLSelectElement>("[data-section=scholarship-filter] select[data-filter]")];
 
   onChoice(() => {
     for (const button of buttons) {
@@ -59,11 +79,13 @@ const filters = filtersFor([...open, ...closed].map((s) => s.listings));
       if (pressed) button.dataset.tone = "dark-green";
       else delete button.dataset.tone;
     }
+    for (const menu of menus) menu.value = chosen()[menu.dataset.filter!] ?? "";
   });
 
   for (const button of buttons) {
     button.addEventListener("click", () => choose({ ...chosen(), [button.dataset.filter!]: button.dataset.value! }));
   }
+  for (const menu of menus) menu.addEventListener("change", () => choose({ ...chosen(), [menu.dataset.filter!]: menu.value }));
   for (const button of document.querySelectorAll("[data-filter-clear]")) button.addEventListener("click", () => choose({}));
 </script>
 
@@ -84,16 +106,19 @@ const filters = filtersFor([...open, ...closed].map((s) => s.listings));
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
+    min-width: 0;
   }
 
   .label {
-    margin-right: var(--space-1);
+    margin: 0 var(--space-1) 0 0;
     color: var(--color-text-muted);
     font-size: var(--font-size-small);
+    font-weight: var(--font-weight-regular);
   }
 
-  /* The pressed one takes the dark-green tone (data-tone), which fills it to its border. */
-  button {
+  /* The pressed button takes the dark-green tone (data-tone), which fills it to its border. */
+  button,
+  select {
     padding: var(--space-1) var(--space-3);
     border: 1px solid var(--color-border-field);
     border-radius: var(--radius);
@@ -103,13 +128,46 @@ const filters = filtersFor([...open, ...closed].map((s) => s.listings));
     cursor: pointer;
   }
 
+  /* As wide as its longest school, up to the page's own width. */
+  .menu {
+    position: relative;
+    min-width: 0;
+  }
+
+  select {
+    appearance: none;
+    max-width: 100%;
+    margin: 0;
+    padding-right: var(--space-8);
+    background: none;
+    color: inherit;
+    line-height: inherit;
+    text-overflow: ellipsis;
+  }
+
+  .caret {
+    position: absolute;
+    top: 50%;
+    right: var(--space-2);
+    color: var(--color-icon-control);
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+
+  /* A school is chosen: the dark green of a pressed button, on its border and its words. */
+  select:has(option:not([value=""]):checked) {
+    border-color: var(--color-border-field-focus);
+    color: var(--color-text-accent);
+  }
+
   /* A button with a tone keeps the tone's fill and text colour. */
   button:not([data-tone]) {
     background: none;
     color: inherit;
   }
 
-  button:hover {
+  button:hover,
+  select:hover {
     border-color: var(--color-border-field-focus);
   }
 
@@ -118,7 +176,8 @@ const filters = filtersFor([...open, ...closed].map((s) => s.listings));
   }
 
   /* The ring stands on the section's white, whatever tone the button itself takes. */
-  button:focus-visible {
+  button:focus-visible,
+  select:focus-visible {
     outline: 0.125rem solid var(--color-focus-ring-on-light);
     outline-offset: 0.125rem;
   }
@@ -128,8 +187,14 @@ const filters = filtersFor([...open, ...closed].map((s) => s.listings));
       padding-top: var(--space-6);
     }
 
-    button {
+    button,
+    select {
       padding-block: var(--space-2);
+    }
+
+    /* Safari on a phone zooms into a field whose text is smaller. */
+    select {
+      font-size: var(--font-size-body);
     }
   }
 

@@ -249,12 +249,16 @@ test("the fixture holds every case of spec #153", () => {
   const several = all.filter((s) => s.listings.length > 1);
   assert.ok(several.some((s) => s.deadlines.length === 2), "two listings with different deadlines");
   assert.ok(several.some((s) => s.deadlines.length === 1), "two listings with the same deadline");
-  // Every call of the sources states an amount, and the fixture leaves out only what a post leaves
-  // out (spec #153), so no listing of it lacks `amount`.
   assert.ok(all.some((s) => !("provider" in s)), "provider left out on a scholarship");
-  for (const field of ["deadline", "eligibility", "schools", "level"]) {
+  for (const field of ["deadline", "amount", "eligibility", "schools", "level", "study", "hardship"]) {
     assert.ok(listings.some((l) => !(field in l)), `${field} left out on a listing`);
   }
+  assert.deepEqual([...new Set(listings.flatMap((l) => l.study ?? []))].sort(), ["degree-abroad", "in-vietnam", "short-abroad"]);
+  assert.deepEqual([...new Set(listings.flatMap((l) => l.hardship ?? []))].sort(), ["not-required", "partly", "required"]);
+  assert.ok(listings.some((l) => !l.study && !l.hardship), "a listing with neither study nor hardship");
+  assert.ok(listings.every((l) => !l.hardship === !l.eligibility), "hardship goes with who may apply");
+  const schools = listings.flatMap((l) => l.schools ?? []);
+  assert.ok(schools.some((name, i) => schools.indexOf(name) !== i), "two listings naming the same school");
   const texts = JSON.stringify(fixture.scholarships);
   assert.match(texts, /<b>/, "a string that looks like markup");
 });
@@ -299,16 +303,19 @@ test("/hoc-bong/ lists the fixture's scholarships by title in one table, open on
     "h3 Học bổng Future VPBanker 2026",
     "h3 Học bổng AmCham 2026",
     "h3 Học bổng Mitsubishi UFJ năm học 2026-2027",
+    "h3 Học bổng Chắp cánh ước mơ của Công ty Dương Nhật đợt 2 năm 2026",
+    "h3 Học bổng Power On 2026-2027",
     "h3 Học bổng Synopsys IC Design 2026",
+    "h3 Học bổng Sunwah 55 Excellence Fellowship 2026",
     "h3 Học bổng Sau đại học CT Group 2025",
     "h3 Học bổng Vallet 2025 cho học viên cao học",
     "h3 Học bổng Vallet 2025 cho sinh viên đại học",
     "h3 Chương trình Global Young Leaders 2024/25",
   ]);
   // Each tab with its number of rows; the closed group starts where its panel does.
-  assert.deepEqual(texts(list, "button").slice(0, 2), ["Đang nhận hồ sơ 3", "Đã hết hạn 7"]);
+  assert.deepEqual(texts(list, "button").slice(0, 2), ["Đang nhận hồ sơ 3", "Đã hết hạn 10"]);
   const [open, closed] = list.split(/<div\b[^>]*role="tabpanel"/).slice(1);
-  assert.deepEqual([texts(open, "h3").length, texts(closed, "h3").length], [3, 7]);
+  assert.deepEqual([texts(open, "h3").length, texts(closed, "h3").length], [3, 10]);
   assert.deepEqual(texts(list.split(/<div\b[^>]*role="tabpanel"/)[0].split(/class="head"/)[1], "span"), ["Học bổng", "Giá trị", "Bậc học", "Hạn nộp"]);
 });
 
@@ -374,7 +381,9 @@ test("a row of one source: its provider and cells, then the source with who may 
       {
         source: CTSV,
         facts: [
+          "Nơi học: Việt Nam",
           "Đối tượng: Sinh viên năm thứ nhất và năm thứ hai có hoàn cảnh gia đình khó khăn, học lực từ khá trở lên và có tư cách đạo đức tốt.",
+          "Trường: Chỉ dành cho sinh viên Trường Đại học Khoa học Tự nhiên, ĐHQG-HCM",
         ],
         call: [`${NEWS}thong-bao-chuong-trinh-hoc-bong-dong-hanh-ky-49-nam-hoc-2026-2027`, "Xem thông báo đăng ngày 13/11/2026"],
       },
@@ -387,7 +396,8 @@ test("a fact no source states: no provider line, a dash for the level, and the d
   assert.equal(noProvider.provider, "");
   assert.deepEqual(noProvider.cells, ["Giá trị 5.000.000 đồng/suất", "Bậc học – Chưa có thông tin", "Hạn nộp 11/12/2026 Còn 10 ngày"]);
   assert.equal(noDeadline.cells[2], "Hạn nộp Chưa có thông tin");
-  assert.deepEqual(noEligibility.entries[0].facts, []);
+  assert.deepEqual(noEligibility.entries[0].facts, ["Nơi học: Nước ngoài, ngắn hạn"]);
+  assert.deepEqual(rows()["Học bổng Power On 2026-2027"].entries[0].facts, []);
 });
 
 test("a closed scholarship's row gives its latest deadline without a countdown", { skip }, () => {
@@ -417,10 +427,10 @@ test("amounts worded differently: one source's in the row, which counts the othe
   );
   assert.deepEqual(
     entries[0].facts.map((fact) => fact.split(":")[0]),
-    ["Giá trị", "Đối tượng"],
+    ["Giá trị", "Nơi học", "Đối tượng"],
     "no school where the source names none",
   );
-  assert.match(entries[1].facts[2], /^Trường: Chỉ dành cho sinh viên của 21 trường: Đại học Quốc tế Miền đông .* Đại học Bách khoa$/);
+  assert.match(entries[1].facts[3], /^Trường: Chỉ dành cho sinh viên của 21 trường: Đại học Quốc tế Miền đông .* Trường Đại học Bách khoa, ĐHQG-HCM$/);
 });
 
 test("deadlines that differ: the latest in a closed row, which counts the other source, and each source's own", { skip }, () => {
