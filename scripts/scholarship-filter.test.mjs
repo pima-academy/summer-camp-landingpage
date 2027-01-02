@@ -2,7 +2,11 @@
 // scripts/scholarship-calendar.test.mjs.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { chosenWords, FILTERS, filtersFor, passes } from "../src/lib/scholarship-filter.ts";
+import { chosenWords, FILTERS, filtersFor, OTHER_SCHOOL, passes, SCHOOLS } from "../src/lib/scholarship-filter.ts";
+
+/** Three schools of the menu, and two it lacks. */
+const [A, B, C] = SCHOOLS;
+const [X, Y] = ["Đại học Cần Thơ", "Đại học Hoa Sen"];
 
 const [U, G] = ["undergraduate", "graduate"];
 const names = (filters) => filters.map((f) => f.name);
@@ -36,10 +40,17 @@ test("a scholarship passes each kind of study one of its listings is for, and ev
 });
 
 test("a school shows the scholarships limited to it and those open to every school", () => {
-  const schools = (...lists) => passed("school", ["A", "B", "C"], ...lists.map((schools) => ({ schools })));
-  assert.deepEqual(schools(["A", "B"]), ["A", "B"]);
-  assert.deepEqual(schools(["A"], ["C"]), ["A", "C"]);
-  assert.deepEqual(schools(undefined), ["A", "B", "C"]);
+  const schools = (...lists) => passed("school", [A, B, C, OTHER_SCHOOL], ...lists.map((schools) => ({ schools })));
+  assert.deepEqual(schools([A, B]), [A, B]);
+  assert.deepEqual(schools([A], [C]), [A, C]);
+  assert.deepEqual(schools(undefined), [A, B, C, OTHER_SCHOOL]);
+});
+
+test("another school shows what is open to every school or names a school the menu lacks, not what is only for the menu's", () => {
+  const schools = (...lists) => passed("school", [A, B, OTHER_SCHOOL], ...lists.map((schools) => ({ schools })));
+  assert.deepEqual(schools([A, B]), [A, B]);
+  assert.deepEqual(schools([A, X]), [A, OTHER_SCHOOL]);
+  assert.deepEqual(schools([X, Y]), [OTHER_SCHOOL], "no school of the menu is one of them");
 });
 
 test("a scholarship partly for learners in hardship passes both choices", () => {
@@ -56,40 +67,45 @@ test("a filter shows only when the sources state two of its options", () => {
   assert.deepEqual(names(filtersFor([[{ level: U }], [{ level: G }, {}]])), ["level"]);
   assert.deepEqual(names(filtersFor([[{ level: U }], [{}]])), []);
   assert.deepEqual(names(filtersFor([])), []);
-  assert.deepEqual(names(filtersFor([[{ schools: ["A"] }], [{}]])), [], "one school: choosing it leaves nothing out");
+  assert.deepEqual(names(filtersFor([[{ schools: [A] }], [{}]])), ["school"], "one school is enough: another school of the menu leaves it out");
+  assert.deepEqual(names(filtersFor([[{ schools: [X] }]])), ["school"], "a school the menu lacks too");
+  assert.deepEqual(names(filtersFor([[{}], [{ level: U }]])), [], "no listing names a school");
 });
 
 test("a filter does not show when every source that states a fact states all of its options", () => {
   assert.deepEqual(names(filtersFor([[{ hardship: "partly" }], [{ hardship: "partly" }, {}]])), []);
   assert.deepEqual(names(filtersFor([[{ hardship: "partly" }], [{ hardship: "not-required" }]])), ["hardship"]);
   assert.deepEqual(names(filtersFor([[{ study: ["degree-abroad", "short-abroad"] }]])), []);
-  assert.deepEqual(names(filtersFor([[{ schools: ["A", "B"] }]])), []);
-  assert.deepEqual(names(filtersFor([[{ schools: ["A", "B"] }], [{ schools: ["A"] }]])), ["school"]);
 });
 
-test("the schools to choose from are those of the snapshot, each once, by what tells their names apart", () => {
-  const listings = [
-    { schools: ["Trường Đại học Quốc tế, ĐHQG-HCM", "Học viện Ngân hàng", "Đại học Bách khoa Hà Nội"] },
-    { schools: ["Trường Đại học Đồng Tháp", "Đại học Cần Thơ", "Trường Đại học Quốc tế, ĐHQG-HCM"] },
-  ];
-  const [school] = filtersFor([listings]);
+test("the schools to choose from are the listed ones, whatever the snapshot names, by what tells their names apart, then another school", () => {
+  const [school] = filtersFor([[{ schools: ["Trường Đại học Quốc tế, ĐHQG-HCM", "Học viện Ngân hàng"] }]]);
   assert.equal(school.menu, true);
-  const options = ["Đại học Bách khoa Hà Nội", "Đại học Cần Thơ", "Trường Đại học Đồng Tháp", "Học viện Ngân hàng", "Trường Đại học Quốc tế, ĐHQG-HCM"];
-  assert.deepEqual(school.options, options.map((name) => ({ value: name, label: name })));
+  assert.deepEqual(school.options.map((o) => o.label), [
+    "Đại học Bách khoa Hà Nội",
+    "Trường Đại học Bách khoa, Đại học Đà Nẵng",
+    "Trường Đại học Bách khoa, ĐHQG-HCM",
+    "Trường Đại học Công nghệ Thông tin, ĐHQG-HCM",
+    "Trường Đại học Công nghệ, ĐHQGHN",
+    "Trường Đại học Khoa học Tự nhiên, ĐHQG-HCM",
+    "Trường Đại học Quốc tế, ĐHQG-HCM",
+    "Trường khác",
+  ]);
+  assert.deepEqual(school.options.map((o) => o.value), [...school.options.slice(0, -1).map((o) => o.label), OTHER_SCHOOL]);
 });
 
 test("with several filters one source has to pass each one chosen", () => {
-  const listings = [{ level: U, schools: ["A", "B"] }];
+  const listings = [{ level: U, schools: [A, B] }];
   const ok = (choice) => passes(listings, "2026-12-01", choice);
-  assert.deepEqual([ok({ level: U, school: "B" }), ok({ level: U, school: "C" }), ok({ level: G, school: "B" }), ok({ school: "A" })], [true, false, false, true]);
-  const two = [{ level: U, schools: ["A"] }, { level: G, schools: ["B"] }];
-  assert.equal(passes(two, "2026-12-01", { level: U, school: "B" }), false, "no one source is for both");
-  assert.equal(passes(two, "2026-12-01", { level: G, school: "B" }), true);
-  const all = { study: "in-vietnam", level: U, school: "A", hardship: "required" };
+  assert.deepEqual([ok({ level: U, school: B }), ok({ level: U, school: C }), ok({ level: G, school: B }), ok({ school: A })], [true, false, false, true]);
+  const two = [{ level: U, schools: [A] }, { level: G, schools: [B] }];
+  assert.equal(passes(two, "2026-12-01", { level: U, school: B }), false, "no one source is for both");
+  assert.equal(passes(two, "2026-12-01", { level: G, school: B }), true);
+  const all = { study: "in-vietnam", level: U, school: A, hardship: "required" };
   assert.deepEqual(Object.keys(all), names(FILTERS), "every filter");
-  const one = { study: ["in-vietnam"], level: U, schools: ["A"], hardship: "partly" };
+  const one = { study: ["in-vietnam"], level: U, schools: [A], hardship: "partly" };
   assert.equal(passes([one], "2026-12-01", all), true);
-  for (const other of [{ study: ["short-abroad"] }, { level: G }, { schools: ["B"] }, { hardship: "not-required" }]) {
+  for (const other of [{ study: ["short-abroad"] }, { level: G }, { schools: [B] }, { hardship: "not-required" }]) {
     assert.equal(passes([{ ...one, ...other }], "2026-12-01", all), false, JSON.stringify(other));
   }
 });
@@ -97,9 +113,9 @@ test("with several filters one source has to pass each one chosen", () => {
 test("what the reader chose is worded by each filter's label and the option's, in the filters' order", () => {
   assert.deepEqual(chosenWords({}), []);
   assert.deepEqual(chosenWords({ level: "", school: "" }), []);
-  assert.deepEqual(chosenWords({ hardship: "not-required", school: "Đại học Cần Thơ", study: "short-abroad" }), [
+  assert.deepEqual(chosenWords({ hardship: "not-required", school: OTHER_SCHOOL, study: "short-abroad" }), [
     ["Nơi học", "Nước ngoài, ngắn hạn"],
-    ["Trường đang học", "Đại học Cần Thơ"],
+    ["Trường đang học", "Trường khác"],
     ["Điều kiện hoàn cảnh", "Không yêu cầu"],
   ]);
 });

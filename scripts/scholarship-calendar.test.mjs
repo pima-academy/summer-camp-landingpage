@@ -746,6 +746,13 @@ describe("/hoc-bong/ in Chromium", { concurrency: 4 }, () => {
     assert.deepEqual(await left(), [[DONG_HANH, GIAC_NGO, VPBANKER], "Đã hết hạn 8"]);
     await school.selectOption("Trường Đại học Bách khoa, ĐHQG-HCM");
     assert.deepEqual(await left(), [[GIAC_NGO, VPBANKER], "Đã hết hạn 7"], "without those only for another school");
+    // The menu is the schools whose pages the aggregator reads, one the snapshot never names among them, then "Trường khác".
+    const menu = await school.locator("option").allTextContents().then((all) => all.map((t) => t.trim()));
+    assert.deepEqual([menu.length, menu[0], menu.at(-1)], [9, "Tất cả", "Trường khác"]);
+    assert.ok(menu.includes("Trường Đại học Bách khoa, Đại học Đà Nẵng"));
+    await school.selectOption("Trường khác");
+    assert.deepEqual(await left(), [[GIAC_NGO, VPBANKER], "Đã hết hạn 7"], "without Đồng Hành and Chắp cánh ước mơ, only for a school of the menu");
+    await school.selectOption("Trường Đại học Bách khoa, ĐHQG-HCM");
     await press("Điều kiện hoàn cảnh", "Khó khăn");
     assert.deepEqual(await left(), [[GIAC_NGO], "Đã hết hạn 1"]);
     // The address of a scholarship they hide clears them all, the menu too.
@@ -789,11 +796,11 @@ describe("/hoc-bong/ in Chromium", { concurrency: 4 }, () => {
     const line = page.locator(`${LIST} [data-chosen]`);
     assert.equal(await line.isVisible(), false, "nothing chosen");
     await page.getByRole("button", { name: "Việt Nam", exact: true }).click();
-    await page.getByRole("combobox", { name: "Trường đang học" }).selectOption("Đại học Cần Thơ");
+    await page.getByRole("combobox", { name: "Trường đang học" }).selectOption("Trường khác");
     await page.getByRole("button", { name: "Không yêu cầu", exact: true }).click();
     assert.equal(
       await line.locator("[data-chosen-words]").textContent(),
-      "Đang lọc theo nơi học: Việt Nam; trường đang học: Đại học Cần Thơ; điều kiện hoàn cảnh: Không yêu cầu.",
+      "Đang lọc theo nơi học: Việt Nam; trường đang học: Trường khác; điều kiện hoàn cảnh: Không yêu cầu.",
     );
     await line.getByRole("button", { name: "Xóa bộ lọc" }).press("Enter");
     assert.equal(await line.isVisible(), false);

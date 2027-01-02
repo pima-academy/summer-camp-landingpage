@@ -20,18 +20,36 @@ export interface Filter {
   name: string;
   /** What it goes by, as the page words it. */
   label: string;
-  /** Its options, a row of buttons; or, for a fact with no fixed values, what makes them of the values the snapshot states, a menu. */
-  options: Option[] | ((stated: string[]) => Option[]);
+  /** Its options, a row of buttons, or a menu. */
+  options: Option[];
+  /**
+   * Whether its options are a menu: too many and too long for buttons, and one of them is the reader's
+   * own (their school). Such a filter shows once a single listing states the fact: any other option
+   * leaves that scholarship out.
+   */
+  menu?: boolean;
   /** The options one source's listing is for; none when it does not say, which passes every option. */
   valuesOf: (listing: ListingFacts) => string[];
 }
 
-/** A filter as the page shows it, its options known. */
-export interface ShownFilter extends Filter {
-  options: Option[];
-  /** Whether its options are a menu: as many as the snapshot states, and as long. */
-  menu: boolean;
-}
+/**
+ * The schools of the "Trường đang học" menu: those whose student-affairs pages the aggregator reads all
+ * year (its feed sources), whether or not a scholarship of the snapshot names them. A copy kept by hand
+ * (ADR 0008): each is written as the aggregator's school list writes it (`src/school-list.ts` there), the
+ * way the snapshot's `schools` do, and a school the aggregator starts to read is added here.
+ */
+export const SCHOOLS = [
+  "Đại học Bách khoa Hà Nội",
+  "Trường Đại học Bách khoa, Đại học Đà Nẵng",
+  "Trường Đại học Bách khoa, ĐHQG-HCM",
+  "Trường Đại học Công nghệ Thông tin, ĐHQG-HCM",
+  "Trường Đại học Công nghệ, ĐHQGHN",
+  "Trường Đại học Khoa học Tự nhiên, ĐHQG-HCM",
+  "Trường Đại học Quốc tế, ĐHQG-HCM",
+];
+
+/** The option of a reader whose school is none of SCHOOLS, and the value of every such school a listing names. */
+export const OTHER_SCHOOL = "other";
 
 /** What tells a school's name from the others': without the "Trường Đại học" nearly all of them start with. */
 const ownName = (school: string) => school.replace(/^(Trường )?Đại học /, "");
@@ -55,10 +73,12 @@ export const FILTERS: Filter[] = [
   },
   {
     // A listing that names no school is open to every school, and passes like one that does not say.
+    // "Trường khác" stands for every school the menu lacks: it leaves out what is only for the menu's schools.
     name: "school",
     label: "Trường đang học",
-    options: (schools) => schools.toSorted(bySchool).map((school) => ({ value: school, label: school })),
-    valuesOf: ({ schools }) => schools ?? [],
+    menu: true,
+    options: [...SCHOOLS.toSorted(bySchool).map((school) => ({ value: school, label: school })), { value: OTHER_SCHOOL, label: "Trường khác" }],
+    valuesOf: ({ schools }) => [...new Set(schools?.map((school) => (SCHOOLS.includes(school) ? school : OTHER_SCHOOL)))],
   },
   {
     // "partly" has something for both: a part for learners in hardship and a part for the others.
@@ -77,16 +97,15 @@ export type Choice = Record<string, string>;
 
 /**
  * The filters worth their room for these scholarships, each given as its listings: those that tell them
- * apart. Two options or more are stated, and not every source that states one states them all.
+ * apart. Two options or more are stated, and not every source that states one states them all; of a
+ * menu, one listing states an option.
  */
-export function filtersFor(scholarships: ListingFacts[][]): ShownFilter[] {
+export function filtersFor(scholarships: ListingFacts[][]): Filter[] {
   const listings = scholarships.flat();
-  return FILTERS.flatMap((filter) => {
+  return FILTERS.filter((filter) => {
     const stated = listings.map(filter.valuesOf).filter((values) => values.length);
-    const values = [...new Set(stated.flat())];
-    if (!stated.some((of) => of.length < values.length)) return [];
-    const menu = typeof filter.options === "function";
-    return [{ ...filter, menu, options: typeof filter.options === "function" ? filter.options(values) : filter.options }];
+    const values = new Set(stated.flat());
+    return filter.menu ? stated.length > 0 : stated.some((of) => of.length < values.size);
   });
 }
 /**
@@ -109,7 +128,7 @@ export const passes = (listings: ListingFacts[], today: string, choice: Choice, 
 export const chosenWords = (choice: Choice, filters = FILTERS): [label: string, option: string][] =>
   filters.flatMap(({ name, label, options }) => {
     const value = choice[name];
-    const option = value && (typeof options === "function" ? options([value]) : options).find((o) => o.value === value);
+    const option = value && options.find((o) => o.value === value);
     return option ? [[label, option.label] as [string, string]] : [];
   });
 
