@@ -14,7 +14,8 @@
 // source's name and its call as "Xem thông báo" with its date under the title, and beside them the
 // facts that source gave where they differ between sources, where the study is, who may apply, its
 // schools, and its updates and results under their own titles. Whether hardship is a condition is
-// only filtered by: who may apply already says it, in the source's words. Every value is snapshot text, rendered as plain text
+// only filtered by: who may apply already says it, in the source's words, and where the source does not
+// say who may apply, the entry says that and sends the reader to the call. Every value is snapshot text, rendered as plain text
 // (never set:html).
 //
 // ScholarshipCalendar's script moves a row to the closed group once its last deadline is over, and puts the
@@ -29,7 +30,7 @@
 import Button from "../../components/Button.astro";
 import Icon from "../../components/Icon.astro";
 import Section from "../../components/Section.astro";
-import { amountOf, dueOf, LEVELS, levelsOf, STUDIES, type ListingFacts } from "../../lib/scholarship-calendar";
+import { amountOf, dueOf, levelsOf, STUDIES, type ListingFacts } from "../../lib/scholarship-calendar";
 import type { ListedScholarship } from "../../lib/scholarship-snapshot";
 import { dayMonthYear } from "../../lib/vietnam-date";
 import type { ListedScholarships } from "./scholarships";
@@ -45,6 +46,9 @@ const KINDS = { call: "Thông báo", update: "Cập nhật", result: "Kết qu�
 
 /** What a cell says when no source states its fact. */
 const NOT_STATED = "Chưa có thông tin";
+
+/** Who may apply when the source does not say: such a listing passes "Không yêu cầu" without stating it. */
+const WHO_NOT_STATED = `${NOT_STATED}. Bạn vui lòng xem thông báo trên trang nguồn.`;
 
 /** A fact as [label, value, date?]; without a value it is left out. */
 type Fact = [label: string, value: string | undefined, date?: string];
@@ -64,9 +68,9 @@ const entriesOf = (s: ListedScholarship) => [
       facts: stated([
         ...(same(s, "deadline") ? [] : [["Hạn nộp", l.deadline ? dayMonthYear(l.deadline) : NOT_STATED, l.deadline] as Fact]),
         ...(same(s, "amount") ? [] : [["Giá trị", l.amount] as Fact]),
-        ...(same(s, "level") ? [] : [["Bậc học", l.level && LEVELS[l.level]] as Fact]),
+        ...(same(s, "level") ? [] : [["Bậc học", levelsOf([l], today)] as Fact]),
         ["Nơi học", l.study?.map((study) => STUDIES[study]).join("; ")],
-        ["Đối tượng", l.eligibility],
+        ["Đối tượng", l.eligibility ?? WHO_NOT_STATED],
       ]),
       schools: l.schools ?? [],
     };
@@ -679,6 +683,11 @@ const groups = [
 
   .value {
     row-gap: var(--space-1);
+  }
+
+  /* Two levels break between them in their narrow column: "Đại học, / Sau đại học". */
+  [data-level-words] {
+    text-wrap: balance;
   }
 
   .due b {

@@ -89,7 +89,8 @@
                   "type": "string",
                   "enum": [
                     "undergraduate",
-                    "graduate"
+                    "graduate",
+                    "both"
                   ]
                 },
                 "study": {

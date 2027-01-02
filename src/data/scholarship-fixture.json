@@ -286,6 +286,32 @@
       ]
     },
     {
+      "id": "cao-minh-thi-2026",
+      "title": "Học bổng Cao Minh Thì 2026",
+      "listings": [
+        {
+          "source": "ctsv-hcmus",
+          "deadline": "2026-04-25",
+          "amount": "10.000.000 đồng/suất",
+          "eligibility": "Sinh viên và học viên cao học tại các trường đại học trên địa bàn Thành phố Hồ Chí Minh; nghiên cứu sinh đang học tập, làm việc tại phòng thí nghiệm Nano (Cao Minh Thi Lab).",
+          "level": "both",
+          "study": [
+            "in-vietnam"
+          ],
+          "hardship": "not-required"
+        }
+      ],
+      "announcements": [
+        {
+          "kind": "call",
+          "title": "Thông báo học bổng Cao Minh Thì năm 2026",
+          "url": "https://ctsv.hcmus.edu.vn/news/thong-bao-hoc-bong-cao-minh-thi-nam-2026",
+          "source": "ctsv-hcmus",
+          "publishedAt": "2026-03-20"
+        }
+      ]
+    },
+    {
       "id": "sunwah-55-excellence-fellowship-2026",
       "title": "Học bổng Sunwah 55 Excellence Fellowship 2026",
       "provider": "Tập đoàn Sunwah, Quỹ Sunwah, Đại học Nam Kinh",

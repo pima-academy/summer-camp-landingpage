@@ -6,7 +6,7 @@
 //
 // To add a filter, add an entry to FILTERS. When it goes by a fact ListingFacts lacks, add that fact there
 // and to what a row of ScholarshipList hands the scripts (`data-listings`).
-import { LEVEL_KEYS, LEVELS, listingsOn, STUDIES, STUDY_KEYS, type ListingFacts } from "./scholarship-calendar.ts";
+import { LEVEL_KEYS, LEVELS, levelKeysOf, listingsOn, STUDIES, STUDY_KEYS, type ListingFacts } from "./scholarship-calendar.ts";
 
 /** One thing the reader can choose in a filter. */
 export interface Option {
@@ -28,8 +28,13 @@ export interface Filter {
    * leaves that scholarship out.
    */
   menu?: boolean;
-  /** The options one source's listing is for; none when it does not say, which passes every option. */
+  /** The options one source's listing states; none when it does not say. */
   valuesOf: (listing: ListingFacts) => string[];
+  /**
+   * The options a listing that does not say passes: those the missing fact does not mislead a reader
+   * about. "Tất cả" shows it whatever they are. They never count as stated (`filtersFor`).
+   */
+  unstated: string[];
 }
 
 /**
@@ -57,6 +62,12 @@ const ownName = (school: string) => school.replace(/^(Trường )?Đại học /
 /** The order of the schools in their menu, by the part of the name a reader looks for. */
 const bySchool = (a: string, b: string) => ownName(a).localeCompare(ownName(b), "vi") || a.localeCompare(b, "vi");
 
+/** The "Trường đang học" menu: the schools by name, then "Trường khác". */
+const SCHOOL_OPTIONS: Option[] = [
+  ...SCHOOLS.toSorted(bySchool).map((school) => ({ value: school, label: school })),
+  { value: OTHER_SCHOOL, label: "Trường khác" },
+];
+
 /** The filters, what the reader comes for first: the study, then what the reader is asked for. */
 export const FILTERS: Filter[] = [
   {
@@ -64,21 +75,26 @@ export const FILTERS: Filter[] = [
     label: "Nơi học",
     options: STUDY_KEYS.map((key) => ({ value: key, label: STUDIES[key] })),
     valuesOf: ({ study }) => study ?? [],
+    // Nothing tells where it is: under "Việt Nam" a reader would take it for one in Vietnam.
+    unstated: [],
   },
   {
     name: "level",
     label: "Bậc học",
     options: LEVEL_KEYS.map((key) => ({ value: key, label: LEVELS[key] })),
-    valuesOf: ({ level }) => (level ? [level] : []),
+    valuesOf: ({ level }) => levelKeysOf(level),
+    // Open to both, as far as anyone knows; and snapshots from before `both` leave the level out for it.
+    unstated: LEVEL_KEYS,
   },
   {
-    // A listing that names no school is open to every school, and passes like one that does not say.
+    // A listing that names no school is open to every school.
     // "Trường khác" stands for every school the menu lacks: it leaves out what is only for the menu's schools.
     name: "school",
     label: "Trường đang học",
     menu: true,
-    options: [...SCHOOLS.toSorted(bySchool).map((school) => ({ value: school, label: school })), { value: OTHER_SCHOOL, label: "Trường khác" }],
+    options: SCHOOL_OPTIONS,
     valuesOf: ({ schools }) => [...new Set(schools?.map((school) => (SCHOOLS.includes(school) ? school : OTHER_SCHOOL)))],
+    unstated: SCHOOL_OPTIONS.map(({ value }) => value),
   },
   {
     // "partly" has something for both: a part for learners in hardship and a part for the others.
@@ -89,6 +105,8 @@ export const FILTERS: Filter[] = [
       { value: "not-required", label: "Không yêu cầu" },
     ],
     valuesOf: ({ hardship }) => (hardship === "partly" ? ["required", "not-required"] : hardship ? [hardship] : []),
+    // Only a source that says so asks for hardship. The unfolded row tells the reader that this one does not say.
+    unstated: ["not-required"],
   },
 ];
 
@@ -110,14 +128,15 @@ export function filtersFor(scholarships: ListingFacts[][]): Filter[] {
 }
 /**
  * Whether a scholarship passes `choice` on `today`. It goes by the listings its row in the list speaks of
- * that day (`listingsOn`): one of them has to pass every filter chosen, by stating the chosen value or not
- * saying. Two listings that each pass another filter are not enough: no source then offers what the reader seeks.
+ * that day (`listingsOn`): one of them has to pass every filter chosen, by stating the chosen value or, when it
+ * does not say, by what the filter lets such a listing pass (`unstated`). Two listings that each pass another
+ * filter are not enough: no source then offers what the reader seeks.
  */
 export const passes = (listings: ListingFacts[], today: string, choice: Choice, filters = FILTERS): boolean =>
   listingsOn(listings, today).some((listing) =>
-    filters.every(({ name, valuesOf }) => {
-      const values = valuesOf(listing);
-      return !choice[name] || !values.length || values.includes(choice[name]);
+    filters.every(({ name, valuesOf, unstated }) => {
+      const stated = valuesOf(listing);
+      return !choice[name] || (stated.length ? stated : unstated).includes(choice[name]);
     }),
   );
 

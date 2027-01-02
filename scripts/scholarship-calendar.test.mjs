@@ -186,6 +186,8 @@ test("a row of the list gives the levels of its sources that are not over, or of
   assert.equal(levels("2026-12-13", ...both), "Đại học, Sau đại học", "closed: every source's");
   assert.equal(levels("2026-12-05", ["2026-12-04", U], ["2026-12-12"]), "Đại học", "only a source that is over states one");
   assert.equal(levels("2026-12-01", [undefined, undefined]), "");
+  assert.equal(levels("2026-12-01", ["2026-12-04", "both"]), "Đại học, Sau đại học");
+  assert.equal(levels("2026-12-05", ["2026-12-04", "both"], ["2026-12-12", U]), "Đại học", "the source for both is over");
 });
 
 test("open scholarships are ordered by the deadline still ahead on the day, closed ones by their latest", () => {
@@ -250,7 +252,7 @@ describe("/hoc-bong/ in Chromium", { concurrency: 4 }, () => {
     assert.equal(summary, "3 học bổng đang nhận hồ sơ. Hạn nộp gần nhất: thứ Sáu, 04/12/2026.");
     assert.deepEqual([today, line], [["2026-12-01"], "1.5"]);
     assert.deepEqual(open, rows.map(([title]) => title));
-    assert.equal(closed.length, 10);
+    assert.equal(closed.length, 11);
     await page.context().close();
   });
 
@@ -363,10 +365,10 @@ describe("/hoc-bong/ in Chromium", { concurrency: 4 }, () => {
     const page = await openAt("2026-12-04T23:59:00+07:00", {
       setup: async (page) => page.clock.install({ time: new Date("2026-12-04T23:59:00+07:00") }),
     });
-    assert.deepEqual((await listed(page)).tabs, ["Đang nhận hồ sơ 3", "Đã hết hạn 10"]);
+    assert.deepEqual((await listed(page)).tabs, ["Đang nhận hồ sơ 3", "Đã hết hạn 11"]);
     await page.clock.runFor("02:00");
     assert.deepEqual((await shown(page)).today, ["2026-12-05"]);
-    assert.deepEqual((await listed(page)).tabs, ["Đang nhận hồ sơ 2", "Đã hết hạn 11"]);
+    assert.deepEqual((await listed(page)).tabs, ["Đang nhận hồ sơ 2", "Đã hết hạn 12"]);
     await page.context().close();
   });
 
@@ -382,7 +384,7 @@ describe("/hoc-bong/ in Chromium", { concurrency: 4 }, () => {
     await comeBack(page, "2026-12-08T09:00:00+07:00");
     const { tabs, rows } = await listed(page);
     // The one that ended joins the closed ones in view, still unfolded; the filter counts on.
-    assert.deepEqual(tabs, ["Đang nhận hồ sơ 2", "Đã hết hạn 8"]);
+    assert.deepEqual(tabs, ["Đang nhận hồ sơ 2", "Đã hết hạn 9"]);
     assert.deepEqual(rows[0], [DONG_HANH, "04/12/2026"]);
     assert.equal(await listRow(page, DONG_HANH).locator("details").evaluate((d) => d.open), true);
     assert.equal(await page.getByRole("group", { name: "Bậc học" }).locator("[aria-pressed=true]").textContent().then((t) => t.trim()), "Đại học");
@@ -407,7 +409,7 @@ describe("/hoc-bong/ in Chromium", { concurrency: 4 }, () => {
     await comeBack(page, "2026-12-12T09:00:00+07:00");
     assert.equal(await page.locator("[data-section=scholarship-calendar]").isVisible(), false);
     assert.equal(await page.getByText("Hiện chưa có học bổng nào đang nhận hồ sơ.").isVisible(), true);
-    assert.deepEqual((await listed(page)).tabs, ["Đang nhận hồ sơ 0", "Đã hết hạn 12"]);
+    assert.deepEqual((await listed(page)).tabs, ["Đang nhận hồ sơ 0", "Đã hết hạn 13"]);
     await page.waitForTimeout(200);
     assert.equal(await back.isVisible(), false);
     await page.context().close();
@@ -507,7 +509,7 @@ describe("/hoc-bong/ in Chromium", { concurrency: 4 }, () => {
     const direct = await openAt("2026-12-01T09:00:00+07:00", { hash: `#${id}` });
     assert.equal(await direct.locator(`${LIST} li:target h3`).isVisible(), true);
     assert.equal(await direct.locator(`${LIST} li:target`).evaluate((row) => row.getBoundingClientRect().top < innerHeight), true, "in view");
-    assert.equal(await direct.getByRole("tab", { selected: true }).textContent().then((t) => t.replace(/\s+/g, " ").trim()), "Đã hết hạn 10");
+    assert.equal(await direct.getByRole("tab", { selected: true }).textContent().then((t) => t.replace(/\s+/g, " ").trim()), "Đã hết hạn 11");
     await direct.context().close();
   });
 
@@ -606,7 +608,7 @@ describe("/hoc-bong/ in Chromium", { concurrency: 4 }, () => {
   test("the list's tabs show one group each, by a click or the arrow keys", { skip }, async () => {
     const page = await openAt("2026-12-01T09:00:00+07:00");
     const { tabs, rows } = await listed(page);
-    assert.deepEqual(tabs, ["Đang nhận hồ sơ 3", "Đã hết hạn 10"]);
+    assert.deepEqual(tabs, ["Đang nhận hồ sơ 3", "Đã hết hạn 11"]);
     assert.deepEqual(rows, [
       [DONG_HANH, "04/12/2026 Còn 3 ngày"],
       [GIAC_NGO, "11/12/2026 Còn 10 ngày"],
@@ -614,7 +616,7 @@ describe("/hoc-bong/ in Chromium", { concurrency: 4 }, () => {
     ]);
     await page.getByRole("tab", { name: "Đã hết hạn" }).click();
     const closed = (await listed(page)).rows;
-    assert.deepEqual([closed.length, closed[0]], [10, ["Học bổng AmCham 2026", "23/11/2026 Xem thêm 1 nguồn khác"]]);
+    assert.deepEqual([closed.length, closed[0]], [11, ["Học bổng AmCham 2026", "23/11/2026 Xem thêm 1 nguồn khác"]]);
     await page.keyboard.press("ArrowLeft");
     assert.equal(await page.getByRole("tab", { name: "Đang nhận hồ sơ" }).evaluate((tab) => tab === document.activeElement), true);
     assert.equal((await listed(page)).rows.length, 3);
@@ -628,7 +630,7 @@ describe("/hoc-bong/ in Chromium", { concurrency: 4 }, () => {
     // Still 4/12 in UTC, already 5/12 in Vietnam.
     const page = await openAt("2026-12-04T17:30:00Z");
     const { tabs, rows } = await listed(page);
-    assert.deepEqual(tabs, ["Đang nhận hồ sơ 2", "Đã hết hạn 11"]);
+    assert.deepEqual(tabs, ["Đang nhận hồ sơ 2", "Đã hết hạn 12"]);
     assert.deepEqual(rows, [
       [GIAC_NGO, "11/12/2026 Còn 6 ngày"],
       [VPBANKER, "Chưa có thông tin"],
@@ -670,7 +672,7 @@ describe("/hoc-bong/ in Chromium", { concurrency: 4 }, () => {
   test("the list is at the real date as soon as the calendar is, not once the page has loaded", { skip }, async () => {
     const { page, finish } = await openLoading("2026-12-05T09:00:00+07:00");
     const { tabs, rows } = await listed(page);
-    assert.deepEqual(tabs, ["Đang nhận hồ sơ 2", "Đã hết hạn 11"]);
+    assert.deepEqual(tabs, ["Đang nhận hồ sơ 2", "Đã hết hạn 12"]);
     assert.deepEqual(rows[0], [GIAC_NGO, "11/12/2026 Còn 6 ngày"]);
     await finish();
     await page.context().close();
@@ -703,10 +705,10 @@ describe("/hoc-bong/ in Chromium", { concurrency: 4 }, () => {
     const page = await openAt("2026-12-01T09:00:00+07:00");
     await page.getByRole("button", { name: "Sau đại học", exact: true }).click();
     const { tabs, rows } = await listed(page);
-    assert.deepEqual(tabs, ["Đang nhận hồ sơ 1", "Đã hết hạn 4"]);
+    assert.deepEqual(tabs, ["Đang nhận hồ sơ 1", "Đã hết hạn 5"]);
     assert.deepEqual(rows.map(([title]) => title), [GIAC_NGO]);
     await page.getByRole("group", { name: "Bậc học" }).getByRole("button", { name: "Tất cả" }).click();
-    assert.deepEqual((await listed(page)).tabs, ["Đang nhận hồ sơ 3", "Đã hết hạn 10"]);
+    assert.deepEqual((await listed(page)).tabs, ["Đang nhận hồ sơ 3", "Đã hết hạn 11"]);
     await page.context().close();
   });
 
@@ -741,7 +743,7 @@ describe("/hoc-bong/ in Chromium", { concurrency: 4 }, () => {
     /** The calendar's rows and the closed tab's number. */
     const left = async () => [await onCalendar(page), (await listed(page)).tabs[1]];
     await press("Nơi học", "Nước ngoài, toàn khóa");
-    assert.deepEqual(await left(), [[], "Đã hết hạn 2"], "Sunwah, and Power On, which does not say");
+    assert.deepEqual(await left(), [[], "Đã hết hạn 1"], "Sunwah, without Power On, which does not say where");
     await press("Nơi học", "Việt Nam");
     assert.deepEqual(await left(), [[DONG_HANH, GIAC_NGO, VPBANKER], "Đã hết hạn 8"]);
     await school.selectOption("Trường Đại học Bách khoa, ĐHQG-HCM");
@@ -754,13 +756,13 @@ describe("/hoc-bong/ in Chromium", { concurrency: 4 }, () => {
     assert.deepEqual(await left(), [[GIAC_NGO, VPBANKER], "Đã hết hạn 7"], "without Đồng Hành and Chắp cánh ước mơ, only for a school of the menu");
     await school.selectOption("Trường Đại học Bách khoa, ĐHQG-HCM");
     await press("Điều kiện hoàn cảnh", "Khó khăn");
-    assert.deepEqual(await left(), [[GIAC_NGO], "Đã hết hạn 1"]);
+    assert.deepEqual(await left(), [[GIAC_NGO], "Đã hết hạn 0"]);
     // The address of a scholarship they hide clears them all, the menu too.
     await page.evaluate((id) => (location.hash = id), await listRow(page, VPBANKER).getAttribute("id"));
     await page.locator(`${LIST} li:target details[open]`).waitFor();
     assert.equal(await school.inputValue(), "");
     assert.deepEqual(await filter.locator("[aria-pressed=true]").allTextContents().then((all) => all.map((t) => t.trim())), ["Tất cả", "Tất cả", "Tất cả"]);
-    assert.deepEqual(await left(), [[DONG_HANH, GIAC_NGO, VPBANKER], "Đã hết hạn 10"]);
+    assert.deepEqual(await left(), [[DONG_HANH, GIAC_NGO, VPBANKER], "Đã hết hạn 11"]);
     await page.context().close();
   });
 
@@ -804,7 +806,7 @@ describe("/hoc-bong/ in Chromium", { concurrency: 4 }, () => {
     );
     await line.getByRole("button", { name: "Xóa bộ lọc" }).press("Enter");
     assert.equal(await line.isVisible(), false);
-    assert.deepEqual((await listed(page)).tabs, ["Đang nhận hồ sơ 3", "Đã hết hạn 10"]);
+    assert.deepEqual((await listed(page)).tabs, ["Đang nhận hồ sơ 3", "Đã hết hạn 11"]);
     assert.equal(await page.evaluate(() => document.activeElement.id), "tab-open", "the keyboard goes on from the chosen tab");
     await page.context().close();
   });
@@ -828,7 +830,7 @@ describe("/hoc-bong/ in Chromium", { concurrency: 4 }, () => {
     assert.deepEqual([await fold.getAttribute("aria-expanded"), await level.isVisible(), await text()], ["true", true, "Bộ lọc 2 đang chọn"]);
     await fold.click();
     assert.deepEqual([await level.isVisible(), await text()], [false, "Bộ lọc 2 đang chọn"], "folded again, the choice holds");
-    assert.deepEqual((await listed(page)).tabs, ["Đang nhận hồ sơ 2", "Đã hết hạn 3"]);
+    assert.deepEqual((await listed(page)).tabs, ["Đang nhận hồ sơ 2", "Đã hết hạn 1"]);
     // No open scholarship is left: the calendar's button clears the filters and hands the keyboard to the only filter control in view.
     await fold.click();
     await page.getByRole("button", { name: "Nước ngoài, ngắn hạn", exact: true }).click();
