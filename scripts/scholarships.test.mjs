@@ -244,7 +244,7 @@ test("the fixture holds every case of spec #153", () => {
   assert.ok(all.some((s) => kinds(s) === "call,result"), "a call with a result");
   const results = all.flatMap((s) => s.announcements.filter((a) => a.kind === "result").map((a) => a.url));
   assert.ok(results.some((url, i) => results.indexOf(url) !== i), "one result shared by two scholarships");
-  assert.ok(listings.some((l) => l.level === "graduate"), 'level: "graduate"');
+  assert.deepEqual([...new Set(listings.flatMap((l) => l.level ?? []))].sort(), ["both", "graduate", "undergraduate"]);
   assert.ok(listings.some((l) => l.schools?.length), "schools set");
   const several = all.filter((s) => s.listings.length > 1);
   assert.ok(several.some((s) => s.deadlines.length === 2), "two listings with different deadlines");
@@ -306,6 +306,7 @@ test("/hoc-bong/ lists the fixture's scholarships by title in one table, open on
     "h3 Học bổng Chắp cánh ước mơ của Công ty Dương Nhật đợt 2 năm 2026",
     "h3 Học bổng Power On 2026-2027",
     "h3 Học bổng Synopsys IC Design 2026",
+    "h3 Học bổng Cao Minh Thì 2026",
     "h3 Học bổng Sunwah 55 Excellence Fellowship 2026",
     "h3 Học bổng Sau đại học CT Group 2025",
     "h3 Học bổng Vallet 2025 cho học viên cao học",
@@ -313,9 +314,9 @@ test("/hoc-bong/ lists the fixture's scholarships by title in one table, open on
     "h3 Chương trình Global Young Leaders 2024/25",
   ]);
   // Each tab with its number of rows; the closed group starts where its panel does.
-  assert.deepEqual(texts(list, "button").slice(0, 2), ["Đang nhận hồ sơ 3", "Đã hết hạn 10"]);
+  assert.deepEqual(texts(list, "button").slice(0, 2), ["Đang nhận hồ sơ 3", "Đã hết hạn 11"]);
   const [open, closed] = list.split(/<div\b[^>]*role="tabpanel"/).slice(1);
-  assert.deepEqual([texts(open, "h3").length, texts(closed, "h3").length], [3, 10]);
+  assert.deepEqual([texts(open, "h3").length, texts(closed, "h3").length], [3, 11]);
   assert.deepEqual(texts(list.split(/<div\b[^>]*role="tabpanel"/)[0].split(/class="head"/)[1], "span"), ["Học bổng", "Giá trị", "Bậc học", "Hạn nộp"]);
 });
 
@@ -391,13 +392,20 @@ test("a row of one source: its provider and cells, then the source with who may 
   });
 });
 
-test("a fact no source states: no provider line, a dash for the level, and the deadline cell says so", { skip }, () => {
+/** What an entry says of who may apply when its source does not. */
+const WHO_NOT_STATED = "Đối tượng: Chưa có thông tin. Bạn vui lòng xem thông báo trên trang nguồn.";
+
+test("a scholarship for both levels gives both in its row", { skip }, () => {
+  assert.equal(rows()["Học bổng Cao Minh Thì 2026"].cells[1], "Bậc học Đại học, Sau đại học");
+});
+
+test("a fact no source states: no provider line, a dash for the level, and the deadline cell and who may apply say so", { skip }, () => {
   const { [`Học bổng Báo Giác ngộ 2026`]: noProvider, [`Học bổng Future VPBanker 2026`]: noDeadline, [`Chương trình Global Young Leaders 2024/25`]: noEligibility } = rows();
   assert.equal(noProvider.provider, "");
   assert.deepEqual(noProvider.cells, ["Giá trị 5.000.000 đồng/suất", "Bậc học – Chưa có thông tin", "Hạn nộp 11/12/2026 Còn 10 ngày"]);
   assert.equal(noDeadline.cells[2], "Hạn nộp Chưa có thông tin");
-  assert.deepEqual(noEligibility.entries[0].facts, ["Nơi học: Nước ngoài, ngắn hạn"]);
-  assert.deepEqual(rows()["Học bổng Power On 2026-2027"].entries[0].facts, []);
+  assert.deepEqual(noEligibility.entries[0].facts, ["Nơi học: Nước ngoài, ngắn hạn", WHO_NOT_STATED]);
+  assert.deepEqual(rows()["Học bổng Power On 2026-2027"].entries[0].facts, [WHO_NOT_STATED]);
 });
 
 test("a closed scholarship's row gives its latest deadline without a countdown", { skip }, () => {
