@@ -755,12 +755,16 @@ describe("/hoc-bong/ in Chromium", { concurrency: 4 }, () => {
     await school.selectOption("Trường khác");
     assert.deepEqual(await left(), [[GIAC_NGO, VPBANKER], "Đã hết hạn 7"], "without Đồng Hành and Chắp cánh ước mơ, only for a school of the menu");
     await school.selectOption("Trường Đại học Bách khoa, ĐHQG-HCM");
-    await press("Điều kiện hoàn cảnh", "Khó khăn");
+    const note = filter.getByText("Bạn có hoàn cảnh khó khăn vẫn nộp được các học bổng không yêu cầu điều kiện này.");
+    assert.equal(await note.isVisible(), false);
+    await press("Yêu cầu hoàn cảnh khó khăn", "Có");
     assert.deepEqual(await left(), [[GIAC_NGO], "Đã hết hạn 0"]);
+    assert.equal(await note.isVisible(), true, "the scholarships without the condition are for a reader in hardship too");
     // The address of a scholarship they hide clears them all, the menu too.
     await page.evaluate((id) => (location.hash = id), await listRow(page, VPBANKER).getAttribute("id"));
     await page.locator(`${LIST} li:target details[open]`).waitFor();
     assert.equal(await school.inputValue(), "");
+    assert.equal(await note.isVisible(), false);
     assert.deepEqual(await filter.locator("[aria-pressed=true]").allTextContents().then((all) => all.map((t) => t.trim())), ["Tất cả", "Tất cả", "Tất cả"]);
     assert.deepEqual(await left(), [[DONG_HANH, GIAC_NGO, VPBANKER], "Đã hết hạn 11"]);
     await page.context().close();
@@ -799,10 +803,10 @@ describe("/hoc-bong/ in Chromium", { concurrency: 4 }, () => {
     assert.equal(await line.isVisible(), false, "nothing chosen");
     await page.getByRole("button", { name: "Việt Nam", exact: true }).click();
     await page.getByRole("combobox", { name: "Trường đang học" }).selectOption("Trường khác");
-    await page.getByRole("button", { name: "Không yêu cầu", exact: true }).click();
+    await page.getByRole("button", { name: "Không", exact: true }).click();
     assert.equal(
       await line.locator("[data-chosen-words]").textContent(),
-      "Đang lọc theo nơi học: Việt Nam; trường đang học: Trường khác; điều kiện hoàn cảnh: Không yêu cầu.",
+      "Đang lọc theo nơi học: Việt Nam; trường đang học: Trường khác; yêu cầu hoàn cảnh khó khăn: Không.",
     );
     await line.getByRole("button", { name: "Xóa bộ lọc" }).press("Enter");
     assert.equal(await line.isVisible(), false);
@@ -826,7 +830,7 @@ describe("/hoc-bong/ in Chromium", { concurrency: 4 }, () => {
     assert.ok(folded < 100, `folded, the filters take ${folded} px`);
     await fold.click();
     await level.click();
-    await page.getByRole("button", { name: "Khó khăn", exact: true }).click();
+    await page.getByRole("button", { name: "Có", exact: true }).click();
     assert.deepEqual([await fold.getAttribute("aria-expanded"), await level.isVisible(), await text()], ["true", true, "Bộ lọc 2 đang chọn"]);
     await fold.click();
     assert.deepEqual([await level.isVisible(), await text()], [false, "Bộ lọc 2 đang chọn"], "folded again, the choice holds");

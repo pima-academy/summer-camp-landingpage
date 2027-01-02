@@ -12,6 +12,8 @@ import { LEVEL_KEYS, LEVELS, levelKeysOf, listingsOn, STUDIES, STUDY_KEYS, type 
 export interface Option {
   value: string;
   label: string;
+  /** A sentence that shows below the filters while this option of a row of buttons is chosen: what the reader could take it for. */
+  note?: string;
 }
 
 /** One filter: of its options the reader chooses one, or "Tất cả". */
@@ -98,11 +100,17 @@ export const FILTERS: Filter[] = [
   },
   {
     // "partly" has something for both: a part for learners in hardship and a part for the others.
+    // The words speak of the scholarship, and the note says so again: a reader in hardship who takes "Có"
+    // for a question about themselves misses every scholarship without the condition.
     name: "hardship",
-    label: "Điều kiện hoàn cảnh",
+    label: "Yêu cầu hoàn cảnh khó khăn",
     options: [
-      { value: "required", label: "Khó khăn" },
-      { value: "not-required", label: "Không yêu cầu" },
+      {
+        value: "required",
+        label: "Có",
+        note: "Bạn có hoàn cảnh khó khăn vẫn nộp được các học bổng không yêu cầu điều kiện này. Chọn “Tất cả” để xem đầy đủ.",
+      },
+      { value: "not-required", label: "Không" },
     ],
     valuesOf: ({ hardship }) => (hardship === "partly" ? ["required", "not-required"] : hardship ? [hardship] : []),
     // Only a source that says so asks for hardship. The unfolded row tells the reader that this one does not say.

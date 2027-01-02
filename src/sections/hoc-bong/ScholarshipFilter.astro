@@ -4,14 +4,14 @@
 // src/lib/scholarship-filter.ts, or a menu when that module says so (the schools it lists, then "Trường khác"); that
 // module says what filters there are and holds the reader's choice, and a new one added there shows here by itself. A filter shows only when the snapshot has something to
 // tell apart by it, and the section only when a filter does. The script here sets the choice and
-// shows what is chosen; ScholarshipCalendar and ScholarshipList each hide their own rows. Any
+// shows what is chosen, with the option's note below the filters when it has one; ScholarshipCalendar and ScholarshipList each hide their own rows. Any
 // `data-filter-clear` button of the page clears every filter, and hands the keyboard to the chosen tab of
 // its section or to the first filter in view. At 767 px and below the filters fold under one button,
 // "Bộ lọc", which counts what is chosen: unfolded they would fill a phone's first screen. Without
 // JavaScript nothing filters, and the section is gone. Used by hoc-bong only.
 import Icon from "../../components/Icon.astro";
 import Section from "../../components/Section.astro";
-import { filtersFor } from "../../lib/scholarship-filter";
+import { filtersFor, type Option } from "../../lib/scholarship-filter";
 import type { ListedScholarships } from "./scholarships";
 
 interface Props {
@@ -54,18 +54,29 @@ const filters = filtersFor([...open, ...closed].map((s) => s.listings));
               <span class="label" aria-hidden="true">
                 {label}
               </span>
-              {[{ value: "", label: "Tất cả" }, ...options].map((option) => (
+              {[{ value: "", label: "Tất cả" } as Option, ...options].map((option) => (
                 <button
                   type="button"
                   aria-pressed={option.value ? "false" : "true"}
                   data-filter={name}
                   data-value={option.value}
+                  aria-describedby={option.note && `note-${name}-${option.value}`}
                   data-tone={option.value ? undefined : "dark-green"}
                 >
                   {option.label}
                 </button>
               ))}
             </div>
+          ),
+        )}
+        {filters.flatMap(({ name, options }) =>
+          options.map(
+            ({ value, note }) =>
+              note && (
+                <p class="note" id={`note-${name}-${value}`} data-filter-note={name} data-value={value} hidden>
+                  {note}
+                </p>
+              ),
           ),
         )}
       </div>
@@ -78,6 +89,8 @@ const filters = filtersFor([...open, ...closed].map((s) => s.listings));
 
   const buttons = [...document.querySelectorAll<HTMLElement>("[data-section=scholarship-filter] button[data-filter]")];
   const menus = [...document.querySelectorAll<HTMLSelectElement>("[data-section=scholarship-filter] select[data-filter]")];
+
+  const notes = [...document.querySelectorAll<HTMLElement>("[data-filter-note]")];
 
   const fold = document.querySelector<HTMLElement>("[data-filter-fold]");
   const number = fold?.querySelector<HTMLElement>("[data-filter-number]");
@@ -96,6 +109,7 @@ const filters = filtersFor([...open, ...closed].map((s) => s.listings));
       if (pressed) button.dataset.tone = "dark-green";
       else delete button.dataset.tone;
     }
+    for (const note of notes) note.hidden = note.dataset.value !== chosen()[note.dataset.filterNote!];
     for (const menu of menus) menu.value = chosen()[menu.dataset.filter!] ?? "";
   });
 
@@ -141,6 +155,14 @@ const filters = filtersFor([...open, ...closed].map((s) => s.listings));
     color: var(--color-text-muted);
     font-size: var(--font-size-small);
     font-weight: var(--font-weight-regular);
+  }
+
+  /* On a line of its own below the filters. */
+  .note {
+    flex-basis: 100%;
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-small);
   }
 
   /* The pressed button takes the dark-green tone (data-tone), which fills it to its border. */
@@ -251,6 +273,11 @@ const filters = filtersFor([...open, ...closed].map((s) => s.listings));
 
     .filters {
       margin-top: var(--space-4);
+    }
+
+    /* Over its options, which then have the whole line. */
+    .label {
+      flex-basis: 100%;
     }
 
     /* Safari on a phone zooms into a field whose text is smaller. */
